@@ -10,7 +10,10 @@
   --surface: #f4f6fa;
   --accent: #1d4ed8;
   --error: #b42318;
-  --radius: 10px;
+  --radius: 12px;
+  --stage: #f1f3f7;
+  --shadow-sm: 0 1px 2px rgba(11, 18, 32, 0.06);
+  --shadow-md: 0 1px 2px rgba(11, 18, 32, 0.05), 0 8px 24px rgba(11, 18, 32, 0.08);
   --wrap: 1160px;
   --serif: 'Newsreader', Georgia, serif;
   --sans: 'Inter Variable', system-ui, -apple-system, sans-serif;
@@ -122,7 +125,22 @@ p {
   background: var(--ink);
   color: #fff;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  box-shadow: var(--shadow-sm);
+  transition: background 0.15s, color 0.15s, transform 0.15s;
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn-light {
+  background: #fff;
+  color: var(--ink);
+  border-color: #fff;
+}
+
+.btn-light:hover {
+  background: #e8ecf2;
 }
 
 .btn:hover {
@@ -191,6 +209,15 @@ p {
   content: '✓';
   color: var(--ink);
   font-weight: 700;
+}
+
+.stage {
+  background: var(--stage);
+}
+
+/* Product photos have white backgrounds: multiply lets them sit on the grey stage */
+.stage img {
+  mix-blend-mode: multiply;
 }
 
 .visually-hidden {

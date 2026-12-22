@@ -45,7 +45,7 @@ const areas = [
       <a class="btn" href="/maskiner">Se alla maskiner</a>
     </div>
     <div class="wrap">
-      <ul class="lineup" aria-label="Urval av maskiner">
+      <ul class="lineup stage" aria-label="Urval av maskiner">
         {heroMachines.map((m) => (
           <li>
             <a href={`/maskiner/${m.slug}`}>
@@ -54,6 +54,12 @@ const areas = [
             </a>
           </li>
         ))}
+      </ul>
+      <ul class="facts">
+        <li><strong>{machines.length} maskiner</strong> i {categories.length} kategorier</li>
+        <li><strong>Utbildning</strong> ingår vid köp</li>
+        <li><strong>Leasing</strong> finns</li>
+        <li><strong>Kontor</strong> i Mölndal</li>
       </ul>
     </div>
   </section>
@@ -64,7 +70,7 @@ const areas = [
       <div class="areas">
         {areas.map((a) => (
           <a class="area" href={a.href}>
-            <div class:list={['area-img', { contain: a.contain }]}>
+            <div class:list={['area-img', { 'contain stage': a.contain }]}>
               <img src={a.image} alt="" loading="lazy" />
             </div>
             <div class="area-body">
@@ -87,7 +93,7 @@ const areas = [
           const list = machinesIn(c.slug);
           return (
             <a class="cat" href={`/kategori/${c.slug}`}>
-              <img src={list[0].image} alt="" loading="lazy" />
+              <div class="cat-img stage"><img src={list[0].image} alt="" loading="lazy" /></div>
               <div>
                 <h3>{c.name}</h3>
                 <p>{list.length} {list.length === 1 ? 'maskin' : 'maskiner'}</p>
@@ -104,9 +110,9 @@ const areas = [
       <div>
         <h2>Så går det till</h2>
         <ol class="steps">
-          <li><strong>Välj maskin eller produkt.</strong> Bläddra i sortimentet eller fråga oss direkt.</li>
-          <li><strong>Skicka en förfrågan.</strong> Det tar en minut och är inte bindande.</li>
-          <li><strong>Få produktinformation och offert.</strong> Vi går igenom behov, budget och finansiering med dig.</li>
+          <li><span class="num">1</span><div><strong>Välj maskin eller produkt</strong><p>Bläddra i sortimentet eller fråga oss direkt.</p></div></li>
+          <li><span class="num">2</span><div><strong>Skicka en förfrågan</strong><p>Det tar en minut och är inte bindande.</p></div></li>
+          <li><span class="num">3</span><div><strong>Få produktinformation och offert</strong><p>Vi går igenom behov, budget och finansiering med dig.</p></div></li>
         </ol>
       </div>
       <div class="service">
@@ -130,7 +136,7 @@ const areas = [
 
 <style>
   .hero {
-    padding: 80px 0 40px;
+    padding: 88px 0 56px;
   }
   .center {
     text-align: center;
@@ -149,12 +155,37 @@ const areas = [
   }
   .lineup {
     list-style: none;
-    padding: 0;
+    padding: 40px 32px 24px;
     margin: 56px 0 0;
+    border-radius: 20px;
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     gap: 16px;
     align-items: end;
+  }
+  .lineup a:hover span {
+    color: var(--ink);
+  }
+  .lineup img {
+    transition: transform 0.3s ease;
+  }
+  .lineup a:hover img {
+    transform: translateY(-4px);
+  }
+  .facts {
+    list-style: none;
+    padding: 0;
+    margin: 28px 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px 40px;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+  .facts strong {
+    color: var(--ink);
+    font-weight: 600;
   }
   .lineup a {
     display: grid;
@@ -177,8 +208,15 @@ const areas = [
     .lineup li:nth-child(n + 4) {
       display: none;
     }
+    .lineup {
+      padding: 24px 12px 16px;
+    }
     .lineup img {
-      height: 200px;
+      height: 180px;
+    }
+    .facts {
+      gap: 8px 24px;
+      font-size: 0.9rem;
     }
   }
   .h-center {
@@ -205,8 +243,12 @@ const areas = [
     display: flex;
     flex-direction: column;
   }
+  .area {
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
   .area:hover {
-    border-color: #b8c2d3;
+    border-color: #c3ccda;
+    box-shadow: var(--shadow-md);
   }
   .area-img {
     aspect-ratio: 16 / 10;
@@ -219,9 +261,7 @@ const areas = [
     object-fit: cover;
   }
   .area-img.contain {
-    background: #fff;
-    padding: 16px;
-    border-bottom: 1px solid var(--line);
+    padding: 20px;
   }
   .area-img.contain img {
     object-fit: contain;
@@ -253,14 +293,24 @@ const areas = [
     text-decoration: none;
     color: var(--muted);
   }
-  .cat:hover {
-    border-color: #b8c2d3;
+  .cat {
+    transition: border-color 0.15s, box-shadow 0.15s;
   }
-  .cat img {
-    width: 72px;
-    height: 72px;
-    object-fit: contain;
+  .cat:hover {
+    border-color: #c3ccda;
+    box-shadow: var(--shadow-md);
+  }
+  .cat-img {
+    width: 80px;
+    height: 80px;
+    border-radius: 8px;
+    padding: 8px;
     flex: none;
+  }
+  .cat-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
   }
   .cat h3 {
     font-family: var(--sans);
@@ -284,15 +334,36 @@ const areas = [
     }
   }
   .steps {
-    margin: 24px 0 0;
-    padding-left: 1.4em;
+    list-style: none;
+    margin: 28px 0 0;
+    padding: 0;
     display: grid;
-    gap: 14px;
+    gap: 22px;
+  }
+  .steps li {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .num {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-weight: 600;
+    font-size: 15px;
   }
   .steps strong {
     color: var(--ink);
+    display: block;
+    margin: 6px 0 2px;
   }
   .service {
+    box-shadow: var(--shadow-sm);
     background: #fff;
     border: 1px solid var(--line);
     border-radius: var(--radius);
