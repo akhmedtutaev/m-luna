@@ -38,7 +38,9 @@ function heading(el: HTMLElement) {
     gsap
       .timeline()
       .to(split.chars, { yPercent: 0, rotate: 0, opacity: 1, filter: 'blur(0px)', duration: 1.1, ease: EASE, stagger: 0.022 })
-      .to(split.chars, { color: '', duration: 1.2, ease: 'power2.out', stagger: 0.015, clearProps: 'color,filter' }, 0.35);
+      .to(split.chars, { color: '', duration: 1.2, ease: 'power2.out', stagger: 0.015, clearProps: 'color,filter' }, 0.35)
+      // Masken behövs bara under intåget; sen får bokstäverna hoppa fritt (hovereffekten)
+      .add(() => split.masks.forEach((m) => ((m as HTMLElement).style.overflow = 'visible')));
   };
 }
 
@@ -70,6 +72,7 @@ function lines(el: HTMLElement) {
         duration: 1,
         ease: EASE,
         stagger: 0.08,
+        onComplete: () => self.masks.forEach((m) => ((m as HTMLElement).style.overflow = 'visible')),
         scrollTrigger: { trigger: el, start: 'top 90%', once: true },
       }),
   });
