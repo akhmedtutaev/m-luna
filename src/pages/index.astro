@@ -5,6 +5,7 @@ import CtaBand from '../components/CtaBand.astro';
 import ParticleWord from '../components/ParticleWord.astro';
 import MachineShowcase from '../components/MachineShowcase.astro';
 import StepsJourney from '../components/StepsJourney.astro';
+import ParticleRays from '../components/ParticleRays.astro';
 import { machines, categories } from '../data/machines';
 import { fillers, exosomes } from '../data/products';
 
@@ -33,6 +34,7 @@ const help = [
   <!-- 1. Startbild -->
   <section class="hero" aria-label="M-Luna Sverige">
     <div class="spot" aria-hidden="true"></div>
+    <ParticleRays class="hero-rays" />
     <div class="brand" data-fade-out><ParticleWord /></div>
     <div class="hero-fade" aria-hidden="true"></div>
     <img class="hero-machine" src="/images/m/qdtm-36/main.webp" alt="Diodlaser QDTM-36" fetchpriority="high" data-parallax="0.25" />
@@ -139,6 +141,9 @@ const help = [
     height: 70vmax;
     transform: translate(-50%, -50%);
     background: radial-gradient(closest-side, var(--stage-1) 0%, var(--stage-2) 45%, transparent 75%);
+  }
+  .hero :global(.hero-rays) {
+    z-index: 0;
   }
   .hero-fade {
     position: absolute;

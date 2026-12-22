@@ -1,0 +1,61 @@
+---
+// Ljusstrålar med glödande partiklar (React Bits "ParticleRays", se src/scripts/particle-rays.ts).
+// Fyller sin förälder (som ska ha position: relative). Byter färg i ljust läge.
+interface Props {
+  color?: string;
+  particleColor?: string;
+  angle?: number;
+  spread?: number;
+  particleCount?: number;
+  sparkle?: number;
+  rippleStrength?: number;
+  intro?: boolean;
+  intensity?: number;
+  length?: number;
+  class?: string;
+}
+const { class: cls = '', ...opts } = Astro.props;
+const config = {
+  color: '#ffffff',
+  particleColor: '#ff9270',
+  angle: 0,
+  spread: 1,
+  particleCount: 16500,
+  sparkle: 1,
+  rippleStrength: 1,
+  intro: true,
+  ...opts,
+};
+---
+
+<canvas class:list={['rays', cls]} data-rays={JSON.stringify(config)} aria-hidden="true"></canvas>
+
+<style>
+  .rays {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+</style>
+
+<script>
+  import { createParticleRays } from '../scripts/particle-rays';
+
+  const root = document.documentElement;
+  const isLight = () => root.dataset.theme === 'light';
+  const phone = matchMedia('(max-width: 700px)').matches;
+
+  document.querySelectorAll<HTMLCanvasElement>('canvas[data-rays]').forEach((canvas) => {
+    const base = JSON.parse(canvas.dataset.rays!);
+    if (phone) base.particleCount = Math.round(base.particleCount * 0.45);
+    const themed = () =>
+      isLight()
+        ? { ...base, lightMode: true, color: '#ff4b3a', particleColor: '#e0352b', intensity: 0.85 }
+        : { ...base, lightMode: false };
+    const rays = createParticleRays(canvas, themed());
+    new MutationObserver(() => rays.set(themed())).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  });
+</script>

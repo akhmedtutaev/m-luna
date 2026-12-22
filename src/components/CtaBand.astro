@@ -15,9 +15,11 @@ const {
   label = 'Begär offert',
   email = href === '/begar-offert',
 } = Astro.props;
+import ParticleRays from './ParticleRays.astro';
 ---
 
 <section class="cta">
+  <ParticleRays particleCount={9000} intensity={0.8} />
   <h2 class="giant" data-slide>{title}</h2>
   {email ? (
     <form class="mail" action={href} method="get">
@@ -35,6 +37,8 @@ const {
   .cta {
     padding: 18vh clamp(20px, 4vw, 48px) 14vh;
     text-align: center;
+    position: relative;
+    isolation: isolate;
     overflow: hidden;
     background: radial-gradient(60% 60% at 50% 100%, var(--glow) 0%, transparent 70%);
   }
@@ -99,5 +103,9 @@ const {
     font-size: 14px;
     margin: 16px auto 0;
     max-width: 44ch;
+  }
+  .cta > :not(canvas) {
+    position: relative;
+    z-index: 1;
   }
 </style>

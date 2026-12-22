@@ -55,12 +55,12 @@ const ogImage = new URL(image, Astro.site);
     <script>
       import Lenis from 'lenis';
       import { initFx } from '../scripts/fx';
-      initFx();
 
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const clamp = (v: number) => Math.max(0, Math.min(1, v));
       const lenis = reduce ? null : new Lenis({ lerp: 0.085, wheelMultiplier: 0.9 });
       (window as any).lenis = lenis;
+      initFx(lenis);
 
       // Dag/natt-knappen
       const root = document.documentElement;
