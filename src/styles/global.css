@@ -248,6 +248,14 @@ p {
   transform: translateY(1px);
 }
 
+/* Med Motion (src/scripts/motion-fx.ts) sköts knapparnas rörelse av fjädrar, inte av CSS */
+.mo .btn {
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.mo .btn:active {
+  transform: none;
+}
+
 .btn-light,
 .btn-ghost {
   background: transparent;
