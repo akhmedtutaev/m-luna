@@ -141,11 +141,6 @@ export function initFx(lenis?: { on: (e: string, f: () => void) => void } | null
       ),
     );
 
-    // Startbildens maskin stiger upp ur ljuset
-    const machine = document.querySelector('.hero-machine');
-    if (machine)
-      gsap.from(machine, { opacity: 0, filter: 'blur(14px) brightness(2)', duration: 1.8, ease: EASE, delay: 0.15, clearProps: 'filter' });
-
     // Stora "BEGÄR OFFERT" längst ner dras isär när man scrollar fram
     document.querySelectorAll<HTMLElement>('.cta .giant').forEach((el) =>
       gsap.fromTo(

@@ -32,13 +32,47 @@ const help = [
   hero
 >
   <!-- 1. Startbild -->
+  <div class="hero-pin" data-build-pin>
   <section class="hero" aria-label="M-Luna Sverige">
     <div class="spot" aria-hidden="true"></div>
     <ParticleRays class="hero-rays" />
-    <div class="brand" data-fade-out><ParticleWord /></div>
+    <div class="brand"><ParticleWord /></div>
     <div class="hero-fade" aria-hidden="true"></div>
-    <img class="hero-machine" src="/images/m/qdtm-36/main.webp" alt="Diodlaser QDTM-36" fetchpriority="high" data-parallax="0.25" />
-    <h1 class="hero-title" data-fade-out>
+    <link rel="preload" as="image" href="/images/m/qdtm-36/main.webp" fetchpriority="high" />
+    <!-- Maskinen byggs ihop när man scrollar (anime.js, src/scripts/machine-build.ts) -->
+    <div class="build" data-build role="img" aria-label="Diodlaser QDTM-36">
+      <div class="bp-grid" aria-hidden="true"></div>
+      <div class="bp" aria-hidden="true"></div>
+      <div class="slices" aria-hidden="true">
+          <i style="--i:0"></i>
+          <i style="--i:1"></i>
+          <i style="--i:2"></i>
+          <i style="--i:3"></i>
+          <i style="--i:4"></i>
+          <i style="--i:5"></i>
+          <i style="--i:6"></i>
+          <i style="--i:7"></i>
+          <i style="--i:8"></i>
+          <i style="--i:9"></i>
+          <i style="--i:10"></i>
+          <i style="--i:11"></i>
+          <i style="--i:12"></i>
+          <i style="--i:13"></i>
+      </div>
+      <div class="scan" aria-hidden="true"></div>
+      <svg class="callouts" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M42 13 L20 8 L-38 8" />
+        <path d="M86 21 L104 14 L150 14" />
+        <path d="M83 28.5 L104 34 L150 34" />
+        <circle cx="42" cy="13" r="0.9" /><circle cx="86" cy="21" r="0.9" /><circle cx="83" cy="28.5" r="0.9" />
+      </svg>
+      <div class="labels" aria-hidden="true">
+        <span style="--x:-38%;--y:8%" class="l">Android-system</span>
+        <span style="--x:150%;--y:14%">1 handstycke</span>
+        <span style="--x:150%;--y:34%">AI-detekterande behandlingshuvud</span>
+      </div>
+    </div>
+    <h1 class="hero-title">
       <span class="dim">Lasrar och IPL.</span>
       <span>Byggda för kliniker.</span>
     </h1>
@@ -57,7 +91,9 @@ const help = [
         </div>
       </div>
     </div>
+    <p class="build-hint" aria-hidden="true"><span>Scrolla för att bygga maskinen</span></p>
   </section>
+  </div>
 
   <!-- 2. Om oss -->
   <section class="about wrap">
@@ -124,6 +160,11 @@ const help = [
   <CtaBand />
 </Base>
 
+<script>
+  import { initMachineBuild } from '../scripts/machine-build';
+  initMachineBuild();
+</script>
+
 <style>
   /* Startbild */
   .hero {
@@ -153,16 +194,129 @@ const help = [
     background: linear-gradient(transparent, var(--bg) 85%);
     pointer-events: none;
   }
-  .hero-machine {
+  /* Maskinbygget i startbilden */
+  .hero-pin {
+    height: 230svh;
+  }
+  .hero-pin .hero {
+    position: sticky;
+    top: 0;
+  }
+  .build {
     position: absolute;
     z-index: 1;
     left: 50%;
     bottom: 96px;
     height: 62%;
-    width: auto;
+    aspect-ratio: 962 / 2400;
     translate: -50% 0;
     pointer-events: none;
+  }
+  .bp-grid {
+    position: absolute;
+    inset: -12% -90%;
+    background-image:
+      linear-gradient(color-mix(in srgb, var(--red) 14%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--red) 14%, transparent) 1px, transparent 1px);
+    background-size: 32px 32px;
+    mask-image: radial-gradient(closest-side, #000 30%, transparent);
+    opacity: 0;
+  }
+  .bp {
+    position: absolute;
+    inset: 0;
+    background: var(--red);
+    mask: url('/images/m/qdtm-36/blueprint.webp') center / 100% 100% no-repeat;
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--red) 60%, transparent));
+    clip-path: inset(0 0 100% 0);
+  }
+  .slices {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
     filter: drop-shadow(0 40px 40px var(--drop));
+  }
+  .slices i {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    top: calc(var(--i) * 100% / 14);
+    height: calc(100% / 14 + 1px);
+    background: url('/images/m/qdtm-36/main.webp') 0 calc(var(--i) * 100% / 13) / 100% 1400% no-repeat;
+    will-change: transform, opacity;
+  }
+  .scan {
+    position: absolute;
+    left: -8%;
+    right: -8%;
+    top: 0;
+    height: 2px;
+    background: var(--red);
+    box-shadow: 0 0 18px 4px color-mix(in srgb, var(--red) 55%, transparent);
+    opacity: 0;
+  }
+  .callouts {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .callouts path {
+    fill: none;
+    stroke: var(--red);
+    stroke-width: 1.2;
+    vector-effect: non-scaling-stroke;
+  }
+  .callouts circle {
+    fill: var(--red);
+    opacity: 0;
+  }
+  .labels span {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    translate: 0 -130%;
+    font: 600 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--red);
+    white-space: nowrap;
+    opacity: 0;
+  }
+  .labels span:not(.l) {
+    translate: -100% -130%;
+  }
+  .build-hint {
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    bottom: 64px;
+    translate: -50% 0;
+    margin: 0;
+    font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .build-hint span {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-pin {
+      height: auto;
+    }
+    .slices {
+      opacity: 1;
+    }
+    .bp,
+    .bp-grid,
+    .callouts,
+    .labels,
+    .scan,
+    .build-hint {
+      display: none;
+    }
   }
   .brand {
     position: absolute;
@@ -426,10 +580,17 @@ const help = [
   }
 
   @media (max-width: 900px) {
-    .hero-machine {
-      left: 50%;
+    .build {
       height: 40%;
       bottom: 22%;
+    }
+    .callouts,
+    .labels {
+      display: none;
+    }
+    .build-hint {
+      bottom: 64px;
+      display: none;
     }
     .spot {
       left: 50%;

@@ -59,15 +59,16 @@
   --muted: #5c5c62;
   --dim: #c4c4c8;
   --mega-c: #1d1d20;
-  --red: #c8281a;
-  --red-hover: #a82015;
+  /* Dagläge: havsbris-blått i stället för orange (4,9:1 mot bakgrunden, 5,5:1 med vit text) */
+  --red: #0b6fa4;
+  --red-hover: #095b87;
   --on-red: #ffffff;
   --stage-1: #ffffff;
   --stage-2: #ececea;
   --stage-3: #e2e2df;
   --drop: rgba(40, 40, 50, 0.28);
   --top-bg: rgba(243, 243, 241, 0.86);
-  --glow: #f6dcd7;
+  --glow: #d4ebf7;
   --error: #b42318;
 }
 

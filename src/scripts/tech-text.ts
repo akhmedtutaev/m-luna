@@ -9,7 +9,7 @@
 // fram och tillbaka över bokstäverna, och rubriken får en spark när den först syns.
 // Inte på M-LUNA-partiklarna högst upp och inte i formulärfält. Hovring och klick bara med mus.
 
-const EXCLUDE = '.brand, .pw-text, script, style, textarea, input, select, option, canvas, svg, [data-notech], [contenteditable]';
+const EXCLUDE = '.brand, .pw-text, .btn, .pill, .fx-roll, button, [role="button"], script, style, textarea, input, select, option, canvas, svg, [data-notech], [contenteditable]';
 const NO_KICK = 'a, button, label, summary, [role="button"], input, select, textarea';
 const SPLIT_ROOT = 'h1, h2, h3, h4, .giant, [data-fx-chars], .hero-title';
 const LABEL_FONT = '10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';

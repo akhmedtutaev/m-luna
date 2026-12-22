@@ -53,7 +53,7 @@ const config = {
     if (phone) base.particleCount = Math.round(base.particleCount * 0.45);
     const themed = () =>
       isLight()
-        ? { ...base, lightMode: true, color: '#ff4b3a', particleColor: '#e0352b', intensity: 0.85 }
+        ? { ...base, lightMode: true, color: '#2a9fd6', particleColor: '#0b6fa4', intensity: 0.85 }
         : { ...base, lightMode: false };
     const rays = createParticleRays(canvas, themed());
     new MutationObserver(() => rays.set(themed())).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
