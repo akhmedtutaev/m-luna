@@ -8,7 +8,7 @@ interface Props {
 const { product } = Astro.props;
 ---
 
-<a class="card" href={productUrl(product)}>
+<a class="card" href={productUrl(product)} data-reveal>
   <div class="img">
     <img src={product.image} alt={product.name} loading="lazy" decoding="async" />
   </div>
@@ -16,12 +16,7 @@ const { product } = Astro.props;
     <p class="brand">{product.brand}</p>
     <h3>{product.name}</h3>
     <p class="text">{product.card}</p>
-    <dl>
-      {product.attrs.filter(([k]) => k !== 'Produktfamilj').map(([k, v]) => (
-        <div><dt>{k}:</dt> <dd>{v}</dd></div>
-      ))}
-    </dl>
-    <span class="more">Visa produkt →</span>
+    <span class="more">Visa produkt <span aria-hidden="true">→</span></span>
   </div>
 </a>
 
@@ -29,68 +24,52 @@ const { product } = Astro.props;
   .card {
     display: flex;
     flex-direction: column;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    overflow: hidden;
     text-decoration: none;
-    background: #fff;
-    transition: border-color 0.15s, box-shadow 0.15s;
-  }
-  .card:hover {
-    border-color: #b8c2d3;
-    box-shadow: 0 6px 20px rgba(11, 18, 32, 0.07);
+    color: inherit;
   }
   .img {
     aspect-ratio: 4 / 3;
-    background: var(--surface);
+    border-radius: 18px;
     overflow: hidden;
+    background: var(--card);
   }
   .img img {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.1, 1);
+  }
+  .card:hover .img img {
+    transform: scale(1.05);
   }
   .body {
-    padding: 16px 18px 18px;
+    padding: 18px 2px 0;
     display: grid;
     gap: 6px;
     align-content: start;
     flex: 1;
   }
   .brand {
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
+    font-size: 12px;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--muted);
   }
   h3 {
-    font-family: var(--sans);
-    font-weight: 650;
-    font-size: 1.1rem;
-    letter-spacing: 0;
+    font-size: clamp(22px, 2vw, 28px);
+    transition: color 0.2s;
+  }
+  .card:hover h3 {
+    color: var(--red);
   }
   .text {
-    font-size: 0.92rem;
-  }
-  dl {
-    margin: 4px 0 0;
-    font-size: 0.85rem;
+    font-size: 15px;
     color: var(--muted);
   }
-  dl div {
-    display: flex;
-    gap: 4px;
-  }
-  dd {
-    margin: 0;
-    color: var(--body);
-  }
   .more {
-    margin-top: auto;
-    padding-top: 8px;
+    margin-top: 6px;
     font-weight: 600;
-    font-size: 0.9rem;
-    color: var(--ink);
+    font-size: 14px;
+    color: var(--red);
   }
 </style>

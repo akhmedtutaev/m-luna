@@ -1,0 +1,559 @@
+---
+// "Våra maskiner": en fast scen som står still medan man scrollar.
+// Först alla tekniker i en och samma bild, sedan en bild i taget med egen rubrik,
+// och sist fillers och exosomer. Allt i en skärmhöjd i stället för sju långa paneler.
+import { machines, categories } from '../data/machines';
+import { fillers, exosomes } from '../data/products';
+
+const what: Record<string, { img: string; d: string }> = {
+  diodlaser: { img: 'qdtm-32', d: 'Hårborttagning med laserljus, med ett eller två handstycken.' },
+  ipl: { img: 'qitm-13', d: 'Pulserat ljus för hudbehandlingar, golv- och bordsmodeller.' },
+  'co2-laser': { img: 'qchf-03', d: 'Fraktionerad laser med ledad arm, för hudförnyelse.' },
+  '1550-1927-laser': { img: 'qthf-03', d: 'Fraktionerad laser för hudens yta och struktur.' },
+  'nd-yag-laser': { img: 'qnhf-15', d: 'Q-switchad laser för tatueringar och pigment.' },
+  pikosekundlaser: { img: 'qlhf-02', d: 'Mycket korta pulser för tatueringar och pigment.' },
+  'led-pdt': { img: 'qlxy-10', d: 'Ljusterapi med LED-paneler.' },
+};
+
+type Frame = {
+  kind: 'group' | 'machine' | 'product';
+  tag: string;
+  title: string;
+  text: string;
+  href: string;
+  link: string;
+  count: number;
+  img?: string;
+  imgs?: string[];
+};
+
+const techFrames: Frame[] = categories.map((c) => {
+  const n = machines.filter((m) => m.category === c.slug).length;
+  return {
+    kind: 'machine',
+    tag: 'TEKNIK',
+    title: c.name,
+    text: what[c.slug].d,
+    href: `/kategori/${c.slug}`,
+    link: `Se ${n} ${n === 1 ? 'modell' : 'modeller'}`,
+    count: n,
+    img: `/images/m/${what[c.slug].img}/main.webp`,
+  };
+});
+
+const frames: Frame[] = [
+  {
+    kind: 'group',
+    tag: 'SORTIMENT',
+    title: 'Våra maskiner',
+    text: `${machines.length} maskiner i ${categories.length} tekniker, från diodlaser till LED. Scrolla för att se dem en i taget.`,
+    href: '/maskiner',
+    link: 'Se alla maskiner',
+    count: machines.length,
+    imgs: categories.map((c) => `/images/m/${what[c.slug].img}/main.webp`),
+  },
+  ...techFrames,
+  {
+    kind: 'product',
+    tag: 'INJEKTION',
+    title: 'Fillers',
+    text: 'HA- och kroppsfillers från ReMedium, Kamilane och Imagene.',
+    href: '/fillers',
+    link: `Se ${fillers.length} fillers`,
+    count: fillers.length,
+    imgs: [fillers[0].image, fillers[5]?.image ?? fillers[1].image, fillers[10]?.image ?? fillers[2].image],
+  },
+  {
+    kind: 'product',
+    tag: 'REGENERATIVT',
+    title: 'Exosomer',
+    text: 'Biostimulator, kollagen, PDRN och exosomer från ROSAREM och ReMedium.',
+    href: '/exosomer',
+    link: `Se ${exosomes.length} produkter`,
+    count: exosomes.length,
+    imgs: exosomes.slice(0, 3).map((p) => p.image),
+  },
+];
+---
+
+<section class="show" data-show style={`--frames:${frames.length}`} aria-label="Våra maskiner och produkter">
+  <div class="pin">
+    <div class="glow" aria-hidden="true"></div>
+    <div class="rings" aria-hidden="true"><i></i><i></i><i></i></div>
+
+    <!-- Bilder -->
+    <div class="pics">
+      {frames.map((f, i) => (
+        <div class:list={['pic', `pic-${f.kind}`, { on: i === 0 }]} data-pic={i}>
+          {f.kind === 'group' &&
+            f.imgs!.map((src, k) => (
+              <img src={src} alt="" loading="lazy" style={`--k:${k};--n:${f.imgs!.length}`} />
+            ))}
+          {f.kind === 'machine' && <img src={f.img} alt={f.title} loading="lazy" />}
+          {f.kind === 'product' &&
+            f.imgs!.map((src, k) => <img src={src} alt={k === 0 ? f.title : ''} loading="lazy" style={`--k:${k}`} />)}
+        </div>
+      ))}
+    </div>
+
+    <!-- Texter -->
+    <div class="copy">
+      {frames.map((f, i) => (
+        <div class:list={['txt', { on: i === 0 }]} data-txt={i}>
+          <p class="t-tag">
+            <span>{String(i + 1).padStart(2, '0')}</span> / {String(frames.length).padStart(2, '0')} · ({f.tag})
+          </p>
+          <h2 class="t-title" data-fx-manual>
+            {f.title}
+            <sup>({f.count})</sup>
+          </h2>
+          <p class="t-text">{f.text}</p>
+          <a class="t-link" href={f.href} tabindex={i === 0 ? undefined : -1}>
+            {f.link} <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      ))}
+    </div>
+
+    <!-- Register -->
+    <nav class="index" aria-label="Hoppa till">
+      {frames.map((f, i) => (
+        <button type="button" class:list={{ on: i === 0 }} data-go={i}>
+          <span class="dot"></span>
+          <span class="lbl">{f.title}</span>
+        </button>
+      ))}
+    </nav>
+    <div class="bar" aria-hidden="true"><i data-bar></i></div>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-show]').forEach((sec) => {
+    const pics = [...sec.querySelectorAll<HTMLElement>('[data-pic]')];
+    const txts = [...sec.querySelectorAll<HTMLElement>('[data-txt]')];
+    const dots = [...sec.querySelectorAll<HTMLButtonElement>('[data-go]')];
+    const bar = sec.querySelector<HTMLElement>('[data-bar]')!;
+    const n = pics.length;
+    let cur = 0;
+
+    const set = (i: number) => {
+      if (i === cur) return;
+      const dir = i > cur ? 1 : -1;
+      sec.style.setProperty('--dir', String(dir));
+      [pics, txts, dots].forEach((list) =>
+        list.forEach((el, k) => {
+          el.classList.toggle('on', k === i);
+          el.classList.toggle('past', k < i);
+        }),
+      );
+      txts.forEach((t, k) => t.querySelector('a')?.setAttribute('tabindex', k === i ? '0' : '-1'));
+      txts.forEach((t, k) => t.querySelector('.t-title')?.classList.toggle('fx-in', k === i));
+      cur = i;
+    };
+
+    const tick = () => {
+      const r = sec.getBoundingClientRect();
+      const total = sec.offsetHeight - innerHeight;
+      const p = Math.max(0, Math.min(1, -r.top / total));
+      bar.style.transform = `scaleY(${p})`;
+      set(Math.min(n - 1, Math.floor(p * n * 0.999)));
+    };
+    txts[0].querySelector('.t-title')?.classList.add('fx-in');
+    addEventListener('scroll', tick, { passive: true });
+    (window as any).lenis?.on('scroll', tick);
+    addEventListener('resize', tick);
+    tick();
+
+    dots.forEach((d, i) =>
+      d.addEventListener('click', () => {
+        const top = sec.getBoundingClientRect().top + scrollY;
+        const y = top + ((i + 0.5) / n) * (sec.offsetHeight - innerHeight);
+        const l = (window as any).lenis;
+        l ? l.scrollTo(y, { duration: 1.2 }) : scrollTo({ top: y, behavior: 'smooth' });
+      }),
+    );
+  });
+</script>
+
+<style>
+  .show {
+    position: relative;
+    height: calc(100vh + var(--frames) * 42vh);
+  }
+  .pin {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    align-items: center;
+    padding: 90px clamp(20px, 4vw, 48px) 40px clamp(64px, 7vw, 110px);
+    gap: 40px;
+  }
+
+  /* Ljus bakom bilden och roterande ringar */
+  .glow {
+    position: absolute;
+    left: 30%;
+    top: 55%;
+    width: 70vmin;
+    height: 70vmin;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, var(--stage-1), var(--stage-2) 55%, transparent);
+  }
+  .rings {
+    position: absolute;
+    left: 30%;
+    top: 55%;
+    translate: -50% -50%;
+  }
+  .rings i {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    border: 1px dashed var(--line);
+    border-radius: 50%;
+    translate: -50% -50%;
+    animation: spin 60s linear infinite;
+  }
+  .rings i:nth-child(1) {
+    width: 56vmin;
+    height: 56vmin;
+  }
+  .rings i:nth-child(2) {
+    width: 74vmin;
+    height: 74vmin;
+    animation-direction: reverse;
+    animation-duration: 90s;
+    border-style: dotted;
+  }
+  .rings i:nth-child(3) {
+    width: 92vmin;
+    height: 92vmin;
+    animation-duration: 120s;
+    border-color: color-mix(in srgb, var(--red) 35%, transparent);
+  }
+  @keyframes spin {
+    to {
+      rotate: 360deg;
+    }
+  }
+
+  /* Bilderna */
+  .pics {
+    position: relative;
+    height: min(74vh, 720px);
+  }
+  .pic {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(calc(8% * var(--dir, 1))) scale(0.94);
+    filter: blur(14px);
+    transition:
+      opacity 0.6s,
+      transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1),
+      filter 0.6s,
+      visibility 0s 0.6s;
+  }
+  .pic.past {
+    transform: translateY(calc(-8% * var(--dir, 1))) scale(1.04);
+  }
+  .pic.on {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    filter: none;
+    transition:
+      opacity 0.6s,
+      transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1),
+      filter 0.6s,
+      visibility 0s;
+  }
+  .pic img {
+    filter: drop-shadow(0 30px 40px var(--drop));
+  }
+  .pic-machine img {
+    height: 100%;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+  }
+
+  /* Alla maskiner i en bild: en rad där mitten är störst */
+  .pic-group {
+    gap: 0;
+  }
+  .pic-group img {
+    --mid: calc((var(--n) - 1) / 2);
+    --d: max(var(--k) - var(--mid), var(--mid) - var(--k));
+    height: calc(100% - var(--d) * 9%);
+    width: auto;
+    max-width: 18%;
+    object-fit: contain;
+    object-position: bottom;
+    margin: 0 -1.6%;
+    z-index: calc(10 - var(--d));
+    transform: translateY(40px);
+    opacity: 0;
+    transition:
+      transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 0.6s;
+    transition-delay: calc(var(--d) * 90ms);
+  }
+  .pic-group.on img {
+    transform: none;
+    opacity: 1;
+  }
+
+  /* Produktbilder som en solfjäder av kort */
+  .pic-product {
+    align-items: center;
+  }
+  .pic-product img {
+    position: absolute;
+    width: 52%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    border-radius: 20px;
+    box-shadow: 0 30px 60px var(--drop);
+    border: 1px solid var(--line);
+    transition: transform 1s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transform: rotate(0deg);
+  }
+  .pic-product.on img:nth-child(1) {
+    z-index: 3;
+    transform: rotate(-2deg);
+  }
+  .pic-product.on img:nth-child(2) {
+    z-index: 2;
+    transform: translateX(-38%) rotate(-11deg) scale(0.9);
+  }
+  .pic-product.on img:nth-child(3) {
+    z-index: 1;
+    transform: translateX(38%) rotate(9deg) scale(0.9);
+  }
+
+  /* Texterna */
+  .copy {
+    position: relative;
+    min-height: 340px;
+  }
+  .txt {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 18px;
+    pointer-events: none;
+  }
+  .txt.on {
+    pointer-events: auto;
+  }
+  .txt > * {
+    opacity: 0;
+    transform: translateY(calc(30px * var(--dir, 1)));
+    filter: blur(8px);
+    transition:
+      opacity 0.45s,
+      transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1),
+      filter 0.45s;
+  }
+  .txt.past > * {
+    transform: translateY(calc(-30px * var(--dir, 1)));
+  }
+  .txt.on > * {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+  .txt.on > :nth-child(2) {
+    transition-delay: 0.06s;
+  }
+  .txt.on > :nth-child(3) {
+    transition-delay: 0.14s;
+  }
+  .txt.on > :nth-child(4) {
+    transition-delay: 0.22s;
+  }
+  .t-tag {
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  .t-tag span {
+    color: var(--red);
+  }
+  .t-title {
+    font-family: var(--mega);
+    font-weight: var(--mega-w);
+    text-transform: var(--mega-tt);
+    letter-spacing: var(--mega-ls);
+    line-height: var(--mega-lh);
+    font-size: calc(clamp(44px, 6vw, 96px) * var(--mega-scale));
+    color: var(--mega-c);
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+  .t-title sup {
+    font-family: var(--sans);
+    font-size: 15px;
+    color: var(--red);
+    vertical-align: top;
+    margin-left: 8px;
+    letter-spacing: 0;
+  }
+  .t-text {
+    font-size: clamp(17px, 1.4vw, 21px);
+    color: var(--text-2);
+    max-width: 32ch;
+  }
+  .t-link {
+    align-self: flex-start;
+    display: inline-flex;
+    gap: 10px;
+    align-items: center;
+    padding: 14px 24px;
+    border-radius: 999px;
+    background: var(--red);
+    color: var(--on-red);
+    font-weight: 700;
+    font-size: 15px;
+    text-decoration: none;
+    transition: background 0.2s, gap 0.3s;
+  }
+  .t-link:hover {
+    background: var(--red-hover);
+    gap: 16px;
+  }
+
+  /* Register till vänster och framstegslinje */
+  .index {
+    position: absolute;
+    left: clamp(16px, 2vw, 32px);
+    top: 50%;
+    translate: 0 -50%;
+    display: grid;
+    gap: 4px;
+    z-index: 2;
+  }
+  .index button {
+    all: unset;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 0;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .index button:focus-visible {
+    outline: 2px solid var(--red);
+  }
+  .index .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1px solid var(--muted);
+    transition: background 0.3s, transform 0.3s, border-color 0.3s;
+  }
+  .index .lbl {
+    opacity: 0;
+    transform: translateX(-6px);
+    transition: opacity 0.3s, transform 0.3s;
+    white-space: nowrap;
+  }
+  .index:hover .lbl,
+  .index button.on .lbl {
+    opacity: 1;
+    transform: none;
+  }
+  .index button.on {
+    color: var(--text);
+  }
+  .index button.on .dot {
+    background: var(--red);
+    border-color: var(--red);
+    transform: scale(1.4);
+  }
+  .bar {
+    position: absolute;
+    right: clamp(12px, 1.5vw, 24px);
+    top: 20%;
+    bottom: 20%;
+    width: 2px;
+    background: var(--line);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .bar i {
+    position: absolute;
+    inset: 0;
+    background: var(--red);
+    transform-origin: top;
+    transform: scaleY(0);
+  }
+
+  @media (max-width: 860px) {
+    .show {
+      height: calc(100svh + var(--frames) * 38svh);
+    }
+    .pin {
+      height: 100svh;
+      grid-template-columns: 1fr;
+      grid-template-rows: 1fr auto;
+      padding: 80px 20px 28px 40px;
+      gap: 12px;
+    }
+    .pics {
+      height: 100%;
+      min-height: 0;
+    }
+    .glow,
+    .rings {
+      left: 50%;
+      top: 38%;
+    }
+    .copy {
+      min-height: 230px;
+    }
+    .txt {
+      justify-content: flex-end;
+      gap: 10px;
+    }
+    .t-text {
+      font-size: 16px;
+    }
+    .index .lbl {
+      display: none;
+    }
+    .index {
+      left: 12px;
+    }
+    .pic-group img {
+      margin: 0 -2.4%;
+      max-width: 19%;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rings i {
+      animation: none;
+    }
+    .pic,
+    .txt > *,
+    .pic-group img,
+    .pic-product img {
+      transition: none;
+      filter: none;
+    }
+  }
+</style>

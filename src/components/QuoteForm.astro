@@ -148,6 +148,8 @@ const types = [
   const qm = (q.get('maskin') || '').trim();
   const qp = (q.get('produkt') || '').trim().toLowerCase();
   const qt = (q.get('typ') || '').trim();
+  const qe = (q.get('epost') || '').trim();
+  if (qe && qe.length <= 160) form.elements.epost.value = qe;
   if (qm && SAFE.test(qm)) {
     const hit = machineNames.find((n) => norm(n) === norm(qm));
     form.elements.maskin.value = hit || qm;
@@ -349,7 +351,7 @@ const types = [
     display: block;
     font-size: 14px;
     font-weight: 600;
-    color: var(--ink);
+    color: var(--text);
     margin-bottom: 6px;
     padding: 0;
   }
@@ -363,10 +365,20 @@ const types = [
     min-height: 46px;
     padding: 10px 12px;
     font: 16px/1.4 var(--sans);
-    color: var(--ink);
-    background: #fff;
-    border: 1px solid #b9c3d3;
-    border-radius: 8px;
+    color: var(--text);
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    transition: border-color 0.2s;
+  }
+  input:not([type='radio']):focus,
+  textarea:focus {
+    outline: none;
+    border-color: var(--muted);
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--muted);
   }
   textarea {
     resize: vertical;
@@ -391,18 +403,19 @@ const types = [
     gap: 8px;
     min-height: 44px;
     padding: 8px 14px;
-    border: 1px solid #b9c3d3;
-    border-radius: 8px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
     cursor: pointer;
+    background: var(--card);
     font-size: 15px;
-    color: var(--ink);
+    color: var(--text);
   }
   .chip:has(input:checked) {
-    border-color: var(--ink);
-    background: var(--surface);
+    border-color: var(--red);
+    color: var(--text);
   }
   .chip input {
-    accent-color: var(--ink);
+    accent-color: var(--red);
     margin: 0;
   }
   .hint {
@@ -439,22 +452,22 @@ const types = [
   }
   .form-error {
     padding: 14px 16px;
-    border: 1px solid #f1c7c2;
-    background: #fdf3f2;
+    border: 1px solid var(--error);
+    background: transparent;
     color: var(--error);
     border-radius: 8px;
     font-size: 15px;
   }
   .qf-done {
     border: 1px solid var(--line);
-    background: var(--surface);
-    border-radius: var(--radius);
+    background: var(--card);
+    border-radius: 18px;
     padding: 28px 24px;
   }
   .done-title {
     font-size: 18px;
     font-weight: 600;
-    color: var(--ink);
+    color: var(--text);
   }
   .done-text {
     margin-top: 8px;

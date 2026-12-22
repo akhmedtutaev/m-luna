@@ -18,32 +18,36 @@ const groups = [...new Set(items.map(family))];
 ---
 
 <Base title={metaTitle} description={intro} image={items[0]?.image}>
-  <section class="section-tight">
-    <div class="wrap">
-      <nav class="breadcrumb" aria-label="Brödsmulor">
-        <a href="/produkter">Produkter</a> <span aria-hidden="true">/</span> <span>{crumb}</span>
-      </nav>
-      <h1>{title}</h1>
-      <p class="lead">{intro}</p>
-      {groups.length > 1 && (
-        <p class="groups">{groups.map((g) => `${g} (${items.filter((i) => family(i) === g).length})`).join(' · ')}</p>
-      )}
-      <div class="grid list">{items.map((p) => <ProductCard product={p} />)}</div>
-    </div>
+  <section class="wrap head">
+    <nav class="breadcrumb" aria-label="Brödsmulor">
+      <a href="/produkter">Produkter</a> <span aria-hidden="true">/</span> <span>{crumb}</span>
+    </nav>
+    <h1 class="mega" data-slide>{crumb}<sup>({items.length})</sup></h1>
+    <p class="lead" data-words>{intro}</p>
+    {groups.length > 1 && (
+      <p class="groups">{groups.map((g) => `${g} (${items.filter((i) => family(i) === g).length})`).join(' · ')}</p>
+    )}
+    <span class="sr">{title}</span>
+  </section>
+  <section class="wrap">
+    <div class="grid">{items.map((p) => <ProductCard product={p} />)}</div>
   </section>
   <CtaBand title={ctaTitle} text="Kontakta M-Luna för klinikpris, tillgänglighet och produktfrågor." href={`/kontakt?typ=${typ}`} label="Kontakta M-Luna" />
 </Base>
 
 <style>
-  h1 {
-    margin-bottom: 12px;
+  .head {
+    padding-top: 24px;
+    padding-bottom: 48px;
+    overflow: hidden;
+  }
+  .head .lead {
+    font-weight: 600;
+    letter-spacing: -0.02em;
   }
   .groups {
-    margin-top: 10px;
-    font-size: 0.92rem;
+    margin-top: 14px;
+    font-size: 14px;
     color: var(--muted);
-  }
-  .list {
-    margin-top: 36px;
   }
 </style>

@@ -1,47 +1,103 @@
 ---
+// Slutet på varje sida: stor "BEGÄR OFFERT" och ett enda tydligt nästa steg.
 interface Props {
   title?: string;
   text?: string;
   href?: string;
   label?: string;
+  /** Visa e-postrutan (bara för offert). */
+  email?: boolean;
 }
 const {
-  title = 'Vill du veta vilken maskin som passar din klinik?',
-  text = 'Berätta vad kliniken behöver, så återkommer vi med produktinformation och offert.',
+  title = 'Begär offert',
+  text = 'Vi svarar med pris och leveranstid. Utbildning ingår vid köp av maskin.',
   href = '/begar-offert',
   label = 'Begär offert',
+  email = href === '/begar-offert',
 } = Astro.props;
 ---
 
-<section class="band">
-  <div class="wrap inner">
-    <h2>{title}</h2>
-    <p>{text}</p>
-    <a class="btn btn-light" href={href}>{label}</a>
-  </div>
+<section class="cta">
+  <h2 class="giant" data-slide>{title}</h2>
+  {email ? (
+    <form class="mail" action={href} method="get">
+      <label class="sr" for="cta-epost">Din e-postadress</label>
+      <input id="cta-epost" type="email" name="epost" placeholder="Din e-postadress" autocomplete="email" />
+      <button type="submit">SKICKA</button>
+    </form>
+  ) : (
+    <a class="btn" href={href}>{label}</a>
+  )}
+  <p class="note">{text}</p>
 </section>
 
 <style>
-  .band {
-    background: var(--ink);
-    padding: 80px 0;
-  }
-  h2 {
-    color: #fff;
-  }
-  p {
-    color: #c9d1de;
-  }
-  .inner {
+  .cta {
+    padding: 18vh clamp(20px, 4vw, 48px) 14vh;
     text-align: center;
-    display: grid;
-    justify-items: center;
-    gap: 14px;
+    overflow: hidden;
+    background: radial-gradient(60% 60% at 50% 100%, var(--glow) 0%, transparent 70%);
   }
-  p {
-    max-width: 36em;
+  .giant {
+    font-family: var(--mega);
+    font-weight: var(--mega-w);
+    font-stretch: var(--mega-stretch);
+    letter-spacing: var(--mega-ls);
+    font-size: calc(clamp(64px, 14vw, 230px) * var(--mega-scale));
+    line-height: var(--mega-lh);
+    letter-spacing: 0;
+    margin: 0 auto 48px;
+    color: var(--mega-c);
+    text-transform: var(--mega-tt);
+    max-width: 14ch;
+    will-change: transform;
   }
-  .btn {
-    margin-top: 8px;
+  .mail {
+    display: flex;
+    max-width: 520px;
+    margin: 0 auto;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+    padding: 6px;
+  }
+  .mail input {
+    flex: 1;
+    min-width: 0;
+    background: none;
+    border: 0;
+    color: var(--text);
+    font: inherit;
+    font-size: 16px;
+    padding: 0 18px;
+  }
+  .mail input::placeholder {
+    color: var(--muted);
+  }
+  .mail input:focus {
+    outline: none;
+  }
+  .mail:focus-within {
+    border-color: var(--muted);
+  }
+  .mail button {
+    border: 0;
+    border-radius: 999px;
+    background: var(--red);
+    color: var(--on-red);
+    font: inherit;
+    font-weight: 700;
+    padding: 14px 26px;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+  }
+  .mail button:hover {
+    background: var(--red-hover);
+  }
+  .note {
+    color: var(--muted);
+    font-size: 14px;
+    margin: 16px auto 0;
+    max-width: 44ch;
   }
 </style>

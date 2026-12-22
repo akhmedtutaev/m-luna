@@ -4,53 +4,57 @@ import QuoteForm from '../components/QuoteForm.astro';
 ---
 
 <Base title="Begär offert" description="Begär offert på en maskin från M-Luna Sverige. Utbildning ingår vid köp och leasing finns som finansieringsalternativ.">
-  <section class="section-tight">
-    <div class="wrap layout">
-      <div>
-        <h1>Begär offert</h1>
-        <p class="lead">Berätta vilken maskin du är intresserad av, så kontaktar vi dig.</p>
-        <div class="form"><QuoteForm mode="offert" /></div>
-      </div>
-      <aside class="side">
-        <h2>Vad händer sedan?</h2>
-        <p>Vi går igenom din förfrågan och kontaktar dig för att stämma av behandlingar, budget och verksamhet.</p>
-        <ul class="service-list">
-          <li>Utbildning ingår vid köp av maskin.</li>
-          <li>Installation och introduktion kan planeras i samband med leverans.</li>
-          <li>Leasing finns som finansieringsalternativ.</li>
-        </ul>
-        <a class="text-link" href="/maskiner">Se alla maskiner →</a>
-      </aside>
-    </div>
+  <section class="wrap head">
+    <span class="tag">(OFFERT)</span>
+    <h1 class="mega" data-slide>Begär offert</h1>
+    <p class="lead" data-words>Berätta vilken maskin du är intresserad av, så kontaktar vi dig med pris och leveranstid.</p>
+  </section>
+  <section class="wrap layout">
+    <div class="form"><QuoteForm mode="offert" /></div>
+    <aside class="side">
+      <span class="tag">(VAD HÄNDER SEDAN?)</span>
+      <p>Vi går igenom din förfrågan och kontaktar dig för att stämma av behandlingar, budget och verksamhet.</p>
+      <ul class="service-list">
+        <li>Utbildning ingår vid köp av maskin.</li>
+        <li>Installation och introduktion kan planeras i samband med leverans.</li>
+        <li>Leasing finns som finansieringsalternativ.</li>
+      </ul>
+      <a class="text-link" href="/maskiner">Se alla maskiner →</a>
+    </aside>
   </section>
 </Base>
 
 <style>
+  .head {
+    padding-top: 24px;
+    padding-bottom: 48px;
+    overflow: hidden;
+  }
+  .head .lead {
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
   .layout {
     display: grid;
     grid-template-columns: 1.6fr 1fr;
     gap: 56px;
     align-items: start;
+    padding-bottom: 120px;
+  }
+  .side {
+    position: sticky;
+    top: 110px;
+    border-top: 1px solid var(--line);
+    padding-top: 24px;
+    display: grid;
+    gap: 18px;
   }
   @media (max-width: 860px) {
     .layout {
       grid-template-columns: 1fr;
     }
-  }
-  h1 {
-    margin-bottom: 12px;
-  }
-  .form {
-    margin-top: 32px;
-  }
-  .side {
-    background: var(--surface);
-    border-radius: var(--radius);
-    padding: 28px;
-    display: grid;
-    gap: 16px;
-  }
-  .side h2 {
-    font-size: 1.4rem;
+    .side {
+      position: static;
+    }
   }
 </style>

@@ -9,6 +9,7 @@ export function getStaticPaths() {
 }
 const { category } = Astro.props as { category: Category };
 const list = machinesIn(category.slug);
+const others = categories.filter((c) => c.slug !== category.slug);
 ---
 
 <Base
@@ -16,27 +17,69 @@ const list = machinesIn(category.slug);
   description={`${category.intro} ${list.length} modeller hos M-Luna Sverige. Utbildning ingår vid köp och leasing finns.`}
   image={list[0].image}
 >
-  <section class="section-tight">
-    <div class="wrap">
-      <nav class="breadcrumb" aria-label="Brödsmulor">
-        <a href="/maskiner">Maskiner</a> <span aria-hidden="true">/</span> <span>{category.name}</span>
-      </nav>
-      <p class="eyebrow">Kategori</p>
-      <h1>{category.name}</h1>
-      <p class="lead">{category.intro} {list.length} {list.length === 1 ? 'modell' : 'modeller'}.</p>
-      <div class="grid list">
-        {list.map((m) => <MachineCard machine={m} showCategory={false} />)}
-      </div>
+  <section class="wrap head">
+    <nav class="breadcrumb" aria-label="Brödsmulor">
+      <a href="/maskiner">Maskiner</a> <span aria-hidden="true">/</span> <span>{category.name}</span>
+    </nav>
+    <h1 class="mega" data-slide>{category.name}<sup>({list.length})</sup></h1>
+    <p class="lead" data-words>{category.intro} {list.length} {list.length === 1 ? 'modell' : 'modeller'}, och utbildning ingår vid köp.</p>
+  </section>
+
+  <section class="wrap">
+    <div class="grid">
+      {list.map((m) => <MachineCard machine={m} showCategory={false} />)}
     </div>
   </section>
+
+  <section class="wrap more">
+    <span class="tag">(ANDRA TEKNIKER)</span>
+    <nav class="jump" aria-label="Andra maskintyper">
+      {others.map((c) => <a href={`/kategori/${c.slug}`}>{c.name} <span>{machinesIn(c.slug).length}</span></a>)}
+    </nav>
+  </section>
+
   <CtaBand />
 </Base>
 
 <style>
-  h1 {
-    margin: 10px 0 12px;
+  .head {
+    padding-top: 24px;
+    padding-bottom: 48px;
+    overflow: hidden;
   }
-  .list {
-    margin-top: 36px;
+  .head .mega {
+    font-size: clamp(48px, 8.5vw, 130px);
+  }
+  .head .lead {
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .more {
+    padding-top: 96px;
+  }
+  .jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .jump a {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 16px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--text);
+    text-decoration: none;
+    font-size: 14px;
+    transition: background 0.2s, color 0.2s;
+  }
+  .jump a:hover {
+    background: var(--text);
+    color: var(--bg);
+  }
+  .jump span {
+    color: var(--red);
   }
 </style>

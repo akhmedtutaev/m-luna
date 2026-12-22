@@ -4,3 +4,18 @@ dist/
 .vercel/
 .DS_Store
 graphify-out/
+
+# Machine photo pack from nubway.com (not part of the site)
+bilder-nubway/
+
+# Machine photos from online stores (GreenLife, Air Essence), not part of the site
+bilder-butiker/
+# Local links so the dev server can show the picture gallery (never deployed)
+public/bilder-nubway
+public/bilder-butiker
+public/bilder-galleri.html
+# Pictures with faces, taken out of the gallery
+bilder-borttagna-ansikten/
+
+# Style options page (preview only)
+public/stilar.html

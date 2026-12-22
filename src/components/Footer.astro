@@ -5,11 +5,12 @@ const year = new Date().getFullYear();
 <footer class="footer">
   <div class="wrap cols">
     <div class="brand">
-      <p class="logo">M-LUNA <span>Sverige</span></p>
+      <p class="logo">M-LUNA<sup>®</sup></p>
       <p>Maskiner, fillers och regenerativa produkter för professionella kliniker.</p>
+      <p class="where"><b>Mölndal</b> · Leverans i hela Sverige</p>
     </div>
     <div>
-      <p class="head">Företag</p>
+      <p class="head">(FÖRETAG)</p>
       <p>M-Luna Sverige AB</p>
       <p>Org.nr 559525-4870</p>
       <p>VAT: SE559525487001</p>
@@ -17,28 +18,28 @@ const year = new Date().getFullYear();
       <p><a href="mailto:info@m-lunasverige.se">info@m-lunasverige.se</a></p>
     </div>
     <nav aria-label="Produkter">
-      <p class="head">Produkter</p>
-      <a href="/produkter">Alla produkter</a>
+      <p class="head">(PRODUKTER)</p>
       <a href="/maskiner">Maskiner</a>
       <a href="/fillers">Fillers</a>
       <a href="/exosomer">Exosomer</a>
+      <a href="/produkter">Alla produkter</a>
       <a href="/begar-offert">Begär offert</a>
     </nav>
     <nav aria-label="M-Luna">
-      <p class="head">M-Luna</p>
+      <p class="head">(M-LUNA)</p>
       <a href="/om-m-luna">Om M-Luna</a>
       <a href="/kontakt">Kontakt</a>
       <a href="/integritetspolicy">Integritetspolicy</a>
     </nav>
   </div>
-  <div class="wrap copy">© {year} M-Luna Sverige AB</div>
+  <div class="wrap copy">© {year} M-Luna Sverige AB · Mölndal</div>
 </footer>
 
 <style>
   .footer {
-    background: #070c16;
-    color: #c9d1de;
-    padding: 56px 0 28px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    padding: 64px 0 28px;
     font-size: 15px;
   }
   .cols {
@@ -47,24 +48,35 @@ const year = new Date().getFullYear();
     grid-template-columns: 1.4fr 1.2fr 1fr 1fr;
   }
   .logo {
-    color: #fff;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    margin-bottom: 10px;
+    font-family: var(--mega);
+    font-weight: var(--mega-w);
+    font-stretch: var(--mega-stretch);
+    letter-spacing: var(--mega-ls);
+    text-transform: var(--mega-tt);
+    font-size: calc(44px * var(--mega-scale));
+    line-height: 1;
+    color: var(--text);
+    margin-bottom: 14px;
   }
-  .logo span {
-    font-family: var(--serif);
-    font-weight: 500;
-    letter-spacing: 0;
-    color: #c9d1de;
+  .logo sup {
+    font-family: var(--sans);
+    font-size: 11px;
+    vertical-align: top;
   }
-  .brand p:last-child {
+  .brand p {
     max-width: 22em;
   }
+  .where {
+    margin-top: 14px;
+  }
+  .where b {
+    color: var(--text);
+  }
   .head {
-    color: #fff;
-    font-weight: 600;
-    margin-bottom: 10px;
+    color: var(--text);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    margin-bottom: 12px;
   }
   nav {
     display: grid;
@@ -72,19 +84,17 @@ const year = new Date().getFullYear();
     gap: 6px;
   }
   a {
-    color: #c9d1de;
+    color: var(--muted);
     text-decoration: none;
   }
   a:hover {
-    color: #fff;
-    text-decoration: underline;
+    color: var(--text);
   }
   .copy {
-    margin-top: 40px;
+    margin-top: 48px;
     padding-top: 20px;
-    border-top: 1px solid #243047;
+    border-top: 1px solid var(--line);
     font-size: 14px;
-    color: #9aa6b8;
   }
   @media (max-width: 860px) {
     .cols {

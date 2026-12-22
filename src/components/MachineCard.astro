@@ -1,27 +1,26 @@
 ---
 import type { Machine } from '../data/machines';
-import { categoryOf } from '../data/machines';
+import { categoryOf, imagesOf } from '../data/machines';
 
 interface Props {
   machine: Machine;
   showCategory?: boolean;
 }
 const { machine, showCategory = true } = Astro.props;
+const imgs = imagesOf(machine.slug);
+const extra = imgs.angles.length + imgs.parts.length + imgs.photos.length;
 ---
 
-<a class="card" href={`/maskiner/${machine.slug}`}>
+<a class="card" href={`/maskiner/${machine.slug}`} data-reveal>
   <div class="img stage">
     <img src={machine.image} alt={`${machine.model}, ${categoryOf(machine.category).name}`} loading="lazy" decoding="async" />
+    {extra > 0 && <span class="badge">+{extra} bilder</span>}
   </div>
   <div class="body">
     {showCategory && <p class="cat">{categoryOf(machine.category).name}</p>}
     <h3>{machine.model}</h3>
-    {machine.features.length > 0 && (
-      <ul class="tags">
-        {machine.features.slice(0, 3).map((f) => <li>{f}</li>)}
-      </ul>
-    )}
-    <span class="more">Se maskinen →</span>
+    {machine.features.length > 0 && <p class="feat">{machine.features.slice(0, 3).join(' · ')}</p>}
+    <span class="more">Se maskinen <span aria-hidden="true">→</span></span>
   </div>
 </a>
 
@@ -29,73 +28,64 @@ const { machine, showCategory = true } = Astro.props;
   .card {
     display: flex;
     flex-direction: column;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    overflow: hidden;
     text-decoration: none;
-    background: #fff;
-    transition: border-color 0.15s, box-shadow 0.15s;
-  }
-  .card:hover {
-    border-color: #c3ccda;
-    box-shadow: var(--shadow-md);
+    color: inherit;
   }
   .img {
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 4 / 5;
     position: relative;
     overflow: hidden;
+    border-radius: 18px;
   }
   .img img {
     position: absolute;
-    inset: 20px;
-    width: calc(100% - 40px);
-    height: calc(100% - 40px);
+    inset: 9% 10% 5%;
+    width: 80%;
+    height: 86%;
     object-fit: contain;
-    transition: transform 0.3s ease;
+    object-position: 50% 100%;
+    transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.1, 1);
   }
   .card:hover .img img {
-    transform: scale(1.04);
+    transform: scale(1.05);
   }
-  .tags {
-    list-style: none;
-    padding: 0;
-    margin: 6px 0 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .tags li {
-    font-size: 0.78rem;
-    line-height: 1.3;
-    padding: 4px 8px;
-    border-radius: 6px;
-    background: var(--surface);
-    color: var(--body);
-  }
-  .body {
-    padding: 16px 18px 18px;
-    display: grid;
-    gap: 4px;
-  }
-  .cat {
-    font-size: 0.8rem;
+  .badge {
+    position: absolute;
+    left: 14px;
+    top: 14px;
+    font-size: 12px;
     color: var(--muted);
   }
-  h3 {
-    font-family: var(--sans);
-    font-weight: 650;
-    font-size: 1.1rem;
-    letter-spacing: 0;
-  }
   .body {
+    padding: 18px 2px 0;
+    display: grid;
+    gap: 4px;
     flex: 1;
     align-content: start;
   }
+  .cat {
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  h3 {
+    font-size: clamp(24px, 2.2vw, 32px);
+    letter-spacing: -0.035em;
+    color: var(--text);
+    transition: color 0.2s;
+  }
+  .card:hover h3 {
+    color: var(--red);
+  }
+  .feat {
+    font-size: 15px;
+    color: var(--muted);
+  }
   .more {
-    margin-top: auto;
-    padding-top: 12px;
+    margin-top: 8px;
     font-weight: 600;
-    font-size: 0.9rem;
-    color: var(--ink);
+    font-size: 14px;
+    color: var(--red);
   }
 </style>

@@ -1,22 +1,74 @@
-@import '@fontsource-variable/inter';
-@import '@fontsource/newsreader/500.css';
+@import '@fontsource/krona-one';
+@import '@fontsource-variable/geist';
+@import 'lenis/dist/lenis.css';
 
+/* Mörkt läge är standard. Ljust läge: <html data-theme="light">. */
 :root {
-  --ink: #0b1220;
-  --ink-hover: #273142;
-  --body: #3d4a60;
-  --muted: #5b6679;
-  --line: #dce2ec;
-  --surface: #f4f6fa;
-  --accent: #1d4ed8;
+  color-scheme: dark;
+  --bg: #0b0b0c;
+  --bg-2: #121214;
+  --card: #18181b;
+  --card-2: #1f1f23;
+  --line: #2a2a2e;
+  --text: #ececec;
+  --text-2: #c9c9cc;
+  --muted: #9a9a9f;
+  --dim: #4a4a4f;
+  --mega-c: #cfcfcf;
+  --red: #ff4b3a;
+  --red-hover: #ff6a5b;
+  --on-red: #140504;
+  --stage-1: #2c2c31;
+  --stage-2: #151517;
+  --stage-3: #0f0f11;
+  --drop: rgba(0, 0, 0, 0.9);
+  --top-bg: rgba(11, 11, 12, 0.85);
+  --glow: #2a1310;
+
+  /* Gamla namn som komponenterna använder */
+  --ink: var(--text);
+  --ink-hover: var(--red);
+  --body: var(--text-2);
+  --surface: var(--bg-2);
+  --accent: var(--red);
+  --error: #ff7a6e;
+  --radius: 14px;
+  --wrap: 1320px;
+
+  --mega: 'Krona One', system-ui, sans-serif;
+  --sans: 'Geist Variable', system-ui, -apple-system, sans-serif;
+  --serif: var(--sans);
+  /* Rubrikstilen styrs av de här, så typsnittet kan bytas på ett ställe */
+  --mega-w: 400;
+  --mega-tt: uppercase;
+  --mega-ls: -0.02em;
+  --mega-stretch: normal;
+  --mega-lh: 1.05;
+  --mega-scale: 0.58;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f3f3f1;
+  --bg-2: #eaeae7;
+  --card: #ffffff;
+  --card-2: #f6f6f4;
+  --line: #d9d9d5;
+  --text: #121214;
+  --text-2: #3a3a3f;
+  --muted: #5c5c62;
+  --dim: #c4c4c8;
+  --mega-c: #1d1d20;
+  --red: #c8281a;
+  --red-hover: #a82015;
+  --on-red: #ffffff;
+  --stage-1: #ffffff;
+  --stage-2: #ececea;
+  --stage-3: #e2e2df;
+  --drop: rgba(40, 40, 50, 0.28);
+  --top-bg: rgba(243, 243, 241, 0.86);
+  --glow: #f6dcd7;
   --error: #b42318;
-  --radius: 12px;
-  --stage: #f1f3f7;
-  --shadow-sm: 0 1px 2px rgba(11, 18, 32, 0.06);
-  --shadow-md: 0 1px 2px rgba(11, 18, 32, 0.05), 0 8px 24px rgba(11, 18, 32, 0.08);
-  --wrap: 1160px;
-  --serif: 'Newsreader', Georgia, serif;
-  --sans: 'Inter Variable', system-ui, -apple-system, sans-serif;
 }
 
 *,
@@ -27,7 +79,8 @@
 
 html {
   -webkit-text-size-adjust: 100%;
-  scroll-padding-top: 84px;
+  scroll-padding-top: 96px;
+  background: var(--bg);
 }
 
 body {
@@ -35,9 +88,15 @@ body {
   font-family: var(--sans);
   font-size: 16px;
   line-height: 1.6;
-  color: var(--body);
-  background: #fff;
+  color: var(--text-2);
+  background: var(--bg);
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.5s, color 0.5s;
+}
+
+/* Sidor utan stor startbild: plats för den fasta toppraden. */
+.under-header {
+  padding-top: 110px;
 }
 
 img {
@@ -46,31 +105,32 @@ img {
 }
 
 a {
-  color: var(--accent);
+  color: var(--red);
 }
 
 h1,
 h2,
 h3 {
-  font-family: var(--serif);
-  font-weight: 500;
-  color: var(--ink);
-  line-height: 1.15;
-  letter-spacing: -0.01em;
+  font-family: var(--sans);
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.06;
+  letter-spacing: -0.035em;
   margin: 0;
   text-wrap: balance;
 }
 
 h1 {
-  font-size: clamp(2.1rem, 4.6vw, 3.4rem);
+  font-size: clamp(2.4rem, 5vw, 4.4rem);
 }
 
 h2 {
-  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-size: clamp(1.8rem, 3.2vw, 2.8rem);
 }
 
 h3 {
-  font-size: 1.3rem;
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
 }
 
 p {
@@ -82,33 +142,83 @@ p {
   width: 100%;
   max-width: var(--wrap);
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 0 clamp(20px, 4vw, 48px);
 }
 
 .section {
-  padding: 72px 0;
+  padding: 96px 0;
 }
 
 .section-tight {
-  padding: 48px 0;
+  padding: 56px 0;
 }
 
 .surface {
-  background: var(--surface);
+  background: var(--bg-2);
 }
 
-.eyebrow {
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+/* Stora smala rubriker, som i förebilden */
+.mega {
+  font-family: var(--mega);
+  font-weight: var(--mega-w);
+  font-stretch: var(--mega-stretch);
+  font-size: calc(clamp(56px, 10vw, 150px) * var(--mega-scale));
+  line-height: var(--mega-lh);
+  letter-spacing: var(--mega-ls);
+  color: var(--mega-c);
+  margin: 0 0 40px;
+  text-transform: var(--mega-tt);
+  overflow-wrap: break-word;
+  hyphens: auto;
+  will-change: transform;
+}
+
+.mega sup {
+  font-family: var(--sans);
+  font-size: 16px;
+  vertical-align: top;
+  margin-left: 10px;
   color: var(--muted);
+  letter-spacing: 0;
+}
+
+/* "(OM OSS)"-etiketter */
+.tag,
+.eyebrow {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text);
+  margin-bottom: 16px;
 }
 
 .lead {
-  font-size: 1.15rem;
-  color: var(--body);
-  max-width: 40em;
+  font-size: clamp(18px, 1.6vw, 22px);
+  line-height: 1.45;
+  color: var(--text-2);
+  max-width: 38em;
+}
+
+.big-text {
+  margin: 0;
+  font-size: clamp(30px, 3.6vw, 54px);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-weight: 600;
+  color: var(--text);
+  max-width: 24ch;
+}
+
+/* Ord som tänds när man scrollar */
+[data-words] span {
+  color: var(--dim);
+  transition: color 0.35s;
+}
+
+[data-words] span.lit {
+  color: var(--text);
 }
 
 .btn {
@@ -116,50 +226,45 @@ p {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 48px;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font: 600 15px/1 var(--sans);
+  min-height: 52px;
+  padding: 14px 28px;
+  border-radius: 999px;
+  font: 700 15px/1 var(--sans);
+  letter-spacing: 0.02em;
   text-decoration: none;
-  border: 1px solid var(--ink);
-  background: var(--ink);
-  color: #fff;
+  border: 1px solid var(--red);
+  background: var(--red);
+  color: var(--on-red);
   cursor: pointer;
-  box-shadow: var(--shadow-sm);
-  transition: background 0.15s, color 0.15s, transform 0.15s;
+  transition: background 0.2s, color 0.2s, transform 0.15s;
+}
+
+.btn:hover {
+  background: var(--red-hover);
+  border-color: var(--red-hover);
 }
 
 .btn:active {
   transform: translateY(1px);
 }
 
-.btn-light {
-  background: #fff;
-  color: var(--ink);
-  border-color: #fff;
-}
-
-.btn-light:hover {
-  background: #e8ecf2;
-}
-
-.btn:hover {
-  background: var(--ink-hover);
-}
-
+.btn-light,
 .btn-ghost {
-  background: #fff;
-  color: var(--ink);
+  background: transparent;
+  color: var(--text);
   border-color: var(--line);
 }
 
+.btn-light:hover,
 .btn-ghost:hover {
-  background: var(--surface);
+  background: var(--text);
+  color: var(--bg);
+  border-color: var(--text);
 }
 
 .text-link {
   font-weight: 600;
-  color: var(--ink);
+  color: var(--red);
   text-decoration: none;
 }
 
@@ -168,27 +273,34 @@ p {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: 2px solid var(--red);
+  outline-offset: 3px;
 }
 
 .grid {
   display: grid;
   gap: 20px;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
 }
 
 .breadcrumb {
-  font-size: 0.9rem;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--muted);
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 20px;
+  gap: 8px;
+  margin-bottom: 28px;
 }
 
 .breadcrumb a {
   color: var(--muted);
+  text-decoration: none;
+}
+
+.breadcrumb a:hover {
+  color: var(--text);
 }
 
 .service-list {
@@ -196,31 +308,45 @@ p {
   padding: 0;
   margin: 0;
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 
 .service-list li {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   align-items: baseline;
+  color: var(--text-2);
 }
 
 .service-list li::before {
-  content: '✓';
-  color: var(--ink);
+  content: '+';
+  color: var(--red);
   font-weight: 700;
 }
 
+/* Scen för maskinbilder: mjukt ljus bakifrån */
 .stage {
-  background: var(--stage);
+  background: radial-gradient(70% 80% at 50% 70%, var(--stage-1) 0%, var(--stage-2) 60%, var(--stage-3) 100%);
 }
 
-/* Product photos have white backgrounds: multiply lets them sit on the grey stage */
 .stage img {
-  mix-blend-mode: multiply;
+  filter: drop-shadow(0 24px 24px var(--drop));
 }
 
-.visually-hidden {
+/* Tona upp när elementet syns */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(40px);
+  transition: opacity 0.9s, transform 0.9s cubic-bezier(0.2, 0.7, 0.1, 1);
+}
+
+[data-reveal].in {
+  opacity: 1;
+  transform: none;
+}
+
+.visually-hidden,
+.sr {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -232,5 +358,129 @@ p {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+    animation: none !important;
+  }
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Texteffekter (src/scripts/fx.ts) ---------- */
+.fx-w {
+  display: inline-block;
+  white-space: nowrap;
+}
+.fx-w.fx-long {
+  white-space: normal;
+}
+.fx-c {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(0.5em) rotate(8deg) scale(0.9);
+  filter: blur(10px);
+  color: var(--red);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--red) 70%, transparent);
+  transition:
+    opacity 0.5s,
+    transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1),
+    filter 0.6s,
+    color 1.1s,
+    text-shadow 1.4s;
+  transition-delay: calc(var(--ci) * 22ms), calc(var(--ci) * 22ms), calc(var(--ci) * 22ms),
+    calc(var(--ci) * 22ms + 0.35s), calc(var(--ci) * 22ms + 0.35s);
+}
+.fx-in .fx-c {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  color: inherit;
+  text-shadow: 0 0 0 transparent;
+}
+
+/* Etiketter som avkodas: röd blinkande markör efteråt */
+.fx-tag {
+  position: relative;
+}
+.fx-tag.fx-in::after {
+  content: '';
+  display: inline-block;
+  width: 0.55em;
+  height: 0.9em;
+  margin-left: 4px;
+  vertical-align: -0.1em;
+  background: var(--red);
+  animation: fx-caret 1s steps(1) 3 forwards;
+}
+@keyframes fx-caret {
+  50% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+    width: 0;
+    margin: 0;
+  }
+}
+
+/* Brödtext som glider upp ur oskärpa */
+.fx-up {
+  opacity: 0;
+  transform: translateY(22px);
+  filter: blur(6px);
+  transition:
+    opacity 0.7s,
+    transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1),
+    filter 0.7s;
+}
+.fx-up.fx-in {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+/* Knapptext som rullar vid hovring */
+.fx-roll {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  line-height: 1.25;
+}
+.fx-roll > span,
+.fx-roll::after {
+  display: block;
+  transition: transform 0.45s cubic-bezier(0.7, 0, 0.2, 1);
+}
+.fx-roll::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 100%;
+}
+:is(a, button):hover > .fx-roll > span,
+:is(a, button):hover > .fx-roll::after {
+  transform: translateY(-100%);
+}
+
+/* Länkar i sidfoten och textlänkar: linje som sveper in */
+.footer a,
+.text-link {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size 0.4s cubic-bezier(0.7, 0, 0.2, 1), color 0.2s;
+}
+.footer a:hover,
+.text-link:hover {
+  background-size: 100% 1px;
+  text-decoration: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-c,
+  .fx-up {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    transition: none;
   }
 }

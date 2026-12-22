@@ -1,78 +1,167 @@
 ---
 import Base from '../layouts/Base.astro';
-import { machines } from '../data/machines';
+import CtaBand from '../components/CtaBand.astro';
+import { machines, categories } from '../data/machines';
 import { fillers, exosomes } from '../data/products';
+
+const offer = [
+  { t: 'Maskiner', n: machines.length, d: `Lasrar, IPL och LED i ${categories.length} tekniker för estetiska kliniker.`, h: '/maskiner' },
+  { t: 'Fillers', n: fillers.length, d: 'HA- och kroppsfillers från ReMedium, Kamilane och Imagene.', h: '/fillers' },
+  { t: 'Exosomer & regenerativa', n: exosomes.length, d: 'Biostimulator, kollagen, PDRN och exosomer.', h: '/exosomer' },
+];
+const steps = ['Du utforskar sortimentet.', 'Du skickar en förfrågan.', 'Vi stämmer av behov och budget och skickar produktinformation eller offert.'];
 ---
 
 <Base title="Om M-Luna Sverige" description="M-Luna Sverige AB levererar maskiner, fillers och regenerativa produkter till professionella kliniker i Sverige.">
-  <section class="section-tight">
-    <div class="wrap narrow">
-      <h1>Om M-Luna</h1>
-      <p class="lead">M-Luna Sverige AB levererar maskiner, fillers och regenerativa produkter till professionella kliniker i Sverige.</p>
+  <section class="wrap head">
+    <span class="tag">(OM OSS)</span>
+    <h1 class="mega" data-slide>Om M-Luna</h1>
+    <p class="big-text" data-words>M-Luna Sverige AB levererar maskiner, fillers och regenerativa produkter till professionella kliniker i Sverige.</p>
+  </section>
 
-      <h2>Vad vi levererar</h2>
-      <ul class="links">
-        <li><a href="/maskiner">Maskiner</a> – {machines.length} maskiner för estetiska kliniker</li>
-        <li><a href="/fillers">Fillers</a> – {fillers.length} HA- och kroppsfillers</li>
-        <li><a href="/exosomer">Exosomer & regenerativa produkter</a> – {exosomes.length} produkter</li>
-      </ul>
+  <section class="wrap block">
+    <span class="tag">(VAD VI LEVERERAR)</span>
+    <ul class="offer">
+      {offer.map((o) => (
+        <li data-reveal>
+          <a href={o.h}>
+            <span class="o-n">{o.n}</span>
+            <span class="o-t">{o.t}</span>
+            <span class="o-d">{o.d}</span>
+            <span class="arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
 
-      <h2>Så arbetar vi</h2>
-      <ol>
-        <li>Du utforskar sortimentet.</li>
-        <li>Du skickar en förfrågan.</li>
-        <li>Vi stämmer av behov och budget och skickar produktinformation eller offert.</li>
+  <section class="wrap block two">
+    <div>
+      <span class="tag">(SÅ ARBETAR VI)</span>
+      <ol class="steps">
+        {steps.map((s, i) => <li data-reveal><span>STEG {i + 1}.</span>{s}</li>)}
       </ol>
-
-      <h2>Service vid maskinköp</h2>
-      <ul class="service-list">
+    </div>
+    <div>
+      <span class="tag">(SERVICE VID MASKINKÖP)</span>
+      <ul class="service-list big">
         <li>Utbildning ingår vid köp av maskin.</li>
         <li>Installation och introduktion kan planeras i samband med leverans.</li>
         <li>Leasing finns som finansieringsalternativ.</li>
       </ul>
-
-      <h2>Företagsuppgifter</h2>
+      <span class="tag co">(FÖRETAGSUPPGIFTER)</span>
       <address>
         M-Luna Sverige AB<br />
-        Org.nr 559525-4870<br />
-        VAT: SE559525487001<br />
-        Medborgaregatan 2<br />
-        431 30 Mölndal<br />
+        Org.nr 559525-4870 · VAT SE559525487001<br />
+        Medborgaregatan 2, 431 30 Mölndal<br />
         <a href="mailto:info@m-lunasverige.se">info@m-lunasverige.se</a>
       </address>
-
-      <a class="btn" href="/kontakt">Kontakta M-Luna</a>
     </div>
   </section>
+
+  <CtaBand title="Kontakta oss" text="Har du frågor om sortimentet? Hör av dig så hjälper vi dig vidare." href="/kontakt" label="Kontakta M-Luna" />
 </Base>
 
 <style>
-  .narrow {
-    max-width: 760px;
+  .head {
+    padding-top: 24px;
+    padding-bottom: 96px;
+    overflow: hidden;
   }
-  h1 {
-    margin-bottom: 14px;
+  .block {
+    padding-bottom: 96px;
   }
-  h2 {
-    font-size: 1.5rem;
-    margin: 44px 0 14px;
-  }
-  ul.links,
-  ol {
+  .offer {
+    list-style: none;
     margin: 0;
-    padding-left: 1.3em;
-    display: grid;
-    gap: 8px;
+    padding: 0;
+    border-top: 1px solid var(--line);
   }
-  .links a {
+  .offer li {
+    border-bottom: 1px solid var(--line);
+  }
+  .offer a {
+    display: grid;
+    grid-template-columns: 120px 1fr 1.4fr 32px;
+    gap: 24px;
+    align-items: baseline;
+    padding: 32px 0;
+    text-decoration: none;
+    color: inherit;
+  }
+  .o-n {
+    font-size: clamp(40px, 4vw, 64px);
     font-weight: 600;
-    color: var(--ink);
+    letter-spacing: -0.05em;
+    color: var(--red);
+    line-height: 1;
+  }
+  .o-t {
+    font-size: clamp(24px, 2.4vw, 34px);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    color: var(--text);
+    transition: transform 0.3s;
+  }
+  .offer a:hover .o-t {
+    transform: translateX(8px);
+  }
+  .o-d {
+    color: var(--muted);
+  }
+  .arrow {
+    color: var(--red);
+    font-size: 22px;
+  }
+  .two {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 56px;
+  }
+  .steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 12px;
+  }
+  .steps li {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 24px;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    display: grid;
+    gap: 24px;
+  }
+  .steps span {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--muted);
+  }
+  .service-list.big li {
+    font-size: 19px;
+  }
+  .co {
+    margin-top: 48px;
   }
   address {
     font-style: normal;
     line-height: 1.8;
   }
-  .btn {
-    margin-top: 40px;
+  @media (max-width: 860px) {
+    .offer a {
+      grid-template-columns: 70px 1fr 24px;
+    }
+    .o-d {
+      grid-column: 2;
+    }
+    .two {
+      grid-template-columns: 1fr;
+    }
   }
 </style>

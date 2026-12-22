@@ -1,0 +1,598 @@
+---
+// "Fyra enkla steg": en fast scen där stegen glider förbi i sidled när man scrollar.
+// Varje steg har en egen animerad illustration som ritas upp när steget kommer fram.
+const steps = [
+  { t: 'Välj maskin', d: 'Titta igenom maskinerna och välj den teknik som passar din klinik.', k: 'scan' },
+  { t: 'Begär offert', d: 'Skicka en förfrågan. Vi återkommer med pris och leveranstid.', k: 'send' },
+  { t: 'Leverans', d: 'Installation och introduktion kan planeras i samband med leveransen.', k: 'route' },
+  { t: 'Utbildning', d: 'Utbildning ingår, så att du kan börja behandla med trygghet.', k: 'badge' },
+];
+---
+
+<section class="journey" data-journey aria-label="Så går det till">
+  <div class="pin">
+    <header class="head">
+      <span class="tag">(SÅ GÅR DET TILL)</span>
+      <h2 class="mega">Fyra enkla steg</h2>
+    </header>
+
+    <div class="track" data-track>
+      {steps.map((s, i) => (
+        <article class="step" data-step>
+          <div class="art" aria-hidden="true">
+            {s.k === 'scan' && (
+              <div class="scan">
+                <svg class="orbit" viewBox="0 0 400 400">
+                  <circle cx="200" cy="200" r="180" class="ring dash" />
+                  <circle cx="200" cy="200" r="140" class="ring" />
+                  <circle cx="200" cy="20" r="6" class="sat" />
+                  <circle cx="340" cy="200" r="4" class="sat" />
+                </svg>
+                <img src="/images/m/qdtm-36/main.webp" alt="" loading="lazy" />
+                <span class="beam"></span>
+                <span class="chip c1">808 nm</span>
+                <span class="chip c2">IPL</span>
+                <span class="chip c3">1064 nm</span>
+              </div>
+            )}
+            {s.k === 'send' && (
+              <svg viewBox="0 0 400 400" class="draw">
+                <rect x="95" y="70" width="190" height="250" rx="16" pathLength="1" class="stroke" />
+                <path d="M130 120h120M130 155h120M130 190h80" pathLength="1" class="stroke line" />
+                <path d="M130 240l26 26 52-56" pathLength="1" class="stroke tick" />
+                <path d="M210 300c60 30 110 0 150-70" pathLength="1" class="stroke dashpath" />
+                <path d="M330 175l50 30-58 8-6 32-14-30-38-10z" class="plane" />
+              </svg>
+            )}
+            {s.k === 'route' && (
+              <svg viewBox="0 0 400 400" class="draw">
+                <g class="grid">
+                  {Array.from({ length: 9 }).map((_, r) =>
+                    Array.from({ length: 9 }).map((_, c) => <circle cx={40 + c * 40} cy={40 + r * 40} r="1.6" />),
+                  )}
+                </g>
+                <path id="route" d="M110 330C150 250 120 210 190 180S260 90 300 60" pathLength="1" class="stroke route" />
+                <path d="M190 180C230 200 280 220 320 250" pathLength="1" class="stroke route r2" />
+                <circle cx="110" cy="330" r="9" class="pin-dot home" />
+                <circle cx="300" cy="60" r="7" class="pin-dot p1" />
+                <circle cx="320" cy="250" r="7" class="pin-dot p2" />
+                <circle cx="190" cy="180" r="5" class="pin-dot p3" />
+                <g class="box">
+                  <rect x="-14" y="-12" width="28" height="24" rx="4" />
+                  <path d="M-14 -4h28M0 -12v8" />
+                </g>
+                <text x="128" y="352" class="lbl">Mölndal</text>
+              </svg>
+            )}
+            {s.k === 'badge' && (
+              <svg viewBox="0 0 400 400" class="draw">
+                <defs>
+                  <path id="badge-circle" d="M200 200m-135 0a135 135 0 1 1 270 0a135 135 0 1 1 -270 0" />
+                </defs>
+                <g class="spin">
+                  <text class="ring-text">
+                    <textPath href="#badge-circle">UTBILDNING INGÅR · M-LUNA SVERIGE · UTBILDNING INGÅR · M-LUNA SVERIGE ·</textPath>
+                  </text>
+                </g>
+                <circle cx="200" cy="200" r="100" pathLength="1" class="stroke" />
+                <path d="M130 195l70-32 70 32-70 32z" pathLength="1" class="stroke cap" />
+                <path d="M160 210v26c0 12 18 22 40 22s40-10 40-22v-26M270 195v36" pathLength="1" class="stroke cap" />
+                <path d="M88 96l6 14 14 6-14 6-6 14-6-14-14-6 14-6z" class="spark s1" />
+                <path d="M316 300l5 11 11 5-11 5-5 11-5-11-11-5 11-5z" class="spark s2" />
+                <path d="M320 84l4 8 8 4-8 4-4 8-4-8-8-4 8-4z" class="spark s3" />
+              </svg>
+            )}
+          </div>
+          <div class="info">
+            <span class="num">0{steps.indexOf(s) + 1}</span>
+            <h3>{s.t}</h3>
+            <p>{s.d}</p>
+          </div>
+        </article>
+      ))}
+    </div>
+
+    <div class="path" aria-hidden="true">
+      <span class="fill" data-fill></span>
+      {steps.map((s, i) => (
+        <span class="node" style={`--x:${(i / (steps.length - 1)) * 100}%`} data-node>
+          <b>{s.t}</b>
+        </span>
+      ))}
+    </div>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-journey]').forEach((sec) => {
+    const track = sec.querySelector<HTMLElement>('[data-track]')!;
+    const items = [...sec.querySelectorAll<HTMLElement>('[data-step]')];
+    const nodes = [...sec.querySelectorAll<HTMLElement>('[data-node]')];
+    const fill = sec.querySelector<HTMLElement>('[data-fill]')!;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const tick = () => {
+      if (reduce || innerWidth < 0) return;
+      const r = sec.getBoundingClientRect();
+      const total = sec.offsetHeight - innerHeight;
+      const p = Math.max(0, Math.min(1, -r.top / total));
+      const max = track.scrollWidth - track.clientWidth;
+      track.style.transform = `translate3d(${-p * max}px,0,0)`;
+      fill.style.transform = `scaleX(${p})`;
+      const active = Math.round(p * (items.length - 1));
+      items.forEach((s, i) => s.classList.toggle('on', i === active));
+      nodes.forEach((n, i) => n.classList.toggle('on', i <= active));
+    };
+    addEventListener('scroll', tick, { passive: true });
+    (window as any).lenis?.on('scroll', tick);
+    addEventListener('resize', tick);
+    tick();
+    if (reduce) items.forEach((s) => s.classList.add('on'));
+  });
+</script>
+
+<style>
+  .journey {
+    position: relative;
+    height: 400vh;
+  }
+  .pin {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow: hidden;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    grid-template-columns: 100%;
+    padding: 96px 0 40px;
+  }
+  .head {
+    padding: 0 clamp(20px, 4vw, 48px);
+  }
+  .head .mega {
+    margin-bottom: 8px;
+  }
+  .track {
+    display: flex;
+    gap: 4vw;
+    padding: 0 clamp(20px, 4vw, 48px);
+    align-items: center;
+    will-change: transform;
+    min-height: 0;
+    min-width: 0;
+    overflow: visible;
+  }
+  .track::after {
+    content: '';
+    flex: 0 0 1px;
+  }
+  .step {
+    flex: 0 0 min(78vw, 1040px);
+    height: min(56vh, 520px);
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    align-items: center;
+    gap: 3vw;
+    padding: 28px;
+    border-radius: 28px;
+    border: 1px solid var(--line);
+    background:
+      radial-gradient(120% 90% at 0% 100%, color-mix(in srgb, var(--red) 14%, transparent), transparent 55%),
+      var(--card);
+    position: relative;
+    overflow: hidden;
+    opacity: 0.5;
+    transform: scale(0.94);
+    transition: opacity 0.6s, transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.6s;
+  }
+  .step.on {
+    opacity: 1;
+    transform: none;
+    border-color: color-mix(in srgb, var(--red) 45%, var(--line));
+  }
+  .step::after {
+    /* ljusstrimma som sveper över kortet */
+    content: '';
+    position: absolute;
+    inset: -50% auto -50% -30%;
+    width: 30%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+    transform: skewX(-20deg) translateX(-200%);
+  }
+  .step.on::after {
+    animation: sweep 1.6s 0.3s ease-out;
+  }
+  @keyframes sweep {
+    to {
+      transform: skewX(-20deg) translateX(600%);
+    }
+  }
+  .art {
+    height: 100%;
+    display: grid;
+    place-items: center;
+    min-height: 0;
+  }
+  .art svg {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    overflow: visible;
+  }
+  .info {
+    display: grid;
+    gap: 14px;
+    align-content: center;
+  }
+  .num {
+    font-family: var(--mega);
+    font-size: clamp(64px, 9vw, 140px);
+    line-height: 0.9;
+    color: transparent;
+    -webkit-text-stroke: 1.5px var(--red);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--red) 70%, transparent), transparent 75%);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+  .info h3 {
+    font-family: var(--mega);
+    text-transform: var(--mega-tt);
+    font-size: clamp(24px, 2.6vw, 40px);
+    letter-spacing: var(--mega-ls);
+    color: var(--text);
+  }
+  .info p {
+    color: var(--text-2);
+    font-size: clamp(16px, 1.3vw, 19px);
+    max-width: 30ch;
+  }
+
+  /* Gemensamt för ritade linjer */
+  .stroke {
+    fill: none;
+    stroke: var(--text);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  .step.on .stroke {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 1.4s cubic-bezier(0.6, 0, 0.2, 1) 0.2s;
+  }
+
+  /* 1. Välj maskin: skanner runt maskinen */
+  .scan {
+    position: relative;
+    height: 100%;
+    max-width: 100%;
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+  }
+  .scan .orbit {
+    position: absolute;
+    inset: 0;
+    animation: spin 24s linear infinite;
+  }
+  .scan .ring {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 1.5;
+  }
+  .scan .ring.dash {
+    stroke: var(--red);
+    stroke-dasharray: 4 10;
+  }
+  .scan .sat {
+    fill: var(--red);
+  }
+  .scan img {
+    height: 82%;
+    width: auto;
+    position: relative;
+    filter: drop-shadow(0 20px 30px var(--drop));
+  }
+  .beam {
+    position: absolute;
+    left: 18%;
+    right: 18%;
+    height: 2px;
+    top: 12%;
+    background: linear-gradient(90deg, transparent, var(--red), transparent);
+    box-shadow: 0 0 18px 4px color-mix(in srgb, var(--red) 55%, transparent);
+    animation: beam 2.6s ease-in-out infinite;
+  }
+  .chip {
+    position: absolute;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--text);
+    animation: float 4s ease-in-out infinite;
+  }
+  .c1 {
+    left: 0;
+    top: 26%;
+  }
+  .c2 {
+    right: 2%;
+    top: 14%;
+    animation-delay: -1.3s;
+    color: var(--red);
+  }
+  .c3 {
+    right: 0;
+    bottom: 24%;
+    animation-delay: -2.6s;
+  }
+  @keyframes beam {
+    0%,
+    100% {
+      top: 12%;
+    }
+    50% {
+      top: 86%;
+    }
+  }
+  @keyframes float {
+    50% {
+      transform: translateY(-10px);
+    }
+  }
+  @keyframes spin {
+    to {
+      rotate: 360deg;
+    }
+  }
+
+  /* 2. Begär offert: dokument som skrivs, bock och pappersflygplan */
+  .tick {
+    stroke: var(--red);
+    stroke-width: 5;
+  }
+  .dashpath {
+    stroke: var(--muted);
+    stroke-width: 2;
+  }
+  .plane {
+    fill: var(--red);
+    opacity: 0;
+    transform-origin: 340px 200px;
+    transform: translate(-120px, 110px) rotate(20deg) scale(0.6);
+  }
+  .step.on .plane {
+    opacity: 1;
+    transform: none;
+    transition: transform 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.9s, opacity 0.3s 0.9s;
+    animation: float 3s ease-in-out 2.4s infinite;
+  }
+
+  /* 3. Leverans: rutt från Mölndal med paket som åker */
+  .grid circle {
+    fill: var(--dim);
+  }
+  .route {
+    stroke: var(--red);
+    stroke-width: 3;
+  }
+  .r2 {
+    stroke: var(--muted);
+  }
+  .pin-dot {
+    fill: var(--card);
+    stroke: var(--text);
+    stroke-width: 3;
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: scale(0);
+    transition: transform 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  .step.on .pin-dot {
+    transform: none;
+  }
+  .step.on .p1 {
+    transition-delay: 1.3s;
+  }
+  .step.on .p2 {
+    transition-delay: 1.5s;
+  }
+  .step.on .p3 {
+    transition-delay: 0.9s;
+  }
+  .home {
+    fill: var(--red);
+    stroke: var(--red);
+    animation: pulse 2s ease-out infinite;
+  }
+  @keyframes pulse {
+    0% {
+      filter: drop-shadow(0 0 0 var(--red));
+    }
+    100% {
+      filter: drop-shadow(0 0 14px transparent);
+    }
+  }
+  .box {
+    fill: var(--red);
+    stroke: var(--on-red);
+    stroke-width: 2;
+    offset-path: path('M110 330C150 250 120 210 190 180S260 90 300 60');
+    offset-rotate: 0deg;
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  .step.on .box {
+    opacity: 1;
+    animation: drive 4s 1.2s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+  }
+  @keyframes drive {
+    0% {
+      offset-distance: 0%;
+    }
+    70%,
+    100% {
+      offset-distance: 100%;
+    }
+  }
+  .lbl {
+    fill: var(--muted);
+    font: 700 14px var(--sans);
+    letter-spacing: 0.05em;
+  }
+
+  /* 4. Utbildning: märke med roterande text */
+  .spin {
+    transform-origin: 200px 200px;
+    animation: spin 18s linear infinite;
+  }
+  .ring-text {
+    fill: var(--muted);
+    font: 700 15px var(--sans);
+    letter-spacing: 0.22em;
+  }
+  .cap {
+    stroke: var(--red);
+    stroke-width: 4;
+  }
+  .spark {
+    fill: var(--red);
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: twinkle 2.4s ease-in-out infinite;
+  }
+  .s2 {
+    animation-delay: -0.8s;
+  }
+  .s3 {
+    animation-delay: -1.6s;
+    fill: var(--text);
+  }
+  @keyframes twinkle {
+    0%,
+    100% {
+      transform: scale(0.4) rotate(0deg);
+      opacity: 0.3;
+    }
+    50% {
+      transform: scale(1) rotate(45deg);
+      opacity: 1;
+    }
+  }
+
+  /* Framstegslinje med de fyra stegen */
+  .path {
+    position: relative;
+    margin: 24px clamp(40px, 8vw, 120px) 0;
+    height: 2px;
+    background: var(--line);
+  }
+  .fill {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, var(--red), var(--red-hover));
+    transform-origin: left;
+    transform: scaleX(0);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--red) 60%, transparent);
+  }
+  .node {
+    position: absolute;
+    left: var(--x);
+    top: 50%;
+    width: 14px;
+    height: 14px;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 2px solid var(--line);
+    transition: border-color 0.3s, background 0.3s, box-shadow 0.3s;
+  }
+  .node b {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    translate: -50% 0;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--muted);
+    transition: color 0.3s;
+  }
+  .node.on {
+    border-color: var(--red);
+    background: var(--red);
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--red) 20%, transparent);
+  }
+  .node.on b {
+    color: var(--text);
+  }
+
+  @media (max-width: 860px) {
+    .journey {
+      height: 360svh;
+    }
+    .pin {
+      height: 100svh;
+      padding-top: 84px;
+    }
+    .step {
+      flex-basis: 84vw;
+      height: min(60svh, 560px);
+      grid-template-columns: 1fr;
+      grid-template-rows: 1fr auto;
+      gap: 10px;
+      padding: 20px;
+    }
+    .num {
+      font-size: 56px;
+    }
+    .info {
+      gap: 6px;
+    }
+    .info p {
+      font-size: 15px;
+    }
+    .node b {
+      display: none;
+    }
+    .path {
+      margin-left: 30px;
+      margin-right: 30px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .journey {
+      height: auto;
+    }
+    .pin {
+      position: static;
+      height: auto;
+    }
+    .track {
+      flex-direction: column;
+    }
+    .step {
+      flex-basis: auto;
+      width: 100%;
+    }
+    .path {
+      display: none;
+    }
+    .scan .orbit,
+    .beam,
+    .chip,
+    .spin,
+    .spark,
+    .home,
+    .step.on .box,
+    .step.on .plane {
+      animation: none;
+    }
+  }
+</style>

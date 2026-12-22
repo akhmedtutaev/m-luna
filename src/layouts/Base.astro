@@ -8,9 +8,11 @@ interface Props {
   description: string;
   image?: string;
   noindex?: boolean;
+  /** Startsidan har en stor bild högst upp och ingen luft under toppraden. */
+  hero?: boolean;
 }
 
-const { title, description, image = '/images/og.jpg', noindex = false } = Astro.props;
+const { title, description, image = '/images/og.jpg', noindex = false, hero = false } = Astro.props;
 const fullTitle = title.includes('M-Luna') ? title : `${title} | M-Luna Sverige`;
 const canonical = new URL(Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '/'), Astro.site);
 const ogImage = new URL(image, Astro.site);
@@ -33,16 +35,177 @@ const ogImage = new URL(image, Astro.site);
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
-    <meta name="theme-color" content="#0b1220" />
+    <meta name="theme-color" content="#0b0b0c" />
+    <!-- Dag eller natt: valet sparas i webbläsaren och sätts innan sidan ritas, så den inte blinkar. -->
+    <script is:inline>
+      try {
+        if (localStorage.getItem('mluna-theme') === 'light') document.documentElement.dataset.theme = 'light';
+      } catch (e) {}
+    </script>
     <slot name="head" />
   </head>
   <body>
     <a class="skip" href="#main">Hoppa till innehållet</a>
     <Header />
-    <main id="main">
+    <main id="main" class:list={[{ 'under-header': !hero }]}>
       <slot />
     </main>
     <Footer />
+
+    <script>
+      import Lenis from 'lenis';
+      import { initFx } from '../scripts/fx';
+      initFx();
+
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const clamp = (v: number) => Math.max(0, Math.min(1, v));
+      const lenis = reduce ? null : new Lenis({ lerp: 0.085, wheelMultiplier: 0.9 });
+      (window as any).lenis = lenis;
+
+      // Dag/natt-knappen
+      const root = document.documentElement;
+      const themeBtn = document.querySelector<HTMLButtonElement>('[data-theme-btn]');
+      const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+      const paintTheme = () => {
+        const light = root.dataset.theme === 'light';
+        themeBtn?.setAttribute('aria-label', light ? 'Byt till mörkt läge' : 'Byt till ljust läge');
+        meta?.setAttribute('content', light ? '#f3f3f1' : '#0b0b0c');
+      };
+      paintTheme();
+      themeBtn?.addEventListener('click', () => {
+        const light = root.dataset.theme !== 'light';
+        if (light) root.dataset.theme = 'light';
+        else delete root.dataset.theme;
+        try { localStorage.setItem('mluna-theme', light ? 'light' : 'dark'); } catch (e) {}
+        paintTheme();
+      });
+
+      // Helskärmsmenyn
+      const btn = document.querySelector<HTMLButtonElement>('[data-menu-btn]')!;
+      const menu = document.querySelector<HTMLElement>('[data-menu]')!;
+      const toggleMenu = (open: boolean) => {
+        btn.setAttribute('aria-expanded', String(open));
+        btn.setAttribute('aria-label', open ? 'Stäng menyn' : 'Öppna menyn');
+        document.body.classList.toggle('menu-open', open);
+        if (open) {
+          menu.hidden = false;
+          requestAnimationFrame(() => menu.classList.add('open'));
+          lenis?.stop();
+        } else {
+          menu.classList.remove('open');
+          setTimeout(() => (menu.hidden = true), 400);
+          lenis?.start();
+        }
+      };
+      btn.addEventListener('click', () => toggleMenu(btn.getAttribute('aria-expanded') !== 'true'));
+      addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && btn.getAttribute('aria-expanded') === 'true') {
+          toggleMenu(false);
+          btn.focus();
+        }
+      });
+
+      // Text som tänds ord för ord
+      const wordBlocks = [...document.querySelectorAll<HTMLElement>('[data-words]')].map((el) => {
+        const words = el.textContent!.trim().split(/\s+/);
+        el.setAttribute('aria-label', words.join(' '));
+        el.innerHTML = words.map((w) => `<span aria-hidden="true">${w} </span>`).join('');
+        return { el, spans: [...el.querySelectorAll('span')] };
+      });
+      const slides = [...document.querySelectorAll<HTMLElement>('[data-slide]')];
+      const parallax = [...document.querySelectorAll<HTMLElement>('[data-parallax]')];
+      const zooms = [...document.querySelectorAll<HTMLElement>('[data-zoom]')];
+      const fadeOut = [...document.querySelectorAll<HTMLElement>('[data-fade-out]')];
+      const stacks = [...document.querySelectorAll<HTMLElement>('[data-stack]')];
+      const top = document.querySelector<HTMLElement>('[data-top]');
+
+      function frame() {
+        const h = innerHeight;
+        top?.classList.toggle('solid', scrollY > 40);
+        for (const { el, spans } of wordBlocks) {
+          const r = el.getBoundingClientRect();
+          const p = reduce ? 1 : clamp((h * 0.9 - r.top) / (r.height + h * 0.45));
+          const lit = Math.round(p * spans.length);
+          spans.forEach((s, i) => s.classList.toggle('lit', i < lit));
+        }
+        if (reduce) return;
+        for (const el of slides) {
+          const r = el.getBoundingClientRect();
+          const p = clamp((h - r.top) / (h * 0.7));
+          el.style.transform = `translate3d(${(1 - p) * -12}%,0,0)`;
+          el.style.opacity = String(0.25 + p * 0.75);
+        }
+        for (const el of parallax) {
+          const k = parseFloat(el.dataset.parallax!);
+          const r = el.parentElement!.getBoundingClientRect();
+          el.style.transform = `translate3d(0,${(r.top + r.height / 2 - h / 2) * -k}px,0)`;
+        }
+        for (const el of zooms) {
+          const r = el.getBoundingClientRect();
+          const p = clamp((h - r.top) / (h + r.height));
+          el.style.transform = `scale(${1.14 - p * 0.18}) translateY(${(0.5 - p) * 30}px)`;
+        }
+        for (const el of fadeOut) {
+          el.style.transform = `translate3d(0,${scrollY * 0.35}px,0)`;
+          el.style.opacity = String(clamp(1 - scrollY / (h * 0.7)));
+        }
+        stacks.forEach((s, i) => {
+          const next = stacks[i + 1];
+          if (!next) return;
+          const p = clamp((h - next.getBoundingClientRect().top) / h);
+          s.style.transform = `scale(${1 - p * 0.06})`;
+          s.style.filter = `brightness(${1 - p * 0.4})`;
+        });
+      }
+
+      if (lenis) {
+        lenis.on('scroll', frame);
+        const raf = (t: number) => {
+          lenis.raf(t);
+          requestAnimationFrame(raf);
+        };
+        requestAnimationFrame(raf);
+      } else addEventListener('scroll', frame, { passive: true });
+      addEventListener('resize', frame);
+      frame();
+
+      // Tona upp och räkna upp siffror när de syns
+      const io = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) {
+            if (!e.isIntersecting) continue;
+            e.target.classList.add('in');
+            io.unobserve(e.target);
+            const c = e.target.querySelector<HTMLElement>('[data-count]');
+            if (!c) continue;
+            const end = Number(c.dataset.count);
+            if (reduce) {
+              c.textContent = String(end);
+              continue;
+            }
+            const t0 = performance.now();
+            const tick = (t: number) => {
+              const p = clamp((t - t0) / 1400);
+              c.textContent = String(Math.round(end * (1 - Math.pow(1 - p, 3))));
+              if (p < 1) requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+          }
+        },
+        { threshold: 0.15 },
+      );
+      document.querySelectorAll('[data-reveal]').forEach((el) => io.observe(el));
+
+      // Dragspel (öppna/stäng)
+      document.querySelectorAll<HTMLButtonElement>('[data-acc]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const open = b.getAttribute('aria-expanded') !== 'true';
+          b.setAttribute('aria-expanded', String(open));
+          (b.nextElementSibling as HTMLElement).hidden = !open;
+          lenis?.resize();
+        });
+      });
+    </script>
   </body>
 </html>
 
@@ -52,8 +215,8 @@ const ogImage = new URL(image, Astro.site);
     left: 12px;
     top: -60px;
     z-index: 100;
-    background: var(--ink);
-    color: #fff;
+    background: var(--red);
+    color: var(--on-red);
     padding: 10px 14px;
     border-radius: 6px;
   }

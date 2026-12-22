@@ -4,61 +4,73 @@ import QuoteForm from '../components/QuoteForm.astro';
 ---
 
 <Base title="Kontakta M-Luna Sverige" description="Frågor om maskiner, fillers eller regenerativa produkter? Kontakta M-Luna Sverige i Mölndal.">
-  <section class="section-tight">
-    <div class="wrap layout">
-      <div>
-        <h1>Kontakta M-Luna</h1>
-        <p class="lead">Har du frågor om maskiner, fillers eller regenerativa produkter? Välj vad det gäller och lämna dina uppgifter.</p>
-        <div class="form"><QuoteForm mode="kontakt" /></div>
-      </div>
-      <aside class="side">
-        <h2>Kontaktuppgifter</h2>
-        <address>
-          M-Luna Sverige AB<br />
-          Medborgaregatan 2<br />
-          431 30 Mölndal
-        </address>
-        <p><a href="mailto:info@m-lunasverige.se">info@m-lunasverige.se</a></p>
-        <p class="small">Org.nr 559525-4870 · VAT SE559525487001</p>
-      </aside>
-    </div>
+  <section class="wrap head">
+    <span class="tag">(KONTAKT)</span>
+    <h1 class="mega" data-slide>Kontakta oss</h1>
+    <p class="lead" data-words>Har du frågor om maskiner, fillers eller regenerativa produkter? Välj vad det gäller och lämna dina uppgifter.</p>
+  </section>
+  <section class="wrap layout">
+    <div class="form"><QuoteForm mode="kontakt" /></div>
+    <aside class="side">
+      <span class="tag">(M-LUNA SVERIGE AB)</span>
+      <address>
+        Medborgaregatan 2<br />
+        431 30 Mölndal
+      </address>
+      <p><a class="mail" href="mailto:info@m-lunasverige.se">info@m-lunasverige.se</a></p>
+      <p class="small">Org.nr 559525-4870 · VAT SE559525487001</p>
+    </aside>
   </section>
 </Base>
 
 <style>
+  .head {
+    padding-top: 24px;
+    padding-bottom: 48px;
+    overflow: hidden;
+  }
+  .head .lead {
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
   .layout {
     display: grid;
     grid-template-columns: 1.6fr 1fr;
     gap: 56px;
     align-items: start;
+    padding-bottom: 120px;
+  }
+  .side {
+    position: sticky;
+    top: 110px;
+    border-top: 1px solid var(--line);
+    padding-top: 24px;
+    display: grid;
+    gap: 12px;
+  }
+  address {
+    font-style: normal;
+    font-size: 24px;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .mail {
+    font-size: 18px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .small {
+    font-size: 14px;
+    color: var(--muted);
   }
   @media (max-width: 860px) {
     .layout {
       grid-template-columns: 1fr;
     }
-  }
-  h1 {
-    margin-bottom: 12px;
-  }
-  .form {
-    margin-top: 32px;
-  }
-  .side {
-    background: var(--surface);
-    border-radius: var(--radius);
-    padding: 28px;
-    display: grid;
-    gap: 12px;
-  }
-  .side h2 {
-    font-size: 1.4rem;
-  }
-  address {
-    font-style: normal;
-    line-height: 1.7;
-  }
-  .small {
-    font-size: 0.9rem;
-    color: var(--muted);
+    .side {
+      position: static;
+    }
   }
 </style>

@@ -60,7 +60,7 @@ const m = (
   model: string,
   category: string,
   features: string[] = [],
-): Machine => ({ slug, model, category, features, image: `/images/maskiner/${slug}.webp` });
+): Machine => ({ slug, model, category, features, image: `/images/m/${slug}/main.webp` });
 
 export const machines: Machine[] = [
   m('qdtm-02', 'QDTM-02', 'diodlaser', ['2 handstycken', 'Android-system']),
@@ -116,3 +116,8 @@ export const machines: Machine[] = [
 
 export const categoryOf = (slug: string) => categories.find((c) => c.slug === slug)!;
 export const machinesIn = (slug: string) => machines.filter((x) => x.category === slug);
+
+// Alla bilder per maskin från bildgalleriet: utklipp (main, vinklar, delar) och foton.
+import gallery from './machine-images.json';
+export type MachineImages = { main: string; angles: string[]; parts: string[]; photos: string[] };
+export const imagesOf = (slug: string) => (gallery as Record<string, MachineImages>)[slug];

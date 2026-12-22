@@ -3,12 +3,10 @@ import Base from '../layouts/Base.astro';
 ---
 
 <Base title="Sidan finns inte" description="Sidan kunde inte hittas." noindex>
-  <section class="section">
-    <div class="wrap center">
-      <h1>Sidan finns inte</h1>
-      <p class="lead">Den kan ha flyttats när vi uppdaterade sortimentet.</p>
-      <a class="btn" href="/maskiner">Se alla maskiner</a>
-    </div>
+  <section class="wrap center">
+    <h1 class="mega">404</h1>
+    <p class="lead">Sidan finns inte. Den kan ha flyttats när vi uppdaterade sortimentet.</p>
+    <a class="btn" href="/maskiner">Se alla maskiner</a>
   </section>
 </Base>
 
@@ -17,6 +15,12 @@ import Base from '../layouts/Base.astro';
     text-align: center;
     display: grid;
     justify-items: center;
-    gap: 16px;
+    gap: 20px;
+    padding-top: 10vh;
+    padding-bottom: 20vh;
+  }
+  .mega {
+    font-size: clamp(120px, 26vw, 360px);
+    margin: 0;
   }
 </style>

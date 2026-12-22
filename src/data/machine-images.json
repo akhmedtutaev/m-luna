@@ -1,0 +1,272 @@
+{
+ "qdtm-02": {
+  "main": "/images/m/qdtm-02/main.webp",
+  "angles": [
+   "/images/m/qdtm-02/vinkel-1.webp"
+  ],
+  "parts": [
+   "/images/m/qdtm-02/del-1.webp",
+   "/images/m/qdtm-02/del-2.webp",
+   "/images/m/qdtm-02/del-3.webp",
+   "/images/m/qdtm-02/del-4.webp",
+   "/images/m/qdtm-02/del-5.webp"
+  ],
+  "photos": [
+   "/images/m/qdtm-02/foto-1.webp",
+   "/images/m/qdtm-02/foto-2.webp",
+   "/images/m/qdtm-02/foto-3.webp",
+   "/images/m/qdtm-02/foto-4.webp"
+  ]
+ },
+ "qdtm-08": {
+  "main": "/images/m/qdtm-08/main.webp",
+  "angles": [],
+  "parts": [],
+  "photos": []
+ },
+ "qdtm-09": {
+  "main": "/images/m/qdtm-09/main.webp",
+  "angles": [],
+  "parts": [],
+  "photos": []
+ },
+ "qdtm-32": {
+  "main": "/images/m/qdtm-32/main.webp",
+  "angles": [
+   "/images/m/qdtm-32/vinkel-1.webp"
+  ],
+  "parts": [],
+  "photos": []
+ },
+ "qdtm-35": {
+  "main": "/images/m/qdtm-35/main.webp",
+  "angles": [
+   "/images/m/qdtm-35/vinkel-1.webp"
+  ],
+  "parts": [],
+  "photos": []
+ },
+ "qdtm-36": {
+  "main": "/images/m/qdtm-36/main.webp",
+  "angles": [
+   "/images/m/qdtm-36/vinkel-1.webp"
+  ],
+  "parts": [],
+  "photos": []
+ },
+ "qitm-13": {
+  "main": "/images/m/qitm-13/main.webp",
+  "angles": [],
+  "parts": [],
+  "photos": []
+ },
+ "qitm-15": {
+  "main": "/images/m/qitm-15/main.webp",
+  "angles": [],
+  "parts": [],
+  "photos": []
+ },
+ "qitm-16": {
+  "main": "/images/m/qitm-16/main.webp",
+  "angles": [
+   "/images/m/qitm-16/vinkel-1.webp"
+  ],
+  "parts": [],
+  "photos": []
+ },
+ "qitm-18": {
+  "main": "/images/m/qitm-18/main.webp",
+  "angles": [],
+  "parts": [
+   "/images/m/qitm-18/del-1.webp",
+   "/images/m/qitm-18/del-2.webp",
+   "/images/m/qitm-18/del-3.webp",
+   "/images/m/qitm-18/del-4.webp"
+  ],
+  "photos": []
+ },
+ "qitm-17": {
+  "main": "/images/m/qitm-17/main.webp",
+  "angles": [],
+  "parts": [],
+  "photos": []
+ },
+ "qitm-19": {
+  "main": "/images/m/qitm-19/main.webp",
+  "angles": [],
+  "parts": [
+   "/images/m/qitm-19/del-1.webp",
+   "/images/m/qitm-19/del-2.webp",
+   "/images/m/qitm-19/del-3.webp",
+   "/images/m/qitm-19/del-4.webp"
+  ],
+  "photos": [
+   "/images/m/qitm-19/foto-1.webp",
+   "/images/m/qitm-19/foto-2.webp",
+   "/images/m/qitm-19/foto-3.webp",
+   "/images/m/qitm-19/foto-4.webp",
+   "/images/m/qitm-19/foto-5.webp"
+  ]
+ },
+ "qitm-20": {
+  "main": "/images/m/qitm-20/main.webp",
+  "angles": [],
+  "parts": [],
+  "photos": []
+ },
+ "qitm-21": {
+  "main": "/images/m/qitm-21/main.webp",
+  "angles": [],
+  "parts": [],
+  "photos": []
+ },
+ "qchf-09": {
+  "main": "/images/m/qchf-09/main.webp",
+  "angles": [],
+  "parts": [],
+  "photos": []
+ },
+ "qchf-10": {
+  "main": "/images/m/qchf-10/main.webp",
+  "angles": [],
+  "parts": [],
+  "photos": []
+ },
+ "qchf-03": {
+  "main": "/images/m/qchf-03/main.webp",
+  "angles": [],
+  "parts": [],
+  "photos": []
+ },
+ "qxhf-01": {
+  "main": "/images/m/qxhf-01/main.webp",
+  "angles": [],
+  "parts": [],
+  "photos": []
+ },
+ "qxhf-02": {
+  "main": "/images/m/qxhf-02/main.webp",
+  "angles": [],
+  "parts": [],
+  "photos": []
+ },
+ "qthf-03": {
+  "main": "/images/m/qthf-03/main.webp",
+  "angles": [],
+  "parts": [],
+  "photos": []
+ },
+ "qnhf-19": {
+  "main": "/images/m/qnhf-19/main.webp",
+  "angles": [],
+  "parts": [],
+  "photos": []
+ },
+ "qnhf-15": {
+  "main": "/images/m/qnhf-15/main.webp",
+  "angles": [
+   "/images/m/qnhf-15/vinkel-1.webp"
+  ],
+  "parts": [],
+  "photos": []
+ },
+ "qlqw-01": {
+  "main": "/images/m/qlqw-01/main.webp",
+  "angles": [],
+  "parts": [],
+  "photos": []
+ },
+ "qlqw-02": {
+  "main": "/images/m/qlqw-02/main.webp",
+  "angles": [],
+  "parts": [],
+  "photos": []
+ },
+ "qlqw-04": {
+  "main": "/images/m/qlqw-04/main.webp",
+  "angles": [],
+  "parts": [
+   "/images/m/qlqw-04/del-1.webp",
+   "/images/m/qlqw-04/del-2.webp",
+   "/images/m/qlqw-04/del-3.webp",
+   "/images/m/qlqw-04/del-4.webp"
+  ],
+  "photos": [
+   "/images/m/qlqw-04/foto-1.webp",
+   "/images/m/qlqw-04/foto-2.webp",
+   "/images/m/qlqw-04/foto-3.webp",
+   "/images/m/qlqw-04/foto-4.webp",
+   "/images/m/qlqw-04/foto-5.webp"
+  ]
+ },
+ "qlqw-06": {
+  "main": "/images/m/qlqw-06/main.webp",
+  "angles": [
+   "/images/m/qlqw-06/vinkel-1.webp",
+   "/images/m/qlqw-06/vinkel-2.webp",
+   "/images/m/qlqw-06/vinkel-3.webp"
+  ],
+  "parts": [
+   "/images/m/qlqw-06/del-1.webp",
+   "/images/m/qlqw-06/del-2.webp",
+   "/images/m/qlqw-06/del-3.webp",
+   "/images/m/qlqw-06/del-4.webp"
+  ],
+  "photos": [
+   "/images/m/qlqw-06/foto-1.webp",
+   "/images/m/qlqw-06/foto-2.webp",
+   "/images/m/qlqw-06/foto-3.webp",
+   "/images/m/qlqw-06/foto-4.webp"
+  ]
+ },
+ "qlqw-03": {
+  "main": "/images/m/qlqw-03/main.webp",
+  "angles": [],
+  "parts": [],
+  "photos": []
+ },
+ "qlqw-05": {
+  "main": "/images/m/qlqw-05/main.webp",
+  "angles": [],
+  "parts": [],
+  "photos": []
+ },
+ "qlhf-01": {
+  "main": "/images/m/qlhf-01/main.webp",
+  "angles": [],
+  "parts": [],
+  "photos": []
+ },
+ "qlhf-02": {
+  "main": "/images/m/qlhf-02/main.webp",
+  "angles": [],
+  "parts": [],
+  "photos": []
+ },
+ "qlhf-03": {
+  "main": "/images/m/qlhf-03/main.webp",
+  "angles": [],
+  "parts": [],
+  "photos": []
+ },
+ "qlxy-09": {
+  "main": "/images/m/qlxy-09/main.webp",
+  "angles": [],
+  "parts": [],
+  "photos": []
+ },
+ "qlxy-09-dubbel": {
+  "main": "/images/m/qlxy-09-dubbel/main.webp",
+  "angles": [],
+  "parts": [],
+  "photos": []
+ },
+ "qlxy-10": {
+  "main": "/images/m/qlxy-10/main.webp",
+  "angles": [
+   "/images/m/qlxy-10/vinkel-1.webp"
+  ],
+  "parts": [],
+  "photos": []
+ }
+}

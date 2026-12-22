@@ -1,116 +1,222 @@
 ---
 import Base from '../../layouts/Base.astro';
 import MachineCard from '../../components/MachineCard.astro';
-import { machines, categoryOf, machinesIn, type Machine } from '../../data/machines';
+import CtaBand from '../../components/CtaBand.astro';
+import { machines, categoryOf, machinesIn, imagesOf, type Machine } from '../../data/machines';
 
 export function getStaticPaths() {
   return machines.map((m) => ({ params: { slug: m.slug }, props: { machine: m } }));
 }
 const { machine } = Astro.props as { machine: Machine };
 const cat = categoryOf(machine.category);
+const imgs = imagesOf(machine.slug);
+const views = [
+  { src: imgs.main, alt: `${machine.model} framifrån` },
+  ...imgs.angles.map((src, i) => ({ src, alt: `${machine.model}, vinkel ${i + 1}` })),
+  ...imgs.parts.map((src, i) => ({ src, alt: `${machine.model}, detalj ${i + 1}` })),
+];
 const related = machinesIn(cat.slug).filter((m) => m.slug !== machine.slug).slice(0, 4);
 const quote = `/begar-offert?maskin=${encodeURIComponent(machine.model)}`;
 const description = `${machine.model} – ${cat.name.toLowerCase()} för kliniker${
   machine.features.length ? ` (${machine.features.join(', ').toLowerCase()})` : ''
 }. Begär offert hos M-Luna Sverige.`;
+const service = [
+  { t: 'Utbildning', d: 'Utbildning ingår när du köper maskinen.' },
+  { t: 'Leverans och installation', d: 'Installation och introduktion kan planeras i samband med leveransen.' },
+  { t: 'Leasing', d: 'Leasing finns som finansieringsalternativ.' },
+  { t: 'Specifikationer och pris', d: 'Tekniska specifikationer, pris och leveranstid får du i offerten.' },
+];
 ---
 
 <Base title={`${machine.model} – ${cat.name}`} description={description} image={machine.image}>
-  <section class="section-tight">
-    <div class="wrap">
-      <nav class="breadcrumb" aria-label="Brödsmulor">
-        <a href="/maskiner">Maskiner</a> <span aria-hidden="true">/</span>
-        <a href={`/kategori/${cat.slug}`}>{cat.name}</a> <span aria-hidden="true">/</span>
-        <span>{machine.model}</span>
-      </nav>
+  <section class="wrap head">
+    <nav class="breadcrumb" aria-label="Brödsmulor">
+      <a href="/maskiner">Maskiner</a> <span aria-hidden="true">/</span>
+      <a href={`/kategori/${cat.slug}`}>{cat.name}</a> <span aria-hidden="true">/</span>
+      <span>{machine.model}</span>
+    </nav>
+    <h1 class="mega" data-slide>{machine.model}</h1>
+  </section>
 
-      <div class="top">
-        <div class="photo stage">
-          <img src={machine.image} alt={`${machine.model}, ${cat.name}`} fetchpriority="high" />
-        </div>
-        <div class="info">
-          <p class="eyebrow">{cat.name}</p>
-          <h1>{machine.model}</h1>
-          <p class="lead">{cat.intro}</p>
-
-          {machine.features.length > 0 && (
-            <>
-              <h2 class="h-small">Utrustning</h2>
-              <ul class="feat">
-                {machine.features.map((f) => <li>{f}</li>)}
-              </ul>
-            </>
-          )}
-
-          <div class="actions">
-            <a class="btn" href={quote}>Begär offert</a>
-            <a class="text-link" href="/kontakt?typ=machine">Har du frågor? Kontakta oss</a>
-          </div>
-
-          <div class="service-box">
-            <ul class="service-list">
-              <li>Utbildning ingår vid köp av maskin.</li>
-              <li>Installation och introduktion kan planeras vid leverans.</li>
-              <li>Leasing finns som finansieringsalternativ.</li>
-            </ul>
-          </div>
-          <p class="note">Tekniska specifikationer, pris och leveranstid får du i offerten.</p>
-        </div>
+  <section class="wrap top">
+    <div class="viewer" data-viewer>
+      <div class="main stage">
+        <span class="count" aria-hidden="true"><b data-cur>1</b> / {views.length}</span>
+        <img src={views[0].src} alt={views[0].alt} fetchpriority="high" data-main />
       </div>
+      {views.length > 1 && (
+        <div class="thumbs" role="group" aria-label="Välj bild">
+          {views.map((v, i) => (
+            <button type="button" class="thumb stage" aria-label={`Visa bild ${i + 1}`} aria-pressed={i === 0 ? 'true' : 'false'} data-src={v.src} data-alt={v.alt}>
+              <img src={v.src} alt="" loading="lazy" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+
+    <div class="info">
+      <span class="tag">({cat.name})</span>
+      <p class="big">{cat.intro}</p>
+      {machine.features.length > 0 && (
+        <ul class="feat">
+          {machine.features.map((f) => <li>{f}</li>)}
+        </ul>
+      )}
+      <a class="btn" href={quote}>Begär offert på {machine.model}</a>
+      <a class="text-link ask" href="/kontakt?typ=machine">Har du frågor? Kontakta oss →</a>
+
+      <ul class="acc">
+        {service.map((s, i) => (
+          <li>
+            <button type="button" aria-expanded={i === 0 ? 'true' : 'false'} data-acc>
+              <span class="acc-n">0{i + 1}.</span><span class="acc-t">{s.t}</span><span class="plus" aria-hidden="true"></span>
+            </button>
+            <div class="acc-body" hidden={i !== 0}><p>{s.d}</p></div>
+          </li>
+        ))}
+      </ul>
     </div>
   </section>
 
-  {related.length > 0 && (
-    <section class="section surface">
-      <div class="wrap">
-        <h2 class="rel-title">Fler maskiner i samma kategori</h2>
-        <div class="grid">
-          {related.map((m) => <MachineCard machine={m} showCategory={false} />)}
-        </div>
+  {imgs.photos.length > 0 && (
+    <section class="wrap photos">
+      <span class="tag">(I DETALJ)</span>
+      <div class="photo-grid">
+        {imgs.photos.map((src, i) => (
+          <figure class:list={['photo', { wide: i === 0 }]} data-reveal>
+            <img src={src} alt={`${machine.model}, bild ${i + 1}`} loading="lazy" data-zoom />
+          </figure>
+        ))}
       </div>
     </section>
   )}
+
+  {related.length > 0 && (
+    <section class="wrap related">
+      <h2 class="mega" data-slide>Fler maskiner<sup>({related.length})</sup></h2>
+      <div class="grid">
+        {related.map((m) => <MachineCard machine={m} showCategory={false} />)}
+      </div>
+    </section>
+  )}
+
+  <CtaBand title="Begär offert" />
 </Base>
 
+<script>
+  document.querySelectorAll<HTMLElement>('[data-viewer]').forEach((v) => {
+    const main = v.querySelector<HTMLImageElement>('[data-main]')!;
+    const cur = v.querySelector<HTMLElement>('[data-cur]')!;
+    const thumbs = [...v.querySelectorAll<HTMLButtonElement>('.thumb')];
+    thumbs.forEach((t, i) =>
+      t.addEventListener('click', () => {
+        thumbs.forEach((x) => x.setAttribute('aria-pressed', String(x === t)));
+        main.classList.add('swap');
+        setTimeout(() => {
+          main.src = t.dataset.src!;
+          main.alt = t.dataset.alt!;
+          cur.textContent = String(i + 1);
+          main.classList.remove('swap');
+        }, 180);
+      }),
+    );
+  });
+</script>
+
 <style>
+  .head {
+    padding-top: 24px;
+    overflow: hidden;
+  }
+  .head .mega {
+    margin-bottom: 32px;
+  }
   .top {
     display: grid;
-    grid-template-columns: 1.1fr 1fr;
+    grid-template-columns: 1.25fr 1fr;
     gap: 56px;
     align-items: start;
+    padding-bottom: 96px;
   }
-  @media (max-width: 860px) {
-    .top {
-      grid-template-columns: 1fr;
-      gap: 28px;
-    }
-  }
-  .photo {
-    border-radius: 16px;
+  .viewer {
     position: sticky;
     top: 96px;
+  }
+  .main {
+    position: relative;
+    height: min(74vh, 720px);
+    border-radius: 18px;
+    overflow: hidden;
     display: grid;
     place-items: center;
-    padding: 32px;
-    min-height: 420px;
+    padding: 6% 8% 4%;
   }
-  .photo img {
-    max-height: 560px;
-    width: auto;
+  .main img {
+    max-height: 100%;
+    max-width: 100%;
     object-fit: contain;
+    transition: opacity 0.18s, transform 0.4s;
+  }
+  .main img:global(.swap) {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  .count {
+    position: absolute;
+    left: 20px;
+    top: 16px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .count b {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .thumbs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .thumb {
+    aspect-ratio: 1;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    padding: 8px;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: border-color 0.2s;
+  }
+  .thumb {
+    position: relative;
+    overflow: hidden;
+  }
+  .thumb img {
+    position: absolute;
+    inset: 8px;
+    width: calc(100% - 16px);
+    height: calc(100% - 16px);
+    object-fit: contain;
+    filter: none;
+  }
+  .thumb[aria-pressed='true'],
+  .thumb:hover {
+    border-color: var(--red);
   }
   .info {
     display: grid;
-    gap: 14px;
+    gap: 20px;
     align-content: start;
-    padding-top: 8px;
+    justify-items: start;
   }
-  .h-small {
-    font-family: var(--sans);
-    font-size: 0.95rem;
+  .big {
+    font-size: clamp(26px, 2.6vw, 38px);
+    line-height: 1.12;
+    letter-spacing: -0.03em;
     font-weight: 600;
-    letter-spacing: 0;
-    margin-top: 8px;
+    color: var(--text);
   }
   .feat {
     list-style: none;
@@ -121,41 +227,124 @@ const description = `${machine.model} – ${cat.name.toLowerCase()} för klinike
     gap: 8px;
   }
   .feat li {
-    padding: 6px 12px;
+    padding: 8px 14px;
     border: 1px solid var(--line);
     border-radius: 999px;
-    font-size: 0.9rem;
-    font-weight: 500;
-    color: var(--ink);
+    font-size: 14px;
+    color: var(--text);
   }
-  .service-box {
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 18px 20px;
-    font-size: 0.95rem;
+  .ask {
+    font-size: 15px;
   }
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
+  .acc {
+    list-style: none;
+    margin: 16px 0 0;
+    padding: 0;
+    border-top: 1px solid var(--line);
+    width: 100%;
+  }
+  .acc li {
+    border-bottom: 1px solid var(--line);
+  }
+  .acc button {
+    all: unset;
+    box-sizing: border-box;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 44px 1fr 24px;
     align-items: center;
-    gap: 20px;
-    margin: 10px 0 8px;
+    padding: 20px 0;
+    cursor: pointer;
   }
-  .note {
-    font-size: 0.9rem;
-    color: var(--muted);
+  .acc button:focus-visible {
+    outline: 2px solid var(--red);
   }
-  .rel-title {
-    margin-bottom: 24px;
+  .acc-n {
+    color: var(--dim);
+    font-weight: 600;
   }
-  @media (max-width: 860px) {
-    .photo {
-      position: static;
-      min-height: 280px;
-      padding: 20px;
+  .acc-t {
+    font-size: 19px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .plus {
+    position: relative;
+    width: 16px;
+    height: 16px;
+    justify-self: end;
+    transition: transform 0.35s;
+  }
+  .plus::before,
+  .plus::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 7px;
+    width: 16px;
+    height: 2px;
+    background: var(--red);
+  }
+  .plus::after {
+    transform: rotate(90deg);
+  }
+  [aria-expanded='true'] .plus {
+    transform: rotate(45deg);
+  }
+  .acc-body {
+    padding: 0 0 20px 44px;
+    color: var(--text-2);
+  }
+  .photos {
+    padding-bottom: 96px;
+  }
+  .photo-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+  .photo {
+    margin: 0;
+    border-radius: 18px;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    background: var(--card);
+  }
+  .photo.wide {
+    grid-column: 1 / -1;
+    aspect-ratio: 16 / 8;
+  }
+  .photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .related {
+    padding-bottom: 48px;
+    overflow: hidden;
+  }
+  .related .mega {
+    font-size: clamp(44px, 7vw, 110px);
+  }
+  @media (max-width: 900px) {
+    .top {
+      grid-template-columns: 1fr;
+      gap: 32px;
     }
-    .photo img {
-      max-height: 380px;
+    .viewer {
+      position: static;
+    }
+    .main {
+      height: 58vh;
+    }
+    .thumbs {
+      grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    }
+    .photo-grid {
+      grid-template-columns: 1fr;
+    }
+    .photo.wide {
+      aspect-ratio: 4 / 3;
     }
   }
 </style>

@@ -1,0 +1,184 @@
+---
+// Stort ord (M-LUNA) som ritas av tusentals små punkter.
+// Muspekaren (eller fingret) knuffar punkterna åt sidan, och de glider tillbaka när den lämnar.
+interface Props {
+  text?: string;
+}
+const { text = 'M-LUNA' } = Astro.props;
+---
+
+<div class="pw" data-particle-word aria-hidden="true">
+  <span class="pw-text">{text}</span>
+  <canvas class="pw-canvas"></canvas>
+</div>
+
+<script>
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  document.querySelectorAll<HTMLElement>('[data-particle-word]').forEach((box) => {
+    if (reduce) return; // då visas vanlig text
+    const span = box.querySelector<HTMLElement>('.pw-text')!;
+    const canvas = box.querySelector<HTMLCanvasElement>('.pw-canvas')!;
+    const ctx = canvas.getContext('2d')!;
+    const word = span.textContent!.trim();
+
+    let W = 0, H = 0, dpr = 1, dot = 3, radius = 120;
+    let hx = new Float32Array(0), hy = hx, x = hx, y = hx, vx = hx, vy = hx;
+    let n = 0;
+    let mx = -1e6, my = -1e6, running = false;
+    let calm = '#cfcfcf', hot = '#ff4b3a';
+
+    function colors() {
+      const cs = getComputedStyle(document.documentElement);
+      calm = cs.getPropertyValue('--mega-c').trim() || calm;
+      hot = cs.getPropertyValue('--red').trim() || hot;
+    }
+
+    function build() {
+      const r = box.getBoundingClientRect();
+      if (!r.width) return;
+      dpr = Math.min(devicePixelRatio || 1, 2);
+      W = canvas.width = Math.round(r.width * dpr);
+      H = canvas.height = Math.round(r.height * dpr);
+      dot = Math.max(2, Math.round((r.width / 330) * dpr));
+      radius = Math.max(70, r.width * 0.09) * dpr;
+
+      // Rita ordet osynligt och läs av var bokstäverna finns
+      const cs = getComputedStyle(span);
+      const off = document.createElement('canvas');
+      off.width = W;
+      off.height = H;
+      const o = off.getContext('2d', { willReadFrequently: true })!;
+      const font = (size: number) => `${cs.fontStyle} ${cs.fontWeight} ${size}px ${cs.fontFamily}`;
+      const pct = parseFloat(cs.fontStretch) || 100;
+      const stretch = pct >= 125 ? 'expanded' : pct >= 112 ? 'semi-expanded' : pct <= 75 ? 'condensed' : pct <= 87 ? 'semi-condensed' : 'normal';
+      if ('fontStretch' in o) (o as any).fontStretch = stretch;
+      const t = cs.textTransform === 'uppercase' ? word.toUpperCase() : word;
+      o.font = font(100);
+      if ('letterSpacing' in o) (o as any).letterSpacing = cs.letterSpacing === 'normal' ? '0px' : `${(parseFloat(cs.letterSpacing) / parseFloat(cs.fontSize)) * 100}px`;
+      const m = o.measureText(t);
+      const tall = (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) || 72;
+      const size = Math.min((W * 0.985) / m.width, (H * 0.96) / tall) * 100;
+      o.font = font(size);
+      if ('letterSpacing' in o) (o as any).letterSpacing = cs.letterSpacing === 'normal' ? '0px' : `${(parseFloat(cs.letterSpacing) / parseFloat(cs.fontSize)) * size}px`;
+      o.textBaseline = 'alphabetic';
+      o.textAlign = 'center';
+      const m2 = o.measureText(t);
+      const asc = m2.actualBoundingBoxAscent, desc = m2.actualBoundingBoxDescent;
+      o.fillStyle = '#000';
+      o.fillText(t, W / 2, H / 2 + (asc - desc) / 2);
+
+      const data = o.getImageData(0, 0, W, H).data;
+      const step = dot + Math.max(1, Math.round(dot * 0.2));
+      const px: number[] = [], py: number[] = [];
+      for (let yy = 0; yy < H; yy += step)
+        for (let xx = 0; xx < W; xx += step) if (data[(yy * W + xx) * 4 + 3] > 140) px.push(xx), py.push(yy);
+      n = px.length;
+      hx = Float32Array.from(px);
+      hy = Float32Array.from(py);
+      // Starta på plats första gången, annars från där punkterna var
+      const keep = x.length === n;
+      x = keep ? x : Float32Array.from(px);
+      y = keep ? y : Float32Array.from(py);
+      vx = new Float32Array(n);
+      vy = new Float32Array(n);
+      colors();
+      box.classList.add('ready');
+      kick();
+    }
+
+    function frame() {
+      ctx.clearRect(0, 0, W, H);
+      let moving = false;
+      const r2 = radius * radius;
+      const fast: number[] = [];
+      ctx.fillStyle = calm;
+      for (let i = 0; i < n; i++) {
+        const dx = x[i] - mx, dy = y[i] - my, d2 = dx * dx + dy * dy;
+        if (d2 < r2) {
+          const d = Math.sqrt(d2) || 1;
+          const f = (1 - d / radius) * 7 * dpr;
+          vx[i] += (dx / d) * f + (Math.random() - 0.5) * 2 * dpr;
+          vy[i] += (dy / d) * f + (Math.random() - 0.5) * 2 * dpr;
+        }
+        vx[i] = (vx[i] + (hx[i] - x[i]) * 0.045) * 0.86;
+        vy[i] = (vy[i] + (hy[i] - y[i]) * 0.045) * 0.86;
+        x[i] += vx[i];
+        y[i] += vy[i];
+        const sp = Math.abs(vx[i]) + Math.abs(vy[i]);
+        if (sp > 0.05 || Math.abs(hx[i] - x[i]) > 0.5 || Math.abs(hy[i] - y[i]) > 0.5) moving = true;
+        if (sp > 2.2 * dpr) fast.push(i);
+        else ctx.fillRect(x[i], y[i], dot, dot);
+      }
+      ctx.fillStyle = hot;
+      for (const i of fast) ctx.fillRect(x[i], y[i], dot, dot);
+      if (moving || mx > -1e5) requestAnimationFrame(frame);
+      else running = false;
+    }
+    function kick() {
+      if (!running) {
+        running = true;
+        requestAnimationFrame(frame);
+      }
+    }
+
+    function point(cx: number, cy: number) {
+      const r = canvas.getBoundingClientRect();
+      const inside = cx > r.left - 40 && cx < r.right + 40 && cy > r.top - 40 && cy < r.bottom + 40;
+      if (inside) {
+        mx = (cx - r.left) * dpr;
+        my = (cy - r.top) * dpr;
+        kick();
+      } else mx = my = -1e6;
+    }
+    addEventListener('pointermove', (e) => point(e.clientX, e.clientY), { passive: true });
+    addEventListener('touchmove', (e) => point(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+    addEventListener('touchend', () => (mx = my = -1e6), { passive: true });
+    document.addEventListener('pointerleave', () => (mx = my = -1e6));
+
+    // Bygg om vid ny storlek, dag/natt eller nytt typsnitt
+    let t: number | undefined;
+    new ResizeObserver(() => {
+      clearTimeout(t);
+      t = window.setTimeout(build, 120);
+    }).observe(box);
+    new MutationObserver(() => {
+      colors();
+      build();
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-font'] });
+    document.fonts.ready.then(build);
+  });
+</script>
+
+<style>
+  .pw {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 100 / 23;
+  }
+  .pw-text {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-family: var(--mega);
+    font-weight: var(--mega-w);
+    font-stretch: var(--mega-stretch);
+    text-transform: var(--mega-tt);
+    letter-spacing: var(--mega-ls);
+    font-size: calc(22vw * var(--mega-scale));
+    line-height: 1;
+    color: var(--mega-c);
+    white-space: nowrap;
+  }
+  .pw.ready .pw-text {
+    visibility: hidden;
+  }
+  .pw-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+</style>
