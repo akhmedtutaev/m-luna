@@ -5,7 +5,9 @@
 //  - en markeringsram glider dit, med hörn, blinkande prickar och mått (på stor text),
 //  - ett klick sparkar bokstaven uppåt på en fjäder och skickar en våg genom grannarna,
 //    som lämnar sin kontur kvar medan de rör sig.
-// Inte på M-LUNA-partiklarna högst upp, inte i formulärfält, och bara med mus (inte touch).
+// Stora rubriker (40 px och uppåt) kör effekten av sig själva när ingen hovrar: ramen sveper
+// fram och tillbaka över bokstäverna, och rubriken får en spark när den först syns.
+// Inte på M-LUNA-partiklarna högst upp och inte i formulärfält. Hovring och klick bara med mus.
 
 const EXCLUDE = '.brand, .pw-text, script, style, textarea, input, select, option, canvas, svg, [data-notech], [contenteditable]';
 const NO_KICK = 'a, button, label, summary, [role="button"], input, select, textarea';
@@ -36,8 +38,9 @@ const shown = (ch: string, tt: string) =>
   tt === 'uppercase' ? ch.toLocaleUpperCase('sv') : tt === 'lowercase' ? ch.toLocaleLowerCase('sv') : ch;
 
 export function initTechText() {
-  if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  const mouse = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!mouse && reduce) return;
 
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
@@ -52,6 +55,10 @@ export function initTechText() {
   let pulse = 0;
   let nextId = 1;
   let hover: Glyph | null = null;
+  let auto: Glyph | null = null;
+  let autoRoot: HTMLElement | null = null;
+  let sweep = 0;
+  const kicked = new WeakSet<Element>();
   const glyphs = new Map<HTMLElement, Glyph>();
   const sprites = new Map<string, Sprite>();
   const pointer = { x: 0, y: 0, down: false, pressX: 0, pressY: 0, pressT: 0 };
@@ -278,13 +285,25 @@ export function initTechText() {
     let busy = false;
     let label = '';
 
+    // Stor rubrik i bild och ingen som hovrar: låt ramen svepa över bokstäverna
+    auto = null;
+    if (!hover && autoRoot?.isConnected) {
+      const chars = [...autoRoot.querySelectorAll<HTMLElement>('.fx-c')].filter((c) => c.textContent?.trim());
+      if (chars.length) {
+        sweep += dt;
+        const idx = Math.round((0.5 - 0.5 * Math.cos(sweep * 0.75)) * (chars.length - 1));
+        auto = glyphOf(chars[idx]);
+      }
+    }
+    const focus = hover ?? auto;
+
     for (const g of [...glyphs.values()]) {
       if (!g.el.isConnected) {
         glyphs.delete(g.el);
         if (hover === g) hover = null;
         continue;
       }
-      const target = g === hover ? 1 : 0;
+      const target = g === focus ? 1 : 0;
       g.outline = reduce ? target : approach(g.outline, target, dt, 0.09);
       for (let i = g.kicks.length - 1; i >= 0; i--) {
         if (g.kicks[i].at > pulse) continue;
@@ -314,7 +333,7 @@ export function initTechText() {
       if (moved > 1) blit(art, f.x, f.baseline - g.y, Math.min(1, moved / 24) * 0.55); // konturen kvar hemma
       if (g.outline > 0.001) blit(art, f.x, f.baseline, g.outline);
 
-      if (g === hover) {
+      if (g === focus) {
         const pad = Math.max(3, f.size * 0.08);
         const box = { x1: f.box.x1 - pad, y1: f.box.y1 - pad, x2: f.box.x2 + pad, y2: f.box.y2 + pad };
         if (frame.alpha < 0.02 || frame.id === 0) Object.assign(frame, box);
@@ -329,11 +348,11 @@ export function initTechText() {
       }
     }
 
-    frame.alpha = approach(frame.alpha, hover ? 1 : 0, dt, 0.1);
-    if (frame.alpha < 0.01 && !hover) frame.id = 0;
+    frame.alpha = approach(frame.alpha, focus ? 1 : 0, dt, 0.1);
+    if (frame.alpha < 0.01 && !focus) frame.id = 0;
     drawFrame(accent, label);
 
-    if (busy || frame.alpha > 0.01) raf = requestAnimationFrame(tick);
+    if (busy || frame.alpha > 0.01 || auto) raf = requestAnimationFrame(tick);
   };
 
   const wake = () => {
@@ -384,6 +403,56 @@ export function initTechText() {
     });
   };
 
+  // Sparken: bokstaven flyger upp, grannarna följer efter i en våg
+  const kick = (g: Glyph) => {
+    const strength = (parseFloat(getComputedStyle(g.el).fontSize) || 16) * 11;
+    g.kicks.push({ at: pulse, v: strength });
+    let left: HTMLElement | null = g.el;
+    let right: HTMLElement | null = g.el;
+    for (let d = 1; d < 40; d++) {
+      const v = strength * Math.pow(KICK_DECAY, d);
+      if (v < 30) break;
+      left = left && step(left, -1);
+      right = right && step(right, 1);
+      if (left) glyphOf(left).kicks.push({ at: pulse + d * 0.055, v });
+      if (right) glyphOf(right).kicks.push({ at: pulse + d * 0.055, v });
+    }
+    wake();
+  };
+
+  // Vilken stor rubrik ska svepas? Den som ligger närmast mitten av skärmen.
+  const findAuto = () => {
+    if (reduce || document.hidden || document.querySelector('[data-loader]:not(.gone)')) return;
+    let best: HTMLElement | null = null;
+    let bestD = Infinity;
+    for (const el of document.querySelectorAll<HTMLElement>(SPLIT_ROOT)) {
+      const chars = el.querySelectorAll<HTMLElement>('.fx-c');
+      if (!chars.length || el.closest(EXCLUDE)) continue;
+      if ((parseFloat(getComputedStyle(el).fontSize) || 0) < 40) continue;
+      const r = el.getBoundingClientRect();
+      if (r.top < 70 || r.bottom > innerHeight - 10 || r.width === 0) continue;
+      // vänta tills rubrikens intåg är klart
+      const lastCs = getComputedStyle(chars[chars.length - 1]);
+      if (parseFloat(lastCs.opacity) < 0.99 || !/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/.test(lastCs.transform)) continue;
+      const d = Math.abs(r.top + r.height / 2 - innerHeight / 2);
+      if (d < bestD) (bestD = d), (best = el);
+    }
+    if (best !== autoRoot) {
+      autoRoot = best;
+      sweep = 0;
+      if (best && !kicked.has(best)) {
+        kicked.add(best);
+        const first = [...best.querySelectorAll<HTMLElement>('.fx-c')].find((c) => c.textContent?.trim());
+        if (first) kick(glyphOf(first));
+      }
+    }
+    if (autoRoot) wake();
+  };
+  setInterval(findAuto, 500);
+  addEventListener('scroll', findAuto, { passive: true });
+
+  if (!mouse) return;
+
   addEventListener(
     'pointermove',
     (e) => {
@@ -409,19 +478,6 @@ export function initTechText() {
     const g = hover ?? null;
     schedulePick();
     if (!quick || reduce || !g || g.el.closest(NO_KICK) || !getSelection()?.isCollapsed) return;
-    // Sparken: bokstaven flyger upp, grannarna följer efter i en våg
-    const strength = (parseFloat(getComputedStyle(g.el).fontSize) || 16) * 11;
-    g.kicks.push({ at: pulse, v: strength });
-    let left: HTMLElement | null = g.el;
-    let right: HTMLElement | null = g.el;
-    for (let d = 1; d < 40; d++) {
-      const v = strength * Math.pow(KICK_DECAY, d);
-      if (v < 30) break;
-      left = left && step(left, -1);
-      right = right && step(right, 1);
-      if (left) glyphOf(left).kicks.push({ at: pulse + d * 0.055, v });
-      if (right) glyphOf(right).kicks.push({ at: pulse + d * 0.055, v });
-    }
-    wake();
+    kick(g);
   });
 }

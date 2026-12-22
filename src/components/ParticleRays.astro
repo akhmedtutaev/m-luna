@@ -48,7 +48,7 @@ const config = {
   const isLight = () => root.dataset.theme === 'light';
   const phone = matchMedia('(max-width: 700px)').matches;
 
-  document.querySelectorAll<HTMLCanvasElement>('canvas[data-rays]').forEach((canvas) => {
+  Promise.resolve((window as any).__mlunaReady).then(() => document.querySelectorAll<HTMLCanvasElement>('canvas[data-rays]').forEach((canvas) => {
     const base = JSON.parse(canvas.dataset.rays!);
     if (phone) base.particleCount = Math.round(base.particleCount * 0.45);
     const themed = () =>
@@ -57,5 +57,5 @@ const config = {
         : { ...base, lightMode: false };
     const rays = createParticleRays(canvas, themed());
     new MutationObserver(() => rays.set(themed())).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-  });
+  }));
 </script>

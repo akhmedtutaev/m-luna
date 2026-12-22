@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import Loader from '../components/Loader.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 
@@ -45,6 +46,7 @@ const ogImage = new URL(image, Astro.site);
     <slot name="head" />
   </head>
   <body>
+    <Loader />
     <a class="skip" href="#main">Hoppa till innehållet</a>
     <Header />
     <main id="main" class:list={[{ 'under-header': !hero }]}>

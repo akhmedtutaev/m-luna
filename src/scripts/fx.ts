@@ -97,7 +97,8 @@ export function initFx(lenis?: { on: (e: string, f: () => void) => void } | null
   if (reduce) return;
   if (lenis) lenis.on('scroll', ScrollTrigger.update);
 
-  document.fonts.ready.then(() => {
+  // Vänta tills typsnitten finns och laddningsskärmen har gått undan
+  Promise.all([document.fonts.ready, (window as any).__mlunaReady]).then(() => {
     // Startsidans rubrik tänds direkt
     document.querySelectorAll<HTMLElement>('.hero-title').forEach((el) => gsap.delayedCall(0.3, heading(el)));
 
