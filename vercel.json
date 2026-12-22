@@ -1,0 +1,720 @@
+{
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "m-lunasverige.se"
+        }
+      ],
+      "destination": "https://www.m-lunasverige.se/$1",
+      "permanent": true
+    },
+    {
+      "source": "/kategori/diod",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/kategori/ansiktshar",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/kategori/dpl",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/kategori/pico",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/kategori/tulium",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/kategori/hifu",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/kategori/vakuumrf",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/kategori/fraktrf",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/kategori/co2",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/kategori/ndyag",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/kategori/ndyag2",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/kategori/ems",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/kategori/antiage",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/kategori/kegel",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/kategori/kryo",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/kategori/emskombi",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/kategori/kryoems",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/kategori/vform",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/kategori/hydra",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/kategori/led",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/kategori/kavitation",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/kategori/analys",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/kategori/kylning",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/kategori/rotrf",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/kategori/tecar",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/kategori/hogfrekvens",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/kategori/laser980",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/vl9",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/vl10",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/vl8",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/st808",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/vl1",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/vl9-s",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/vl6",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/tl1",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/tl3",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/tl6",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/tl4",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/tl5",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/tl7",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/tl8",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/tl9",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/i9",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/i8",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/i10",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/i6",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/vi2",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/eshr86",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/eshr50",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/ti2",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/ti4",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/eshr216",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/ps900",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/ps700",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/ps300",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/ps400",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/psii",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/ps500",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/tml1",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/tml2",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/vh2",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/vh3",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/vh4",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/vrf1",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/vrf2",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/vrf3",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/vrf4",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/vrf5",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/vrf6",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/trf6",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/trf8",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/trf4",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/fr-iii",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/fr300",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/trf2",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/dz-fr1",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/f12",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/f10",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/f9",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/tf1",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/f1",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/ql-iv",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/ql-v",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/ql-iii",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/ql-viii",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/ql-7",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/ql-9",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/ql-10",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/cl4",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/cl9",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/cl10",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/cl8",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/tcl5",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/tcl7",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/tcl6",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/clf2",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/clf4",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/clf5",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/clf1",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/clf3",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/cly-1",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/cly-2",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/c9",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/c10",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/c11",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/c16",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/c8",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/vc1",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/vc2",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/tc1",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/tc2",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/cl4-pro",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/cl12-pro",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/cl10-pro",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/cl16",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/cl17",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/vs7-p",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/vs8",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/vsc1",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/vsc2",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/lp300",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/lp100",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/s300",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/s200",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/pc-01",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/ac1",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/ac2",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/ac4",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/rs1",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/rs2",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/ymi",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/ymii",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/v100",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/v600",
+      "destination": "/maskiner",
+      "permanent": true
+    },
+    {
+      "source": "/maskiner/v980",
+      "destination": "/maskiner",
+      "permanent": true
+    }
+  ],
+  "headers": [
+    {
+      "source": "/images/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=2592000"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        }
+      ]
+    }
+  ]
+}

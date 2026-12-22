@@ -1,0 +1,33 @@
+[
+ {
+  "heading": null,
+  "text": [
+   "Så hanterar webbplatsen personuppgifter i dag."
+  ]
+ },
+ {
+  "heading": "Personuppgifter via webbplatsen",
+  "text": [
+   "När du skickar formuläret Begär offert eller Kontakt behandlar M-Luna de uppgifter du lämnar: namn, klinik eller företag, e-post, telefon, vald produkt, dina svar i formuläret och ditt meddelande. Med förfrågan sparas också vilken sida den skickades från (inklusive eventuella kampanjparametrar i adressen) och adressen till sidan du kom ifrån, utan parametrar. Uppgifterna används för att besvara din förfrågan och sparas i M-Lunas kundregister."
+  ]
+ },
+ {
+  "heading": "Analys och spårning",
+  "text": [
+   "M-Luna har inte lagt till någon analys-, marknadsförings- eller valfri spårningsfunktion i denna version."
+  ]
+ },
+ {
+  "heading": "Kundregister och tjänsteleverantörer",
+  "text": [
+   "Förfrågan skickas via en serverfunktion hos Cloudflare till M-Lunas kundregister i HighLevel (GoHighLevel/LeadConnector), som M-Luna använder som CRM-tjänst. Webbplatsen skickar inga uppgifter direkt från din webbläsare till kundregistret. Kontakta oss på info@m-lunasverige.se om du har frågor om hur dina uppgifter hanteras."
+  ]
+ },
+ {
+  "heading": "Personuppgiftsansvarig",
+  "text": [
+   "M-Luna Sverige AB, org.nr 559525-4870, VAT SE559525487001. Medborgaregatan 2, 431 30 Mölndal.",
+   "info@m-lunasverige.se"
+  ]
+ }
+]

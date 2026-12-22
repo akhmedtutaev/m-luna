@@ -1,0 +1,42 @@
+---
+import Base from '../../layouts/Base.astro';
+import MachineCard from '../../components/MachineCard.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import { categories, machinesIn, type Category } from '../../data/machines';
+
+export function getStaticPaths() {
+  return categories.map((c) => ({ params: { slug: c.slug }, props: { category: c } }));
+}
+const { category } = Astro.props as { category: Category };
+const list = machinesIn(category.slug);
+---
+
+<Base
+  title={`${category.name} för kliniker`}
+  description={`${category.intro} ${list.length} modeller hos M-Luna Sverige. Utbildning ingår vid köp och leasing finns.`}
+  image={list[0].image}
+>
+  <section class="section-tight">
+    <div class="wrap">
+      <nav class="breadcrumb" aria-label="Brödsmulor">
+        <a href="/maskiner">Maskiner</a> <span aria-hidden="true">/</span> <span>{category.name}</span>
+      </nav>
+      <p class="eyebrow">Kategori</p>
+      <h1>{category.name}</h1>
+      <p class="lead">{category.intro} {list.length} {list.length === 1 ? 'modell' : 'modeller'}.</p>
+      <div class="grid list">
+        {list.map((m) => <MachineCard machine={m} showCategory={false} />)}
+      </div>
+    </div>
+  </section>
+  <CtaBand />
+</Base>
+
+<style>
+  h1 {
+    margin: 10px 0 12px;
+  }
+  .list {
+    margin-top: 36px;
+  }
+</style>

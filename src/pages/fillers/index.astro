@@ -1,0 +1,14 @@
+---
+import ProductList from '../../components/ProductList.astro';
+import { fillers } from '../../data/products';
+---
+
+<ProductList
+  title="Fillers för kliniker"
+  metaTitle="Fillers för kliniker"
+  intro={`${fillers.length} HA- och kroppsfillers från ReMedium, Kamilane och Imagene.`}
+  items={fillers}
+  crumb="Fillers"
+  ctaTitle="Frågor om fillers?"
+  typ="filler"
+/>

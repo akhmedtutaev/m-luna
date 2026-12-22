@@ -1,0 +1,99 @@
+---
+const year = new Date().getFullYear();
+---
+
+<footer class="footer">
+  <div class="wrap cols">
+    <div class="brand">
+      <p class="logo">M-LUNA <span>Sverige</span></p>
+      <p>Maskiner, fillers och regenerativa produkter för professionella kliniker.</p>
+    </div>
+    <div>
+      <p class="head">Företag</p>
+      <p>M-Luna Sverige AB</p>
+      <p>Org.nr 559525-4870</p>
+      <p>VAT: SE559525487001</p>
+      <p>Medborgaregatan 2, 431 30 Mölndal</p>
+      <p><a href="mailto:info@m-lunasverige.se">info@m-lunasverige.se</a></p>
+    </div>
+    <nav aria-label="Produkter">
+      <p class="head">Produkter</p>
+      <a href="/produkter">Alla produkter</a>
+      <a href="/maskiner">Maskiner</a>
+      <a href="/fillers">Fillers</a>
+      <a href="/exosomer">Exosomer</a>
+      <a href="/begar-offert">Begär offert</a>
+    </nav>
+    <nav aria-label="M-Luna">
+      <p class="head">M-Luna</p>
+      <a href="/om-m-luna">Om M-Luna</a>
+      <a href="/kontakt">Kontakt</a>
+      <a href="/integritetspolicy">Integritetspolicy</a>
+    </nav>
+  </div>
+  <div class="wrap copy">© {year} M-Luna Sverige AB</div>
+</footer>
+
+<style>
+  .footer {
+    background: var(--ink);
+    color: #c9d1de;
+    padding: 56px 0 28px;
+    font-size: 15px;
+  }
+  .cols {
+    display: grid;
+    gap: 32px;
+    grid-template-columns: 1.4fr 1.2fr 1fr 1fr;
+  }
+  .logo {
+    color: #fff;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    margin-bottom: 10px;
+  }
+  .logo span {
+    font-family: var(--serif);
+    font-weight: 500;
+    letter-spacing: 0;
+    color: #c9d1de;
+  }
+  .brand p:last-child {
+    max-width: 22em;
+  }
+  .head {
+    color: #fff;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+  nav {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+  }
+  a {
+    color: #c9d1de;
+    text-decoration: none;
+  }
+  a:hover {
+    color: #fff;
+    text-decoration: underline;
+  }
+  .copy {
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px solid #243047;
+    font-size: 14px;
+    color: #9aa6b8;
+  }
+  @media (max-width: 860px) {
+    .cols {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (max-width: 520px) {
+    .cols {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

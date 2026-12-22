@@ -1,0 +1,462 @@
+---
+// Formuläret skickar till samma kundregister-tjänst som den gamla Framer-sidan
+// (Cloudflare-funktion → HighLevel). Tjänsten tar bara emot anrop från m-lunasverige.se.
+import { machines } from '../data/machines';
+import { products } from '../data/products';
+
+interface Props {
+  mode: 'offert' | 'kontakt';
+}
+const { mode } = Astro.props;
+const ENDPOINT = 'https://mluna-quote-sandbox.mluna-mission-008.workers.dev/api/mluna/quote';
+const machineNames = machines.map((m) => m.model);
+const productList = products.map((p) => ({ slug: p.slug, name: p.name, kind: p.kind === 'filler' ? 'filler' : 'exosome' }));
+const types = [
+  { value: 'machine', label: 'Maskin' },
+  { value: 'filler', label: 'Filler' },
+  { value: 'exosome', label: 'Exosom / regenerativ produkt' },
+  { value: 'general', label: 'Annat' },
+];
+---
+
+<form class="qf" novalidate data-mode={mode} data-endpoint={ENDPOINT} aria-label={mode === 'offert' ? 'Begär offert' : 'Kontakta M-Luna'}>
+  {mode === 'kontakt' && (
+    <fieldset class="field" data-field="typ">
+      <legend class="label">Vad gäller förfrågan? <span aria-hidden="true">*</span></legend>
+      <div class="chips">
+        {types.map((t) => (
+          <label class="chip"><input type="radio" name="typ" value={t.value} /> <span>{t.label}</span></label>
+        ))}
+      </div>
+      <p class="err" hidden></p>
+    </fieldset>
+  )}
+
+  <div class="field" data-field="maskin" data-show={mode === 'kontakt' ? 'machine' : undefined}>
+    <label class="label" for="f-maskin">Maskin <span aria-hidden="true">*</span></label>
+    <input id="f-maskin" name="maskin" list="maskinlista" autocomplete="off" maxlength="60" />
+    <datalist id="maskinlista">{machineNames.map((n) => <option value={n} />)}</datalist>
+    <p class="hint">Till exempel QDTM-32 eller QLHF-02.</p>
+    <p class="err" hidden></p>
+  </div>
+
+  {mode === 'kontakt' && (
+    <div class="field" data-field="produkt" data-show="filler exosome" hidden>
+      <label class="label" for="f-produkt">Produkt <span class="opt">(valfritt)</span></label>
+      <input id="f-produkt" name="produkt" list="produktlista" autocomplete="off" maxlength="60" />
+      <datalist id="produktlista">{productList.map((p) => <option value={p.name} />)}</datalist>
+      <p class="err" hidden></p>
+    </div>
+  )}
+
+  <div class="row">
+    <div class="field" data-field="namn">
+      <label class="label" for="f-namn">Kontaktperson <span aria-hidden="true">*</span></label>
+      <input id="f-namn" name="namn" autocomplete="name" maxlength="120" />
+      <p class="err" hidden></p>
+    </div>
+    <div class="field" data-field="foretag">
+      <label class="label" for="f-foretag">Klinik / företag <span aria-hidden="true">*</span></label>
+      <input id="f-foretag" name="foretag" autocomplete="organization" maxlength="120" />
+      <p class="err" hidden></p>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="field" data-field="epost">
+      <label class="label" for="f-epost">E-post <span aria-hidden="true">*</span></label>
+      <input id="f-epost" name="epost" type="email" autocomplete="email" maxlength="160" />
+      <p class="err" hidden></p>
+    </div>
+    <div class="field" data-field="telefon">
+      <label class="label" for="f-telefon">Telefon <span aria-hidden="true">*</span></label>
+      <input id="f-telefon" name="telefon" type="tel" autocomplete="tel" maxlength="20" />
+      <p class="err" hidden></p>
+    </div>
+  </div>
+
+  {mode === 'offert' && (
+    <div class="row">
+      <fieldset class="field">
+        <legend class="label">Driver du klinik idag?</legend>
+        <div class="chips">
+          <label class="chip"><input type="radio" name="klinik" value="yes" /> <span>Ja</span></label>
+          <label class="chip"><input type="radio" name="klinik" value="planning" /> <span>Nej, planerar att starta</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="field">
+        <legend class="label">Hur vill du finansiera?</legend>
+        <div class="chips">
+          <label class="chip"><input type="radio" name="finansiering" value="purchase" /> <span>Köp</span></label>
+          <label class="chip"><input type="radio" name="finansiering" value="leasing" /> <span>Leasing</span></label>
+          <label class="chip"><input type="radio" name="finansiering" value="discuss" /> <span>Vill diskutera</span></label>
+        </div>
+      </fieldset>
+    </div>
+  )}
+
+  <div class="field" data-field="meddelande">
+    <label class="label" for="f-meddelande">Meddelande <span class="opt">(valfritt)</span></label>
+    <textarea id="f-meddelande" name="meddelande" rows="4" maxlength="2000"></textarea>
+    <p class="err" hidden></p>
+  </div>
+
+  <div class="hp" aria-hidden="true">
+    <label for="f-hp">Lämna tomt</label>
+    <input id="f-hp" name="hp" tabindex="-1" autocomplete="off" />
+  </div>
+
+  <div class="submit">
+    <button type="submit" class="btn">Skicka förfrågan</button>
+    <p class="small">
+      Uppgifterna används för att besvara din förfrågan och sparas i M-Lunas kundregister.{' '}
+      <a href="/integritetspolicy">Integritetspolicy</a>
+    </p>
+  </div>
+  <p class="form-error" role="alert" hidden>
+    Förfrågan kunde inte skickas. Försök igen, eller mejla oss på
+    <a href="mailto:info@m-lunasverige.se">info@m-lunasverige.se</a>.
+  </p>
+</form>
+
+<div class="qf-done" role="status" tabindex="-1" hidden>
+  <p class="done-title">Tack, din förfrågan är mottagen.</p>
+  <p class="done-text"></p>
+</div>
+
+<script define:vars={{ productList, machineNames }}>
+  const form = document.querySelector('form.qf');
+  const done = document.querySelector('.qf-done');
+  const mode = form.dataset.mode;
+  const endpoint = form.dataset.endpoint;
+  const startedAt = Date.now();
+  const submissionId =
+    (crypto.randomUUID && crypto.randomUUID()) ||
+    `sub-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+
+  const norm = (s) => (s || '').normalize('NFC').toUpperCase().replace(/[\s.\-–·]+/g, '');
+  const SAFE = /^[\p{L}\p{N} .,+\/()·–-]{1,60}$/u;
+  const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  const PHONE_CHARS = /^[+()\d\s-]{6,20}$/;
+  const PHONE_START = /^(\+|0|\(0)/;
+  const val = (n) => (form.elements[n] ? String(form.elements[n].value || '').trim() : '');
+  const radio = (n) => form.querySelector(`input[name="${n}"]:checked`)?.value || '';
+  const typ = () => (mode === 'offert' ? 'machine' : radio('typ'));
+
+  // Förifyll från adressen: ?maskin=QDTM-32, ?produkt=remedium-pdrn, ?typ=filler
+  const q = new URLSearchParams(location.search);
+  const qm = (q.get('maskin') || '').trim();
+  const qp = (q.get('produkt') || '').trim().toLowerCase();
+  const qt = (q.get('typ') || '').trim();
+  if (qm && SAFE.test(qm)) {
+    const hit = machineNames.find((n) => norm(n) === norm(qm));
+    form.elements.maskin.value = hit || qm;
+    if (mode === 'kontakt') form.querySelector('input[name="typ"][value="machine"]').checked = true;
+  }
+  if (mode === 'kontakt' && qp) {
+    const p = productList.find((x) => x.slug === qp);
+    if (p) {
+      form.elements.produkt.value = p.name;
+      form.querySelector(`input[name="typ"][value="${p.kind}"]`).checked = true;
+    }
+  }
+  if (mode === 'kontakt' && ['machine', 'filler', 'exosome', 'general'].includes(qt)) {
+    form.querySelector(`input[name="typ"][value="${qt}"]`).checked = true;
+  }
+
+  function syncFields() {
+    if (mode !== 'kontakt') return;
+    const t = typ();
+    form.querySelectorAll('[data-show]').forEach((el) => {
+      el.hidden = !el.dataset.show.split(' ').includes(t);
+    });
+  }
+  form.addEventListener('change', syncFields);
+  syncFields();
+
+  function setErr(field, msg) {
+    const box = form.querySelector(`[data-field="${field}"]`);
+    if (!box) return;
+    const p = box.querySelector('.err');
+    const input = box.querySelector('input, textarea');
+    p.textContent = msg || '';
+    p.hidden = !msg;
+    if (input && input.type !== 'radio') {
+      input.toggleAttribute('aria-invalid', !!msg);
+      if (msg) {
+        p.id = `err-${field}`;
+        input.setAttribute('aria-describedby', p.id);
+      } else input.removeAttribute('aria-describedby');
+    }
+  }
+
+  function validate() {
+    const e = {};
+    const t = typ();
+    if (!t) e.typ = 'Välj vad förfrågan gäller.';
+    if (!val('namn')) e.namn = 'Ange kontaktperson.';
+    if (!val('foretag')) e.foretag = 'Ange klinik eller företag.';
+    const mail = val('epost');
+    if (!mail) e.epost = 'Ange din e-postadress.';
+    else if (!EMAIL.test(mail)) e.epost = 'Kontrollera e-postadressen.';
+    const tel = val('telefon');
+    if (!tel) e.telefon = 'Ange ditt telefonnummer.';
+    else if (!PHONE_CHARS.test(tel)) e.telefon = 'Kontrollera telefonnumret.';
+    else if (!PHONE_START.test(tel))
+      e.telefon = 'Ange numret med riktnummer, till exempel 070-123 45 67 eller +46 70 123 45 67.';
+    if (t === 'machine') {
+      const m = val('maskin');
+      if (!m) e.maskin = 'Ange vilken maskin du är intresserad av.';
+      else if (!SAFE.test(m)) e.maskin = 'Använd bara bokstäver, siffror och vanliga skiljetecken.';
+    }
+    if ((t === 'filler' || t === 'exosome') && val('produkt') && !SAFE.test(val('produkt')))
+      e.produkt = 'Använd bara bokstäver, siffror och vanliga skiljetecken.';
+    return e;
+  }
+
+  const FIELD_MAP = {
+    enquiryType: 'typ', name: 'namn', company: 'foretag', email: 'epost', phone: 'telefon',
+    machine: 'maskin', publicName: 'maskin', legacyModel: 'maskin', product: 'produkt',
+    productSlug: 'produkt', message: 'meddelande',
+  };
+
+  function payload() {
+    const t = typ();
+    let referrer = '';
+    try {
+      if (document.referrer) {
+        const u = new URL(document.referrer);
+        referrer = (u.origin + u.pathname).slice(0, 300);
+      }
+    } catch {}
+    const base = {
+      enquiryType: t,
+      name: val('namn'),
+      company: val('foretag'),
+      email: val('epost'),
+      phone: val('telefon'),
+      message: val('meddelande'),
+      sourcePage: (location.pathname + location.search).slice(0, 300),
+      referrer,
+      submissionId,
+      elapsedMs: Date.now() - startedAt,
+      hp: val('hp'),
+    };
+    if (t === 'machine') {
+      const m = val('maskin');
+      const hit = machineNames.find((n) => norm(n) === norm(m));
+      return {
+        ...base,
+        machine: m,
+        legacyModel: '',
+        publicName: hit || '',
+        runsClinic: radio('klinik') || null,
+        financing: radio('finansiering') || null,
+      };
+    }
+    if (t === 'filler' || t === 'exosome') {
+      const name = val('produkt');
+      const p = productList.find((x) => norm(x.name) === norm(name));
+      return { ...base, product: name, productSlug: p ? p.slug : '' };
+    }
+    return base;
+  }
+
+  let sending = false;
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    if (sending) return;
+    const errorBox = form.querySelector('.form-error');
+    errorBox.hidden = true;
+    form.querySelectorAll('[data-field]').forEach((b) => setErr(b.dataset.field, ''));
+    const errs = validate();
+    if (Object.keys(errs).length) {
+      Object.entries(errs).forEach(([k, v]) => setErr(k, v));
+      const first = form.querySelector('[data-field] .err:not([hidden])')?.closest('[data-field]');
+      first?.querySelector('input, textarea')?.focus();
+      return;
+    }
+    sending = true;
+    const btn = form.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    btn.textContent = 'Skickar…';
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 20000);
+    try {
+      const body = payload();
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        mode: 'cors',
+        credentials: 'omit',
+        headers: { 'Content-Type': 'application/json' },
+        signal: ctrl.signal,
+        body: JSON.stringify(body),
+      });
+      let data = {};
+      try { data = await res.json(); } catch {}
+      if (res.status === 200 && data.ok === true) {
+        const what = body.machine || body.product || '';
+        done.querySelector('.done-text').textContent = what
+          ? `Vi återkommer till dig angående ${what}.`
+          : 'Vi återkommer till dig så snart vi har gått igenom din förfrågan.';
+        form.hidden = true;
+        done.hidden = false;
+        done.focus();
+        return;
+      }
+      if (res.status === 400 && data.code === 'invalid' && data.fields) {
+        let shown = false;
+        for (const k of Object.keys(data.fields)) {
+          const f = FIELD_MAP[k];
+          if (f) { setErr(f, 'Kontrollera fältet.'); shown = true; }
+        }
+        if (shown) return;
+      }
+      errorBox.hidden = false;
+    } catch {
+      errorBox.hidden = false;
+    } finally {
+      clearTimeout(timer);
+      sending = false;
+      btn.disabled = false;
+      btn.textContent = 'Skicka förfrågan';
+    }
+  });
+</script>
+
+<style>
+  .qf {
+    display: grid;
+    gap: 20px;
+  }
+  .row {
+    display: grid;
+    gap: 20px;
+    grid-template-columns: 1fr 1fr;
+  }
+  @media (max-width: 640px) {
+    .row {
+      grid-template-columns: 1fr;
+    }
+  }
+  fieldset {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+  }
+  .label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 6px;
+    padding: 0;
+  }
+  .opt {
+    font-weight: 400;
+    color: var(--muted);
+  }
+  input:not([type='radio']),
+  textarea {
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 12px;
+    font: 16px/1.4 var(--sans);
+    color: var(--ink);
+    background: #fff;
+    border: 1px solid #b9c3d3;
+    border-radius: 8px;
+  }
+  textarea {
+    resize: vertical;
+  }
+  input,
+  textarea,
+  fieldset {
+    scroll-margin-top: 110px;
+  }
+  input[aria-invalid],
+  textarea[aria-invalid] {
+    border-color: var(--error);
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 1px solid #b9c3d3;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 15px;
+    color: var(--ink);
+  }
+  .chip:has(input:checked) {
+    border-color: var(--ink);
+    background: var(--surface);
+  }
+  .chip input {
+    accent-color: var(--ink);
+    margin: 0;
+  }
+  .hint {
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .err {
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--error);
+  }
+  .hp {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .submit {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+  }
+  .submit .btn:disabled {
+    opacity: 0.7;
+    cursor: progress;
+  }
+  .small {
+    flex: 1 1 240px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .form-error {
+    padding: 14px 16px;
+    border: 1px solid #f1c7c2;
+    background: #fdf3f2;
+    color: var(--error);
+    border-radius: 8px;
+    font-size: 15px;
+  }
+  .qf-done {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 28px 24px;
+  }
+  .done-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .done-text {
+    margin-top: 8px;
+  }
+</style>

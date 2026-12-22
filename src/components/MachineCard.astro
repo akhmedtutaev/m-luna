@@ -1,0 +1,78 @@
+---
+import type { Machine } from '../data/machines';
+import { categoryOf } from '../data/machines';
+
+interface Props {
+  machine: Machine;
+  showCategory?: boolean;
+}
+const { machine, showCategory = true } = Astro.props;
+---
+
+<a class="card" href={`/maskiner/${machine.slug}`}>
+  <div class="img">
+    <img src={machine.image} alt={`${machine.model}, ${categoryOf(machine.category).name}`} loading="lazy" decoding="async" />
+  </div>
+  <div class="body">
+    {showCategory && <p class="cat">{categoryOf(machine.category).name}</p>}
+    <h3>{machine.model}</h3>
+    {machine.features.length > 0 && <p class="feat">{machine.features.join(' · ')}</p>}
+    <span class="more">Se maskinen →</span>
+  </div>
+</a>
+
+<style>
+  .card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+    text-decoration: none;
+    background: #fff;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .card:hover {
+    border-color: #b8c2d3;
+    box-shadow: 0 6px 20px rgba(11, 18, 32, 0.07);
+  }
+  .img {
+    aspect-ratio: 4 / 3;
+    background: #fff;
+    position: relative;
+    border-bottom: 1px solid var(--line);
+    overflow: hidden;
+  }
+  .img img {
+    position: absolute;
+    inset: 16px;
+    width: calc(100% - 32px);
+    height: calc(100% - 32px);
+    object-fit: contain;
+  }
+  .body {
+    padding: 16px 18px 18px;
+    display: grid;
+    gap: 4px;
+  }
+  .cat {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  h3 {
+    font-family: var(--sans);
+    font-weight: 650;
+    font-size: 1.1rem;
+    letter-spacing: 0;
+  }
+  .feat {
+    font-size: 0.9rem;
+    color: var(--body);
+  }
+  .more {
+    margin-top: 8px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--ink);
+  }
+</style>

@@ -1,0 +1,181 @@
+---
+import Base from '../layouts/Base.astro';
+import ProductCard from './ProductCard.astro';
+import { products, type Product } from '../data/products';
+
+interface Props {
+  product: Product;
+}
+const { product } = Astro.props;
+const isFiller = product.kind === 'filler';
+const listHref = isFiller ? '/fillers' : '/exosomer';
+const listName = isFiller ? 'Fillers' : 'Exosomer';
+const contact = `/kontakt?produkt=${product.slug}`;
+const related = products
+  .filter((p) => p.kind === product.kind && p.slug !== product.slug && p.brand === product.brand)
+  .slice(0, 3);
+// Korta sektioner (en rad) visas som en faktatabell, längre som text.
+const facts = product.sections.filter((s) => s.text.length === 1 && s.text[0].length < 90 && !/^(För kliniker|Produktinformation|Teknologi)/.test(s.heading));
+const prose = product.sections.filter((s) => !facts.includes(s));
+---
+
+<Base title={`${product.name} – ${listName.toLowerCase()} för kliniker`} description={product.summary} image={product.image}>
+  <section class="section-tight">
+    <div class="wrap">
+      <nav class="breadcrumb" aria-label="Brödsmulor">
+        <a href="/produkter">Produkter</a> <span aria-hidden="true">/</span>
+        <a href={listHref}>{listName}</a> <span aria-hidden="true">/</span>
+        <span>{product.name}</span>
+      </nav>
+
+      <div class="top">
+        <div class="photo"><img src={product.image} alt={product.name} fetchpriority="high" /></div>
+        <div class="info">
+          <p class="eyebrow">{product.brand}</p>
+          <h1>{product.name}</h1>
+          <p class="lead">{product.summary}</p>
+          <dl class="attrs">
+            {product.attrs.map(([k, v]) => (
+              <div><dt>{k}</dt><dd>{v}</dd></div>
+            ))}
+          </dl>
+          <div class="actions">
+            <a class="btn" href={contact}>Fråga om pris och tillgänglighet</a>
+          </div>
+          <p class="note">Klinikpris lämnas på förfrågan. Endast för professionella kliniker.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section surface">
+    <div class="wrap details">
+      <div class="prose">
+        {prose.map((s) => (
+          <div>
+            <h2>{s.heading}</h2>
+            {s.text.map((t) => <p>{t}</p>)}
+          </div>
+        ))}
+      </div>
+      {facts.length > 0 && (
+        <aside class="facts">
+          <h2>Produktfakta</h2>
+          <dl>
+            {facts.map((s) => (
+              <div><dt>{s.heading}</dt><dd>{s.text[0]}</dd></div>
+            ))}
+          </dl>
+          {product.note && <p class="note">{product.note}</p>}
+        </aside>
+      )}
+    </div>
+  </section>
+
+  {related.length > 0 && (
+    <section class="section">
+      <div class="wrap">
+        <h2 class="rel">Fler från {product.brand}</h2>
+        <div class="grid">{related.map((p) => <ProductCard product={p} />)}</div>
+      </div>
+    </section>
+  )}
+</Base>
+
+<style>
+  .top {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 56px;
+    align-items: start;
+  }
+  @media (max-width: 860px) {
+    .top {
+      grid-template-columns: 1fr;
+      gap: 28px;
+    }
+  }
+  .photo {
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--surface);
+    aspect-ratio: 4 / 3;
+  }
+  .photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .info {
+    display: grid;
+    gap: 14px;
+    align-content: start;
+  }
+  .attrs {
+    margin: 6px 0 0;
+    display: grid;
+    gap: 0;
+    border-top: 1px solid var(--line);
+  }
+  .attrs div,
+  .facts dl div {
+    display: grid;
+    grid-template-columns: 11em 1fr;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  dt {
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+  dd {
+    margin: 0;
+    color: var(--ink);
+  }
+  .actions {
+    margin-top: 10px;
+  }
+  .note {
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+  .details {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 56px;
+    align-items: start;
+  }
+  @media (max-width: 860px) {
+    .details {
+      grid-template-columns: 1fr;
+    }
+  }
+  .prose {
+    display: grid;
+    gap: 28px;
+  }
+  .prose h2,
+  .facts h2 {
+    font-size: 1.4rem;
+    margin-bottom: 8px;
+  }
+  .prose p + p {
+    margin-top: 10px;
+  }
+  .facts {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+  .facts dl {
+    margin: 0 0 12px;
+  }
+  .facts dl div {
+    grid-template-columns: 9em 1fr;
+  }
+  .rel {
+    margin-bottom: 24px;
+  }
+</style>

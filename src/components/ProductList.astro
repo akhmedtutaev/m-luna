@@ -1,0 +1,49 @@
+---
+import Base from '../layouts/Base.astro';
+import ProductCard from './ProductCard.astro';
+import CtaBand from './CtaBand.astro';
+import { family, type Product } from '../data/products';
+
+interface Props {
+  title: string;
+  metaTitle: string;
+  intro: string;
+  items: Product[];
+  crumb: string;
+  ctaTitle: string;
+  typ: 'filler' | 'exosome';
+}
+const { title, metaTitle, intro, items, crumb, ctaTitle, typ } = Astro.props;
+const groups = [...new Set(items.map(family))];
+---
+
+<Base title={metaTitle} description={intro} image={items[0]?.image}>
+  <section class="section-tight">
+    <div class="wrap">
+      <nav class="breadcrumb" aria-label="Brödsmulor">
+        <a href="/produkter">Produkter</a> <span aria-hidden="true">/</span> <span>{crumb}</span>
+      </nav>
+      <h1>{title}</h1>
+      <p class="lead">{intro}</p>
+      {groups.length > 1 && (
+        <p class="groups">{groups.map((g) => `${g} (${items.filter((i) => family(i) === g).length})`).join(' · ')}</p>
+      )}
+      <div class="grid list">{items.map((p) => <ProductCard product={p} />)}</div>
+    </div>
+  </section>
+  <CtaBand title={ctaTitle} text="Kontakta M-Luna för klinikpris, tillgänglighet och produktfrågor." href={`/kontakt?typ=${typ}`} label="Kontakta M-Luna" />
+</Base>
+
+<style>
+  h1 {
+    margin-bottom: 12px;
+  }
+  .groups {
+    margin-top: 10px;
+    font-size: 0.92rem;
+    color: var(--muted);
+  }
+  .list {
+    margin-top: 36px;
+  }
+</style>

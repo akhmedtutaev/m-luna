@@ -1,0 +1,11 @@
+---
+import ProductDetail from '../../components/ProductDetail.astro';
+import { exosomes, type Product } from '../../data/products';
+
+export function getStaticPaths() {
+  return exosomes.map((p) => ({ params: { slug: p.slug }, props: { product: p } }));
+}
+const { product } = Astro.props as { product: Product };
+---
+
+<ProductDetail product={product} />

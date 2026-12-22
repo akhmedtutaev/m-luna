@@ -1,0 +1,78 @@
+---
+import Base from '../layouts/Base.astro';
+import { machines } from '../data/machines';
+import { fillers, exosomes } from '../data/products';
+---
+
+<Base title="Om M-Luna Sverige" description="M-Luna Sverige AB levererar maskiner, fillers och regenerativa produkter till professionella kliniker i Sverige.">
+  <section class="section-tight">
+    <div class="wrap narrow">
+      <h1>Om M-Luna</h1>
+      <p class="lead">M-Luna Sverige AB levererar maskiner, fillers och regenerativa produkter till professionella kliniker i Sverige.</p>
+
+      <h2>Vad vi levererar</h2>
+      <ul class="links">
+        <li><a href="/maskiner">Maskiner</a> – {machines.length} maskiner för estetiska kliniker</li>
+        <li><a href="/fillers">Fillers</a> – {fillers.length} HA- och kroppsfillers</li>
+        <li><a href="/exosomer">Exosomer & regenerativa produkter</a> – {exosomes.length} produkter</li>
+      </ul>
+
+      <h2>Så arbetar vi</h2>
+      <ol>
+        <li>Du utforskar sortimentet.</li>
+        <li>Du skickar en förfrågan.</li>
+        <li>Vi stämmer av behov och budget och skickar produktinformation eller offert.</li>
+      </ol>
+
+      <h2>Service vid maskinköp</h2>
+      <ul class="service-list">
+        <li>Utbildning ingår vid köp av maskin.</li>
+        <li>Installation och introduktion kan planeras i samband med leverans.</li>
+        <li>Leasing finns som finansieringsalternativ.</li>
+      </ul>
+
+      <h2>Företagsuppgifter</h2>
+      <address>
+        M-Luna Sverige AB<br />
+        Org.nr 559525-4870<br />
+        VAT: SE559525487001<br />
+        Medborgaregatan 2<br />
+        431 30 Mölndal<br />
+        <a href="mailto:info@m-lunasverige.se">info@m-lunasverige.se</a>
+      </address>
+
+      <a class="btn" href="/kontakt">Kontakta M-Luna</a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .narrow {
+    max-width: 760px;
+  }
+  h1 {
+    margin-bottom: 14px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    margin: 44px 0 14px;
+  }
+  ul.links,
+  ol {
+    margin: 0;
+    padding-left: 1.3em;
+    display: grid;
+    gap: 8px;
+  }
+  .links a {
+    font-weight: 600;
+    color: var(--ink);
+  }
+  address {
+    font-style: normal;
+    line-height: 1.8;
+  }
+  .btn {
+    margin-top: 40px;
+  }
+</style>

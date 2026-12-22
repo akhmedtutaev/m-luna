@@ -1,0 +1,303 @@
+---
+import Base from '../layouts/Base.astro';
+import CtaBand from '../components/CtaBand.astro';
+import { categories, machines, machinesIn } from '../data/machines';
+import { fillers, exosomes } from '../data/products';
+
+const heroMachines = ['qdtm-36', 'qlhf-02', 'qitm-13', 'qthf-03', 'qchf-03'].map(
+  (s) => machines.find((m) => m.slug === s)!,
+);
+const areas = [
+  {
+    href: '/maskiner',
+    title: 'Maskiner',
+    count: `${machines.length} maskiner`,
+    text: 'Diodlaser, IPL, CO₂, pikosekund, Nd:YAG, 1550/1927 nm och LED.',
+    image: '/images/maskiner/qdtm-32.webp',
+    contain: true,
+  },
+  {
+    href: '/fillers',
+    title: 'Fillers',
+    count: `${fillers.length} produkter`,
+    text: 'HA- och kroppsfillers från ReMedium, Kamilane och Imagene.',
+    image: fillers[0].image,
+  },
+  {
+    href: '/exosomer',
+    title: 'Exosomer & regenerativa produkter',
+    count: `${exosomes.length} produkter`,
+    text: 'Biostimulator, kollagen, PDRN och exosomer från ROSAREM och ReMedium.',
+    image: exosomes[0].image,
+  },
+];
+---
+
+<Base
+  title="M-Luna Sverige | Maskiner, fillers och regenerativa produkter för kliniker"
+  description="M-Luna Sverige levererar lasrar, IPL, LED och injektionsprodukter till professionella kliniker. Utbildning ingår vid köp av maskin och leasing finns."
+>
+  <section class="hero">
+    <div class="wrap center">
+      <p class="eyebrow">För professionella kliniker</p>
+      <h1>Lasrar, IPL och injektionsprodukter för kliniker i Sverige</h1>
+      <p class="lead">Välj maskin eller produkt, skicka en förfrågan och få en offert. Utbildning ingår vid köp av maskin.</p>
+      <a class="btn" href="/maskiner">Se alla maskiner</a>
+    </div>
+    <div class="wrap">
+      <ul class="lineup" aria-label="Urval av maskiner">
+        {heroMachines.map((m) => (
+          <li>
+            <a href={`/maskiner/${m.slug}`}>
+              <img src={m.image} alt={m.model} fetchpriority="high" />
+              <span>{m.model}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section surface">
+    <div class="wrap">
+      <h2 class="h-center">Tre produktområden</h2>
+      <div class="areas">
+        {areas.map((a) => (
+          <a class="area" href={a.href}>
+            <div class:list={['area-img', { contain: a.contain }]}>
+              <img src={a.image} alt="" loading="lazy" />
+            </div>
+            <div class="area-body">
+              <p class="count">{a.count}</p>
+              <h3>{a.title}</h3>
+              <p>{a.text}</p>
+              <span class="text-link">Se sortimentet →</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <h2 class="h-center">Maskiner per typ</h2>
+      <div class="cats">
+        {categories.map((c) => {
+          const list = machinesIn(c.slug);
+          return (
+            <a class="cat" href={`/kategori/${c.slug}`}>
+              <img src={list[0].image} alt="" loading="lazy" />
+              <div>
+                <h3>{c.name}</h3>
+                <p>{list.length} {list.length === 1 ? 'maskin' : 'maskiner'}</p>
+              </div>
+            </a>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+
+  <section class="section surface">
+    <div class="wrap steps-wrap">
+      <div>
+        <h2>Så går det till</h2>
+        <ol class="steps">
+          <li><strong>Välj maskin eller produkt.</strong> Bläddra i sortimentet eller fråga oss direkt.</li>
+          <li><strong>Skicka en förfrågan.</strong> Det tar en minut och är inte bindande.</li>
+          <li><strong>Få produktinformation och offert.</strong> Vi går igenom behov, budget och finansiering med dig.</li>
+        </ol>
+      </div>
+      <div class="service">
+        <h3>Vid köp av maskin</h3>
+        <ul class="service-list">
+          <li>Utbildning ingår.</li>
+          <li>Installation och introduktion kan planeras vid leverans.</li>
+          <li>Leasing finns som finansieringsalternativ.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <CtaBand
+    title="Har du frågor om sortimentet?"
+    text="Kontakta oss om maskiner, fillers eller regenerativa produkter, så hjälper vi dig vidare."
+    href="/kontakt"
+    label="Kontakta M-Luna"
+  />
+</Base>
+
+<style>
+  .hero {
+    padding: 80px 0 40px;
+  }
+  .center {
+    text-align: center;
+    display: grid;
+    justify-items: center;
+    gap: 18px;
+  }
+  .center h1 {
+    max-width: 16em;
+  }
+  .center .lead {
+    max-width: 34em;
+  }
+  .center .btn {
+    margin-top: 10px;
+  }
+  .lineup {
+    list-style: none;
+    padding: 0;
+    margin: 56px 0 0;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 16px;
+    align-items: end;
+  }
+  .lineup a {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  .lineup img {
+    height: 300px;
+    width: auto;
+    object-fit: contain;
+  }
+  @media (max-width: 860px) {
+    .lineup {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .lineup li:nth-child(n + 4) {
+      display: none;
+    }
+    .lineup img {
+      height: 200px;
+    }
+  }
+  .h-center {
+    text-align: center;
+    margin-bottom: 36px;
+  }
+  .areas {
+    display: grid;
+    gap: 20px;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  @media (max-width: 860px) {
+    .areas {
+      grid-template-columns: 1fr;
+    }
+  }
+  .area {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+    text-decoration: none;
+    color: var(--body);
+    display: flex;
+    flex-direction: column;
+  }
+  .area:hover {
+    border-color: #b8c2d3;
+  }
+  .area-img {
+    aspect-ratio: 16 / 10;
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .area-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .area-img.contain {
+    background: #fff;
+    padding: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .area-img.contain img {
+    object-fit: contain;
+  }
+  .area-body {
+    padding: 20px;
+    display: grid;
+    gap: 6px;
+  }
+  .count {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .area-body .text-link {
+    margin-top: 6px;
+  }
+  .cats {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  }
+  .cat {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    text-decoration: none;
+    color: var(--muted);
+  }
+  .cat:hover {
+    border-color: #b8c2d3;
+  }
+  .cat img {
+    width: 72px;
+    height: 72px;
+    object-fit: contain;
+    flex: none;
+  }
+  .cat h3 {
+    font-family: var(--sans);
+    font-size: 1rem;
+    font-weight: 650;
+    letter-spacing: 0;
+    margin-bottom: 2px;
+  }
+  .cat p {
+    font-size: 0.9rem;
+  }
+  .steps-wrap {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 48px;
+    align-items: start;
+  }
+  @media (max-width: 860px) {
+    .steps-wrap {
+      grid-template-columns: 1fr;
+    }
+  }
+  .steps {
+    margin: 24px 0 0;
+    padding-left: 1.4em;
+    display: grid;
+    gap: 14px;
+  }
+  .steps strong {
+    color: var(--ink);
+  }
+  .service {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 24px;
+    display: grid;
+    gap: 14px;
+  }
+</style>

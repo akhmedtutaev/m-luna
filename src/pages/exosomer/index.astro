@@ -1,0 +1,14 @@
+---
+import ProductList from '../../components/ProductList.astro';
+import { exosomes } from '../../data/products';
+---
+
+<ProductList
+  title="Exosomer & regenerativa produkter"
+  metaTitle="Exosomer & regenerativa produkter"
+  intro={`Biostimulator, kollagen, PDRN och exosomer för kliniker – ${exosomes.length} produkter från ROSAREM och ReMedium.`}
+  items={exosomes}
+  crumb="Exosomer"
+  ctaTitle="Frågor om exosomer och regenerativa produkter?"
+  typ="exosome"
+/>

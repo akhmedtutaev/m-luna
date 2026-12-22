@@ -1,0 +1,42 @@
+---
+interface Props {
+  title?: string;
+  text?: string;
+  href?: string;
+  label?: string;
+}
+const {
+  title = 'Vill du veta vilken maskin som passar din klinik?',
+  text = 'Berätta vad kliniken behöver, så återkommer vi med produktinformation och offert.',
+  href = '/begar-offert',
+  label = 'Begär offert',
+} = Astro.props;
+---
+
+<section class="band">
+  <div class="wrap inner">
+    <h2>{title}</h2>
+    <p>{text}</p>
+    <a class="btn" href={href}>{label}</a>
+  </div>
+</section>
+
+<style>
+  .band {
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    padding: 64px 0;
+  }
+  .inner {
+    text-align: center;
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+  }
+  p {
+    max-width: 36em;
+  }
+  .btn {
+    margin-top: 8px;
+  }
+</style>

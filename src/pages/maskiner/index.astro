@@ -1,0 +1,97 @@
+---
+import Base from '../../layouts/Base.astro';
+import MachineCard from '../../components/MachineCard.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import { categories, machines, machinesIn } from '../../data/machines';
+---
+
+<Base
+  title="Maskiner för estetiska kliniker"
+  description={`${machines.length} maskiner för kliniker: diodlaser, IPL, fraktionerad CO₂, pikosekundlaser, Nd:YAG, 1550/1927 nm och LED/PDT. Begär offert hos M-Luna Sverige.`}
+>
+  <section class="section-tight head">
+    <div class="wrap">
+      <p class="eyebrow">Produktkatalog</p>
+      <h1>Maskiner</h1>
+      <p class="lead">{machines.length} maskiner för estetiska kliniker. Välj typ eller bläddra i hela sortimentet.</p>
+      <nav class="jump" aria-label="Maskintyper">
+        {categories.map((c) => (
+          <a href={`#${c.slug}`}>{c.name} <span>{machinesIn(c.slug).length}</span></a>
+        ))}
+      </nav>
+    </div>
+  </section>
+
+  {categories.map((c) => (
+    <section class="group" id={c.slug}>
+      <div class="wrap">
+        <div class="group-head">
+          <div>
+            <h2>{c.name}</h2>
+            <p>{c.intro}</p>
+          </div>
+          <a class="text-link" href={`/kategori/${c.slug}`}>Visa kategorin →</a>
+        </div>
+        <div class="grid">
+          {machinesIn(c.slug).map((m) => <MachineCard machine={m} showCategory={false} />)}
+        </div>
+      </div>
+    </section>
+  ))}
+
+  <CtaBand />
+</Base>
+
+<style>
+  .head {
+    padding-top: 56px;
+    display: grid;
+  }
+  .head .wrap {
+    display: grid;
+    gap: 14px;
+  }
+  .jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .jump a {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    min-height: 40px;
+    padding: 8px 14px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .jump a:hover {
+    background: var(--surface);
+  }
+  .jump span {
+    color: var(--muted);
+  }
+  .group {
+    padding: 40px 0;
+    scroll-margin-top: 80px;
+  }
+  .group + .group {
+    border-top: 1px solid var(--line);
+  }
+  .group-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+  }
+  .group-head p {
+    margin-top: 6px;
+  }
+</style>
