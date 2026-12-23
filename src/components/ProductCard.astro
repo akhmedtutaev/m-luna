@@ -72,4 +72,22 @@ const { product } = Astro.props;
     font-size: 14px;
     color: var(--red);
   }
+  @media (max-width: 600px) {
+    .brand {
+      font-size: 10px;
+    }
+    h3 {
+      font-size: 18px;
+    }
+    .text {
+      font-size: 13px;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .more {
+      font-size: 13px;
+    }
+  }
 </style>

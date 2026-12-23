@@ -7,12 +7,14 @@
 //    som lämnar sin kontur kvar medan de rör sig.
 // Stora rubriker (40 px och uppåt) kör effekten av sig själva när ingen hovrar: ramen sveper
 // fram och tillbaka över bokstäverna, och rubriken får en spark när den först syns.
-// Inte på M-LUNA-partiklarna högst upp och inte i formulärfält. Hovring och klick bara med mus.
+// Bara på text från 24 px och uppåt. Inte på M-LUNA-partiklarna högst upp och inte i formulärfält. Hovring och klick bara med mus.
 
 const EXCLUDE = '.brand, .pw-text, .btn, .pill, .fx-roll, button, [role="button"], script, style, textarea, input, select, option, canvas, svg, [data-notech], [contenteditable]';
 const NO_KICK = 'a, button, label, summary, [role="button"], input, select, textarea';
 const SPLIT_ROOT = 'h1, h2, h3, h4, .giant, [data-fx-chars], .hero-title';
 const LABEL_FONT = '10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+/** Minsta textstorlek (px) där effekten körs: rubriker och underrubriker, inte brödtext. */
+const MIN_SIZE = 24;
 const SPRING = 320;
 const BOUNCE = 0.4;
 const DAMPING = 2 * Math.sqrt(SPRING) * (1 - BOUNCE * 0.96);
@@ -380,6 +382,8 @@ export function initTechText() {
     const [node, offset] = hit;
     const parent = node.parentElement;
     if (!parent || parent.closest(EXCLUDE)) return (hover = null);
+    // Bara rubriker och underrubriker: ingen effekt på brödtext och små etiketter.
+    if ((parseFloat(getComputedStyle(parent).fontSize) || 16) < MIN_SIZE) return (hover = null);
     for (const o of [offset, offset - 1]) {
       if (o < 0 || o >= node.length || !node.data[o].trim()) continue;
       range.setStart(node, o);

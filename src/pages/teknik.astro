@@ -118,6 +118,7 @@ const tipData = rows.map((r) => ({
         </svg>
         <div class="tip" data-tip hidden></div>
       </div>
+      <p class="swipe" aria-hidden="true">Svep åt sidan för hela skalan →</p>
       <figcaption>Våglängder enligt tillverkarens katalog 2026. Klicka på en rad för att se maskinerna.</figcaption>
     </figure>
   </section>
@@ -151,6 +152,13 @@ const tipData = rows.map((r) => ({
 <script is:inline type="application/json" data-spectrum-data set:html={JSON.stringify({ L, R, lo, hi, rows: tipData })} />
 
 <script>
+  // Ta bort kantfadningen när diagrammet är svept till slutet.
+  document.querySelectorAll<HTMLElement>('.chart .scroll').forEach((sc) => {
+    const sync = () => sc.classList.toggle('end', sc.scrollLeft + sc.clientWidth >= sc.scrollWidth - 4);
+    sc.addEventListener('scroll', sync, { passive: true });
+    sync();
+  });
+
   type D = { L: number; R: number; lo: number; hi: number; rows: { t: string; c: string; bands: number[][]; points: number[] }[] };
   const fig = document.querySelector<HTMLElement>('[data-spectrum]');
   if (fig) {
@@ -224,6 +232,29 @@ const tipData = rows.map((r) => ({
   .scroll {
     position: relative;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  .swipe {
+    display: none;
+  }
+  @media (max-width: 760px) {
+    /* Telefon: diagrammet sveps i sidled. Kanten tonar ut så man ser att det finns mer. */
+    .scroll {
+      -webkit-mask-image: linear-gradient(to right, #000 82%, transparent);
+      mask-image: linear-gradient(to right, #000 82%, transparent);
+      scrollbar-width: none;
+    }
+    .scroll.end {
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+    .swipe {
+      display: block;
+      margin: 10px 0 0;
+      font-size: 13px;
+      color: var(--red);
+      font-weight: 600;
+    }
   }
   svg {
     display: block;

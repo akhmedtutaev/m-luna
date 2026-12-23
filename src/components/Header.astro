@@ -417,6 +417,24 @@ const menu = [
     .edu-text b {
       font-size: 13px;
     }
+    /* När man har scrollat förbi första skärmen blir knappen bara en rund ikon, så den inte täcker innehållet. */
+    .edu-text {
+      max-width: 140px;
+      overflow: hidden;
+      white-space: nowrap;
+      transition: max-width 0.35s ease, opacity 0.25s ease;
+    }
+    .edu {
+      transition: padding 0.35s ease, gap 0.35s ease;
+    }
+    :global(html.edu-small) .edu {
+      padding: 6px;
+      gap: 0;
+    }
+    :global(html.edu-small) .edu-text {
+      max-width: 0;
+      opacity: 0;
+    }
   }
   @keyframes edu-up {
     from {
@@ -474,3 +492,10 @@ const menu = [
     }
   }
 </style>
+
+<script>
+  // Telefon: krymp "Utbildning ingår" till en ikon när man har scrollat förbi första skärmen.
+  const eduSize = () => document.documentElement.classList.toggle('edu-small', window.scrollY > window.innerHeight * 0.6);
+  addEventListener('scroll', eduSize, { passive: true });
+  eduSize();
+</script>

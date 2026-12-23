@@ -510,7 +510,7 @@ const frames: Frame[] = [
       height: 100svh;
       grid-template-columns: 1fr;
       grid-template-rows: 1fr auto;
-      padding: 80px 20px 28px 40px;
+      padding: 104px 20px 28px;
       gap: 12px;
     }
     .pics {
@@ -535,8 +535,16 @@ const frames: Frame[] = [
     .index .lbl {
       display: none;
     }
+    /* Telefon: prickarna ligger i en vågrät rad överst, inte över maskinbilden. */
     .index {
-      left: 12px;
+      left: 50%;
+      top: 72px;
+      translate: -50% 0;
+      grid-auto-flow: column;
+      gap: 10px;
+    }
+    .index button {
+      padding: 6px 2px;
     }
     .pic-group img {
       margin: 0 -2.4%;

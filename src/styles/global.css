@@ -291,6 +291,13 @@ p {
   gap: 20px;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
 }
+/* Telefon: två kort i bredd, så listor med många maskiner inte blir oändligt långa. */
+@media (max-width: 600px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 12px;
+  }
+}
 
 .breadcrumb {
   font-size: 13px;

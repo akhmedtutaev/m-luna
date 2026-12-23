@@ -104,6 +104,11 @@ import ParticleRays from './ParticleRays.astro';
     margin: 16px auto 0;
     max-width: 44ch;
   }
+  /* Lysstrålarna tonar in mjukt i stället för att börja med en rak kant. */
+  .cta > :global(canvas) {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 38%, #000 88%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 38%, #000 88%, transparent 100%);
+  }
   .cta > :not(canvas) {
     position: relative;
     z-index: 1;
