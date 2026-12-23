@@ -31,12 +31,9 @@ export const tech: Record<string, Tech> = {
     parts: [
       { src: T('diodlaser', 'handstycken-ljus'), alt: 'Två diodhandstycken med rött ljus', cap: 'Handstycken med siktljus som visar var ljusfläcken hamnar.' },
       { src: T('diodlaser', 'spetsar'), alt: 'Handstycke med fem utbytbara spetsar', cap: 'Utbytbara spetsar: Φ8 mm, 12×14, 12×24, 12×30 och 12×40 mm.' },
-      { src: T('diodlaser', 'laserstav'), alt: 'Laserstav från Coherent', cap: 'Laserstav från amerikanska Coherent. Tillverkaren anger 100 miljoner skott i garanti.', plate: true },
       { src: T('diodlaser', 'handstycke-skarm'), alt: 'Handstycke med pekskärm', cap: 'Handstycke med 1,54 tum OLED-pekskärm för energi, pulsbredd och frekvens.' },
       { src: T('diodlaser', 'handstycke-spets'), alt: 'Handstycke med avtagbar spets', cap: 'Spetsen byts på några sekunder.' },
       { src: T('diodlaser', 'siktljus'), alt: 'Handstycke som lyser rött', cap: 'Rött siktljus.' },
-      { src: T('diodlaser', 'har-kamera-1'), alt: 'Hårstrån i närbild', cap: 'AI-hårdetektering: kameran ser hår och hud i närbild.', plate: true },
-      { src: T('diodlaser', 'har-kamera-2'), alt: 'Hårstrån i närbild, ljus hud', cap: 'Analysen ger förslag på behandlingsparametrar.', plate: true },
       { src: T('diodlaser', 'handstycke-a'), alt: 'Diodhandstycke', cap: 'Handstycken från 600 till 3000 W.' },
       { src: T('diodlaser', 'handstycke-b'), alt: 'Diodhandstycke, annan spotstorlek', cap: 'Spotstorlekar från 12×12 till 20×20 mm.' },
       { src: T('diodlaser', 'handstycke-c'), alt: 'Diodhandstycke, tredje varianten', cap: 'Kylning med kompressor eller TEC.' },
@@ -115,7 +112,7 @@ export const tech: Record<string, Tech> = {
         },
       ],
     },
-    results: results('ipl', 5),
+    results: results('ipl', 5).slice(1), // resultat-1 visar hår på hud: bortvald
   },
 
   'co2-laser': {
@@ -129,12 +126,10 @@ export const tech: Record<string, Tech> = {
     graphic: 'co2',
     parts: [
       { src: T('co2-laser', 'ledad-arm'), alt: 'Ledad laserarm', cap: 'Ledad arm med sju leder från Korealab (Sydkorea).' },
-      { src: T('co2-laser', 'laserror'), alt: 'Laserrör från Coherent', cap: '70 W RF-laserrör från Coherent (USA). Tillverkaren anger 30 000 timmars garanti.' },
       { src: T('co2-laser', 'skanner'), alt: 'Skannerhandstycke', cap: 'Skanner med motor från Cambridge (USA) och mer än 3000 skanningslägen.' },
       { src: T('co2-laser', 'handstycken-sma'), alt: 'Två kirurgiska handstycken', cap: 'Kirurgiska handstycken, 50 och 100 mm.' },
       { src: T('co2-laser', 'kirurgiska-handstycken'), alt: 'Handstycke i metall', cap: 'Gynekologiskt handstycke.' },
       { src: T('co2-laser', 'gyn-handstycken'), alt: 'Två gynekologiska handstycken', cap: 'Gynekologiska handstycken med 180° konisk och 45° vinklad reflektor.' },
-      { src: T('co2-laser', 'reflektorer'), alt: 'Två reflektorer i mässing', cap: 'Reflektorer.' },
     ],
     specs: {
       cols: [
@@ -168,7 +163,6 @@ export const tech: Record<string, Tech> = {
     graphic: 'thulium',
     parts: [
       { src: T('1550-1927-laser', 'handstycke'), alt: 'Handstycke för 1927 nm', cap: 'Skannerhandstycke.' },
-      { src: T('1550-1927-laser', 'histologi'), alt: 'Vävnadsprov efter 1927 nm och efter CO₂', cap: 'Vävnadsprov: 1927 nm (vänster) ger liknande effekt som ytlig CO₂ (höger) men hudens yta är kvar.', plate: true },
     ],
     specs: {
       cols: [
@@ -208,9 +202,6 @@ export const tech: Record<string, Tech> = {
       { src: T('nd-yag-laser', 'behandlingshuvuden-4'), alt: 'Fyra behandlingshuvuden i olika färger', cap: 'Fyra behandlingshuvuden i bordsmodellen.' },
       { src: T('nd-yag-laser', 'handstycke'), alt: 'Nd:YAG-handstycke', cap: 'Handstycke där 532 och 1064 nm växlas i samma huvud.' },
       { src: T('nd-yag-laser', 'handstycke-nara'), alt: 'Handstycke i närbild', cap: 'Justerbar spot, 1–6 mm.' },
-      { src: T('nd-yag-laser', 'xenonlampa'), alt: 'Xenonlampa med förpackning', cap: 'Xenonlampa från Storbritannien, 7 mm. Tillverkaren anger 5 miljoner skott i garanti.', plate: true },
-      { src: T('nd-yag-laser', 'lampa-kabel'), alt: 'Xenonlampa med kablar', cap: 'Lampan ger energin till laserstaven.', plate: true },
-      { src: T('nd-yag-laser', 'laserstav'), alt: 'Laserstav, 7 mm', cap: 'Laserstav på 7 mm. Ju större stav, desto mer energi.', plate: true },
     ],
     specs: {
       cols: [
@@ -314,7 +305,6 @@ export const tech: Record<string, Tech> = {
     parts: [
       { src: T('led-pdt', 'panel-bojd'), alt: 'Böjd LED-panel', cap: 'Panelerna kan böjas för stor yta eller fokuserad behandling.' },
       { src: T('led-pdt', 'paneler'), alt: 'Fem LED-paneler i rad', cap: 'Fem paneler med lysdioder.' },
-      { src: T('led-pdt', 'lysdiod'), alt: 'En röd lysdiod', cap: 'Lysdioder från Tyskland, 100 mW styck.', plate: true },
     ],
     specs: {
       cols: [
@@ -347,7 +337,5 @@ export const certificates: (Img & { categories?: string[] })[] = [
     categories: ['diodlaser'],
   },
 ];
-export const factory: Img[] = [
-  { src: '/images/certifikat/showroom.webp', alt: 'Tillverkarens visningslokal med maskiner', cap: 'Tillverkarens visningslokal.' },
-  { src: '/images/certifikat/renrum.webp', alt: 'Montering i renrum', cap: 'Montering i renrum.' },
-];
+// Fabriksbilder (visningslokal, renrum) är bortvalda: bara snygga produktbilder på sajten.
+export const factory: Img[] = [];

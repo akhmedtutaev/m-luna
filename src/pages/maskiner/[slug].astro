@@ -17,7 +17,7 @@ const views = [
   ...imgs.angles.map((src, i) => ({ src, alt: `${machine.model}, vinkel ${i + 1}` })),
   ...imgs.parts.map((src, i) => ({ src, alt: `${machine.model}, detalj ${i + 1}` })),
 ];
-const related = machinesIn(cat.slug).filter((m) => m.slug !== machine.slug).slice(0, 4);
+const related = machinesIn(cat.slug).filter((m) => m.slug !== machine.slug);
 const quote = `/begar-offert?maskin=${encodeURIComponent(machine.model)}`;
 const description = `${machine.model} – ${cat.name.toLowerCase()} för kliniker${
   machine.features.length ? ` (${machine.features.join(', ').toLowerCase()})` : ''
@@ -99,9 +99,15 @@ const service = [
 
   {related.length > 0 && (
     <section class="wrap related">
-      <h2 class="mega" data-slide>Fler maskiner<sup>({related.length})</sup></h2>
-      <div class="grid">
-        {related.map((m) => <MachineCard machine={m} showCategory={false} />)}
+      <div class="rel-head">
+        <h2 class="mega" data-slide>Fler maskiner<sup>({related.length})</sup></h2>
+        <div class="rel-nav" aria-hidden="true">
+          <button type="button" class="round" data-rel="-1" tabindex="-1">←</button>
+          <button type="button" class="round" data-rel="1" tabindex="-1">→</button>
+        </div>
+      </div>
+      <div class="rail" data-rail role="list" aria-label="Fler maskiner av samma typ">
+        {related.map((m) => <div class="slot" role="listitem"><MachineCard machine={m} showCategory={false} /></div>)}
       </div>
     </section>
   )}
@@ -110,6 +116,28 @@ const service = [
 </Base>
 
 <script>
+  // Fler maskiner: pilar som bläddrar raden ett kort i taget.
+  document.querySelectorAll<HTMLElement>('[data-rail]').forEach((rail) => {
+    const sec = rail.closest('section')!;
+    const btns = [...sec.querySelectorAll<HTMLButtonElement>('[data-rel]')];
+    const sync = () => {
+      const max = rail.scrollWidth - rail.clientWidth - 2;
+      btns[0].disabled = rail.scrollLeft <= 2;
+      btns[1].disabled = rail.scrollLeft >= max;
+      rail.classList.toggle('end', rail.scrollLeft >= max);
+      sec.querySelector<HTMLElement>('.rel-nav')!.hidden = max <= 0;
+    };
+    btns.forEach((b) =>
+      b.addEventListener('click', () => {
+        const step = (rail.firstElementChild as HTMLElement).offsetWidth + 14;
+        rail.scrollBy({ left: Number(b.dataset.rel) * step, behavior: 'smooth' });
+      }),
+    );
+    rail.addEventListener('scroll', sync, { passive: true });
+    addEventListener('resize', sync);
+    sync();
+  });
+
   document.querySelectorAll<HTMLElement>('[data-viewer]').forEach((v) => {
     const main = v.querySelector<HTMLImageElement>('[data-main]')!;
     const cur = v.querySelector<HTMLElement>('[data-cur]')!;
@@ -329,7 +357,68 @@ const service = [
     overflow: hidden;
   }
   .related .mega {
-    font-size: clamp(44px, 7vw, 110px);
+    font-size: clamp(32px, 4.4vw, 64px);
+    margin: 0;
+  }
+  .rel-head {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .rel-nav {
+    display: flex;
+    gap: 8px;
+  }
+  .rel-nav button {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--text);
+    font-size: 16px;
+    cursor: pointer;
+    transition: opacity 0.2s, border-color 0.2s;
+  }
+  .rel-nav button:hover {
+    border-color: var(--red);
+  }
+  .rel-nav button:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+  /* Vågrät rad med snäpp, som Kokonut UI:s karuseller: tar en rad i stället för ett helt rutnät. */
+  .rail {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: clamp(220px, 22vw, 290px);
+    gap: 14px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 0;
+    padding-bottom: 12px;
+    scrollbar-width: thin;
+    -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
+    mask-image: linear-gradient(90deg, #000 85%, transparent);
+  }
+  .rail.end {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .slot {
+    scroll-snap-align: start;
+    min-width: 0;
+  }
+  @media (max-width: 600px) {
+    .rail {
+      grid-auto-columns: 62vw;
+    }
+    .rel-nav {
+      display: none;
+    }
   }
   @media (max-width: 900px) {
     .top {

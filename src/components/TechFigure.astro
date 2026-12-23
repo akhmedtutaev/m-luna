@@ -1,0 +1,193 @@
+---
+// Egna illustrationer för "Så fungerar det" (ersätter katalogens små rasterbilder).
+// Vektorgrafik: lika skarp på 4K-skärm som på mobil. Samma scen och ljus som sidans övriga grafik.
+interface Props {
+  kind: 'ipl' | 'qswitch';
+}
+const { kind } = Astro.props;
+
+// Hudbit i genomskärning, w bred, med lätt vågig yta.
+const skin = (x: number, w: number, top = 120, h = 180) =>
+  `M${x} ${top + 6} C${x + w * 0.25} ${top - 4} ${x + w * 0.5} ${top + 10} ${x + w * 0.75} ${top + 2} S${x + w} ${top + 4} ${x + w} ${top + 6} V${top + h} H${x} Z`;
+
+// Fibrer i läderhuden (samma i varje ruta).
+const fibers = (x: number, w: number) =>
+  [0, 1, 2, 3, 4].map((k) => {
+    const y = 190 + k * 22;
+    return `M${x + 8} ${y} C${x + w * 0.3} ${y - 8} ${x + w * 0.6} ${y + 8} ${x + w - 8} ${y - 2}`;
+  });
+
+// Pigment: stora klumpar, splittrade partiklar.
+let seed = 11;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const blobs = Array.from({ length: 7 }, () => ({ dx: (rnd() - 0.5) * 60, dy: (rnd() - 0.5) * 34, r: 7 + rnd() * 6 }));
+const bits = Array.from({ length: 46 }, () => ({ dx: (rnd() - 0.5) * 120, dy: (rnd() - 0.5) * 70, r: 1.2 + rnd() * 1.8 }));
+const faint = Array.from({ length: 10 }, () => ({ dx: (rnd() - 0.5) * 130, dy: (rnd() - 0.5) * 80, r: 1 + rnd() }));
+
+const ipl = [0, 1, 2].map((i) => ({ x: 20 + i * 300, w: 260 }));
+const yag = [0, 1, 2, 3].map((i) => ({ x: 14 + i * 248, w: 228 }));
+---
+
+{kind === 'ipl' && (
+  <svg class="tf" viewBox="0 0 900 300" role="img" aria-label="Hårsäck i huden i tre steg: före behandling, när melaninet tar upp ljuset och värms upp, och efter, när hårsäcken är skadad.">
+    <defs>
+      <linearGradient id="tf-skin" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#f1cdb6" />
+        <stop offset="0.18" stop-color="#ecbfa6" />
+        <stop offset="0.2" stop-color="#e9b1a2" />
+        <stop offset="1" stop-color="#d98d84" />
+      </linearGradient>
+      <linearGradient id="tf-beam" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" style="stop-color:var(--red)" stop-opacity="0" />
+        <stop offset="0.5" style="stop-color:var(--red)" stop-opacity="0.35" />
+        <stop offset="1" style="stop-color:var(--red)" stop-opacity="0.6" />
+      </linearGradient>
+      <radialGradient id="tf-heat">
+        <stop offset="0" stop-color="#fff3c4" />
+        <stop offset="0.35" stop-color="#ffb02e" stop-opacity="0.95" />
+        <stop offset="1" stop-color="#ff4b1f" stop-opacity="0" />
+      </radialGradient>
+      {ipl.map((p, i) => <clipPath id={`tf-ic${i}`}><path d={skin(p.x, p.w)} /></clipPath>)}
+    </defs>
+    {ipl.map((p, i) => {
+      const cx = p.x + p.w / 2;
+      return (
+        <g class="tf-step" style={`--i:${i}`}>
+          {i === 1 && <path d={`M${cx - 30} 0 L${cx + 30} 0 L${cx + 14} 250 L${cx - 14} 250 Z`} fill="url(#tf-beam)" class="tf-beam" />}
+          <path d={skin(p.x, p.w)} fill="url(#tf-skin)" />
+          <g clip-path={`url(#tf-ic${i})`}>
+            {fibers(p.x, p.w).map((d) => <path d={d} class="tf-fib" />)}
+            {/* Hårsäck */}
+            <path d={`M${cx - 9} 128 C${cx - 12} 190 ${cx - 22} 228 ${cx - 20} 252 C${cx - 18} 272 ${cx + 18} 272 ${cx + 20} 252 C${cx + 22} 228 ${cx + 12} 190 ${cx + 9} 128 Z`} class="tf-folli" opacity={i === 2 ? 0.45 : 1} />
+            {i < 2 && <path d={`M${cx - 3} 250 C${cx - 3} 200 ${cx - 2} 160 ${cx - 2} 100 L${cx + 2} 100 C${cx + 2} 160 ${cx + 3} 200 ${cx + 3} 250 Z`} class="tf-hair" />}
+            {i < 2 && <ellipse cx={cx} cy="252" rx="14" ry="11" class="tf-bulb" />}
+            {i === 1 && <circle cx={cx} cy="248" r="42" fill="url(#tf-heat)" class="tf-heat" />}
+            {i === 2 && <ellipse cx={cx} cy="250" rx="9" ry="6" class="tf-bulb" opacity="0.35" />}
+          </g>
+          {/* Hårstrå ovanför huden */}
+          {i < 2 && <path d={`M${cx - 2} 126 C${cx - 3} 90 ${cx + 6} 60 ${cx + 18} 40`} class="tf-hair-out" />}
+        </g>
+      );
+    })}
+  </svg>
+)}
+
+{kind === 'qswitch' && (
+  <svg class="tf" viewBox="0 0 1000 300" role="img" aria-label="Pigment i huden i fyra steg: pigment i huden, laserpulser träffar pigmentet, pigmentet splittras i små partiklar, och efteråt är huden ljusare.">
+    <defs>
+      <linearGradient id="tq-skin" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#f1cdb6" />
+        <stop offset="0.18" stop-color="#ecbfa6" />
+        <stop offset="0.2" stop-color="#e9b1a2" />
+        <stop offset="1" stop-color="#d98d84" />
+      </linearGradient>
+      <linearGradient id="tq-beam" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" style="stop-color:var(--red)" stop-opacity="0" />
+        <stop offset="1" style="stop-color:var(--red)" stop-opacity="0.7" />
+      </linearGradient>
+      <radialGradient id="tq-flash">
+        <stop offset="0" stop-color="#fff" />
+        <stop offset="0.4" style="stop-color:var(--red)" stop-opacity="0.6" />
+        <stop offset="1" style="stop-color:var(--red)" stop-opacity="0" />
+      </radialGradient>
+      {yag.map((p, i) => <clipPath id={`tq-c${i}`}><path d={skin(p.x, p.w)} /></clipPath>)}
+    </defs>
+    {yag.map((p, i) => {
+      const cx = p.x + p.w / 2;
+      const cy = 210;
+      return (
+        <g class="tf-step" style={`--i:${i}`}>
+          {i === 1 && [-26, 0, 26].map((o, k) => (
+            <path d={`M${cx + o - 5} 0 L${cx + o + 5} 0 L${cx + o * 0.3 + 3} ${cy} L${cx + o * 0.3 - 3} ${cy} Z`} fill="url(#tq-beam)" class="tf-pulse" style={`--k:${k}`} />
+          ))}
+          <path d={skin(p.x, p.w)} fill="url(#tq-skin)" />
+          <g clip-path={`url(#tq-c${i})`}>
+            {fibers(p.x, p.w).map((d) => <path d={d} class="tf-fib" />)}
+            {i < 2 && blobs.map((b) => <circle cx={cx + b.dx} cy={cy + b.dy} r={b.r} class="tf-ink" />)}
+            {i === 1 && <circle cx={cx} cy={cy} r="58" fill="url(#tq-flash)" class="tf-heat" />}
+            {i === 2 && bits.map((b) => <circle cx={cx + b.dx} cy={cy + b.dy} r={b.r} class="tf-ink" />)}
+            {i === 3 && faint.map((b) => <circle cx={cx + b.dx} cy={cy + b.dy} r={b.r} class="tf-ink" opacity="0.35" />)}
+          </g>
+        </g>
+      );
+    })}
+  </svg>
+)}
+
+<style>
+  .tf {
+    display: block;
+    width: 100%;
+    height: auto;
+    padding: 18px 18px 6px;
+    box-sizing: border-box;
+    border-radius: 18px;
+    background: radial-gradient(80% 90% at 50% 20%, var(--stage-1), var(--stage-2) 65%, var(--stage-3));
+  }
+  .tf-fib {
+    fill: none;
+    stroke: #c97a72;
+    stroke-opacity: 0.35;
+    stroke-width: 1.4;
+  }
+  .tf-folli {
+    fill: #f6d9c8;
+    stroke: #b8746a;
+    stroke-width: 1.5;
+  }
+  .tf-hair,
+  .tf-bulb {
+    fill: #2a1a14;
+  }
+  .tf-hair-out {
+    fill: none;
+    stroke: #2a1a14;
+    stroke-width: 4;
+    stroke-linecap: round;
+  }
+  .tf-ink {
+    fill: #263a7a;
+  }
+  .tf-n {
+    font-family: var(--mega);
+    font-size: 20px;
+    fill: var(--red);
+  }
+  .tf-step {
+    animation: tf-rise 0.7s calc(var(--i) * 140ms) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .tf-heat {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: tf-pulse 2.4s 0.6s ease-in-out infinite;
+  }
+  .tf-beam,
+  .tf-pulse {
+    animation: tf-flicker 1.6s calc(var(--k, 0) * 160ms + 0.4s) ease-in-out infinite;
+  }
+  @keyframes tf-rise {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+  @keyframes tf-pulse {
+    50% {
+      transform: scale(1.18);
+      opacity: 0.75;
+    }
+  }
+  @keyframes tf-flicker {
+    50% {
+      opacity: 0.45;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tf-step,
+    .tf-heat,
+    .tf-beam,
+    .tf-pulse {
+      animation: none;
+    }
+  }
+</style>

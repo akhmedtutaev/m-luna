@@ -3,6 +3,7 @@
 // så fungerar det, en flik per egen grafik, delar i en bildvisare med miniatyrer och tekniska data.
 // Före- och efterbilder ligger bakom en knapp. Samma innehåll visas för alla maskiner av samma typ.
 import TechGraphic from './TechGraphic.astro';
+import TechFigure from './TechFigure.astro';
 import { tech, type Graphic } from '../data/tech';
 interface Props {
   category: string;
@@ -63,9 +64,13 @@ const first = t?.parts[0];
           </ol>
           {t.figure && (
             <figure class:list={['fig', { plate: t.figure.plate }]}>
-              <button type="button" class="fig-btn" data-lb={t.figure.src} data-lb-alt={t.figure.alt} data-lb-cap={t.figure.labels.map((l, i) => `${i + 1}. ${l}`).join('   ')} data-lb-plate={t.figure.plate ? '' : undefined} aria-label={`Visa större: ${t.figure.alt}`}>
-                <img src={t.figure.src} alt={t.figure.alt} loading="lazy" />
-              </button>
+              {t.graphic === 'ipl' || t.graphic === 'qswitch' ? (
+                <TechFigure kind={t.graphic} />
+              ) : (
+                <button type="button" class="fig-btn" data-lb={t.figure.src} data-lb-alt={t.figure.alt} data-lb-cap={t.figure.labels.map((l, i) => `${i + 1}. ${l}`).join('   ')} data-lb-plate={t.figure.plate ? '' : undefined} aria-label={`Visa större: ${t.figure.alt}`}>
+                  <img src={t.figure.src} alt={t.figure.alt} loading="lazy" />
+                </button>
+              )}
               <ol class="fig-labels" style={`--n:${t.figure.labels.length}`}>
                 {t.figure.labels.map((l, i) => <li><b>0{i + 1}</b> {l}</li>)}
               </ol>
@@ -228,7 +233,7 @@ const first = t?.parts[0];
       y0 = e.touches[0].clientY;
     }, { passive: true });
     box.addEventListener('touchend', (e) => {
-      if ((e.target as HTMLElement).closest('[data-parts], .led-list')) return;
+      if ((e.target as HTMLElement).closest('[data-parts], .led-list, .plate')) return;
       const dx = e.changedTouches[0].clientX - x0;
       const dy = e.changedTouches[0].clientY - y0;
       if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(at - Math.sign(dx));

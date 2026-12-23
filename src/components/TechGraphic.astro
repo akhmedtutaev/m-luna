@@ -1,26 +1,78 @@
 ---
 // Egna grafiker i sidans stil, ritade från uppgifterna i tillverkarens katalog.
+// Gemensamt formspråk: samma scen (--stage) som maskinbilderna, ljus i accentfärgen,
+// stora siffror i rubrikfonten. Allt är vektorgrafik och skarpt i alla storlekar.
 import type { Graphic } from '../data/tech';
 interface Props {
   kind: Graphic;
 }
 const { kind } = Astro.props;
 
-// Ungefärliga färger för synligt ljus, för spektrumstaplar.
+// Ungefärliga färger för synligt ljus.
 const spectrum: [number, string][] = [
   [400, '#6a1fd1'], [430, '#3b3bff'], [460, '#1f6fff'], [490, '#11b6e0'], [520, '#22c94a'],
   [560, '#b5e017'], [580, '#ffd60a'], [600, '#ff9a1a'], [630, '#ff5a1f'], [660, '#ff2a1a'], [700, '#d31010'],
 ];
-const stops = (from: number, to: number) =>
-  spectrum.map(([nm, c]) => ({ off: ((nm - from) / (to - from)) * 100, c })).filter((s) => s.off >= -5 && s.off <= 105);
+// Gradient från a till b nm: synliga färger, sedan mörkt rött som tonar ut i infrarött.
+const grad = (a: number, b: number) => {
+  const o = (nm: number) => ((nm - a) / (b - a)) * 100;
+  const out = spectrum.filter(([nm]) => nm >= a - 30 && nm <= b + 30).map(([nm, c]) => ({ off: o(nm), c, op: 1 }));
+  if (b > 700) out.push({ off: o(760), c: '#a50d0d', op: 0.9 }, { off: 100, c: '#4a0808', op: 0.35 });
+  return out.filter((s) => s.off >= -10 && s.off <= 110);
+};
 
-// Enkel slumpgenerator så att bilden blir likadan varje bygge.
-let seed = 7;
-const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+// Våglängdsskala med ljusstrålar (diodlaser och Nd:YAG).
+type Mark = { nm: number; c?: string; t?: string };
+const scale = {
+  diod: { a: 650, b: 1100, marks: [{ nm: 755 }, { nm: 808 }, { nm: 940 }, { nm: 1064 }] as Mark[], ticks: [700, 800, 900, 1000, 1100] },
+  qswitch: {
+    a: 480,
+    b: 1400,
+    marks: [
+      { nm: 532, c: '#22c94a', t: 'Rött, orange och gult pigment' },
+      { nm: 755, t: 'Fraktionerad lins (tillval)' },
+      { nm: 1064, t: 'Mörkt pigment och svart tatuering' },
+      { nm: 1320, t: 'Kolpeeling, porer och hudföryngring' },
+    ] as Mark[],
+    ticks: [500, 700, 900, 1100, 1300],
+  },
+};
+const W = { L: 40, R: 960 };
+const sx = (s: { a: number; b: number }, nm: number) => W.L + ((nm - s.a) / (s.b - s.a)) * (W.R - W.L);
+
+// Spotstorlekar för diodlasern (mm), ritade i skala.
+const spots = [
+  { l: 'Φ6', w: 6, h: 6, r: true }, { l: 'Φ8', w: 8, h: 8, r: true }, { l: '10×10', w: 10, h: 10 },
+  { l: '12×12', w: 12, h: 12 }, { l: '12×14', w: 12, h: 14 }, { l: '12×20', w: 12, h: 20 },
+  { l: '12×24', w: 12, h: 24 }, { l: '12×28', w: 12, h: 28 }, { l: '12×30', w: 12, h: 30 },
+  { l: '12×40', w: 12, h: 40 }, { l: '20×20', w: 20, h: 20 },
+];
+const MM = 5.6; // px per mm
+const GAP = 22;
+let cur = 0;
+const spotX = spots.map((s) => {
+  const x = cur;
+  cur += s.w * MM + GAP;
+  return x;
+});
+const spotsW = cur - GAP;
+const spotOff = (1000 - spotsW) / 2;
+const BASE = 300;
+
+// IPL/DPL-filter (Dermalux-serien).
+const filters = [
+  { a: 430, b: 530, t: 'Akne och akneärr' },
+  { a: 480, b: 580, t: 'Kärl och rodnad' },
+  { a: 530, b: 630, t: 'Porer och hudton' },
+  { a: 560, b: 660, t: 'Fräknar, solskador och åldersfläckar' },
+  { a: 640, b: 950, t: 'Hårborttagning, ljus hud och fint hår' },
+  { a: 755, b: 950, t: 'Hårborttagning på hela kroppen' },
+];
+const F = { L: 400, R: 960, a: 400, b: 950 };
+const fx = (nm: number) => F.L + ((nm - F.a) / (F.b - F.a)) * (F.R - F.L);
 
 // Skanningsformer (CO₂ och 1927 nm): prickar inom en form.
-type Shape = { name: string; d: string };
-const shapes: Record<string, Shape> = {
+const shapes: Record<string, { name: string; d: string }> = {
   kvadrat: { name: 'Kvadrat', d: 'M14 14h72v72H14z' },
   rektangel: { name: 'Rektangel', d: 'M6 26h88v48H6z' },
   cirkel: { name: 'Cirkel', d: 'M50 12a38 38 0 1 0 0.01 0z' },
@@ -36,25 +88,6 @@ const thuliumShapes = ['halvcirkel', 'kvadrat', 'triangel', 'cirkel', 'oval', 'h
 const dots: [number, number][] = [];
 for (let y = 6; y <= 94; y += 8) for (let x = 6; x <= 94; x += 8) dots.push([x, y]);
 
-// Spotstorlekar för diodlasern (mm), ritade i skala.
-const spots = [
-  { l: 'Φ6', w: 6, h: 6, r: true }, { l: 'Φ8', w: 8, h: 8, r: true }, { l: '10×10', w: 10, h: 10 },
-  { l: '12×12', w: 12, h: 12 }, { l: '12×14', w: 12, h: 14 }, { l: '12×20', w: 12, h: 20 },
-  { l: '12×24', w: 12, h: 24 }, { l: '12×28', w: 12, h: 28 }, { l: '12×30', w: 12, h: 30 },
-  { l: '12×40', w: 12, h: 40 }, { l: '20×20', w: 20, h: 20 },
-];
-
-// IPL/DPL-filter (Dermalux-serien).
-const filters = [
-  { a: 430, b: 530, t: 'Akne och akneärr' },
-  { a: 480, b: 580, t: 'Kärl och rodnad' },
-  { a: 530, b: 630, t: 'Porer och hudton' },
-  { a: 560, b: 660, t: 'Fräknar, solskador och åldersfläckar' },
-  { a: 640, b: 950, t: 'Hårborttagning, ljus hud och fint hår' },
-  { a: 755, b: 950, t: 'Hårborttagning på hela kroppen' },
-];
-const fx = (nm: number) => 20 + ((nm - 400) / 550) * 560;
-
 // Tatueringsfärger och våglängd (pikosekundlaser).
 const wheel = [
   { t: 'Rött, orange', nm: '532 nm', c: '#e4572e', ink: '#fff' },
@@ -65,25 +98,28 @@ const wheel = [
   { t: 'Lila', nm: '585 nm', c: '#7a3f9e', ink: '#fff' },
   { t: 'Rosa', nm: '532 nm', c: '#d6508a', ink: '#fff' },
 ];
-const arc = (i: number, n: number, r1: number, r2: number) => {
-  const a0 = (i / n) * Math.PI * 2 - Math.PI / 2;
-  const a1 = ((i + 1) / n) * Math.PI * 2 - Math.PI / 2;
-  const p = (r: number, a: number) => `${(120 + r * Math.cos(a)).toFixed(2)} ${(120 + r * Math.sin(a)).toFixed(2)}`;
+const C = 160;
+const arc = (i: number, n: number, r1: number, r2: number, pad = 0.025) => {
+  const a0 = (i / n) * Math.PI * 2 - Math.PI / 2 + pad;
+  const a1 = ((i + 1) / n) * Math.PI * 2 - Math.PI / 2 - pad;
+  const p = (r: number, a: number) => `${(C + r * Math.cos(a)).toFixed(2)} ${(C + r * Math.sin(a)).toFixed(2)}`;
   return `M${p(r2, a0)}A${r2} ${r2} 0 0 1 ${p(r2, a1)}L${p(r1, a1)}A${r1} ${r1} 0 0 0 ${p(r1, a0)}Z`;
 };
 const mid = (i: number, n: number, r: number) => {
   const a = ((i + 0.5) / n) * Math.PI * 2 - Math.PI / 2;
-  return { x: 120 + r * Math.cos(a), y: 120 + r * Math.sin(a) };
+  return { x: C + r * Math.cos(a), y: C + r * Math.sin(a) };
 };
 
 // Pigment före och efter (nano- och pikosekund).
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const cluster = (n: number, size: [number, number], spread: number) =>
   Array.from({ length: n }, () => {
     const a = rnd() * Math.PI * 2;
     const r = Math.sqrt(rnd()) * spread;
     return { x: 50 + r * Math.cos(a), y: 50 + r * Math.sin(a), r: size[0] + rnd() * (size[1] - size[0]) };
   });
-const pig = { fore: cluster(9, [7, 10], 16), nano: cluster(22, [3, 5], 30), piko: cluster(90, [0.9, 1.8], 36) };
+const pig = { fore: cluster(9, [6, 9], 16), nano: cluster(22, [2.6, 4.2], 28), piko: cluster(90, [0.8, 1.6], 34) };
 
 // LED-färger (bild per färg).
 const led = [
@@ -97,102 +133,188 @@ const led = [
 ];
 ---
 
-{kind === 'diod' && (
-  <div class="gfx two">
-    <figure class="card" data-panel data-label="Våglängder">
-      <span class="tag">(FYRA VÅGLÄNGDER)</span>
-      <svg viewBox="0 0 600 190" role="img" aria-label="Våglängderna 755, 808, 940 och 1064 nanometer ligger i det nära infraröda området, strax efter synligt ljus som slutar vid cirka 700 nanometer.">
-        <defs>
-          <linearGradient id="g-ir" x1="0" x2="1">
-            <stop offset="0" stop-color="#ff2a1a" />
-            <stop offset="0.11" stop-color="#d31010" />
-            <stop offset="0.25" stop-color="#9b0d0d" stop-opacity="0.85" />
-            <stop offset="1" stop-color="#5a0a0a" stop-opacity="0.25" />
-          </linearGradient>
-        </defs>
-        <rect x="20" y="66" width="560" height="34" rx="17" fill="url(#g-ir)" />
-        <line x1="82" x2="82" y1="62" y2="104" class="ax" stroke-dasharray="3 4" />
-        <text x="76" y="134" class="sm" text-anchor="end">Synligt</text>
-        <text x="90" y="134" class="sm">Infrarött, osynligt ljus</text>
-        {[755, 808, 940, 1064].map((nm) => {
-          const x = 20 + ((nm - 650) / 450) * 560;
-          return (
-            <g class="mark" style={`--i:${[755, 808, 940, 1064].indexOf(nm)}`}>
-              <line x1={x} x2={x} y1="40" y2="100" class="acc" />
-              <circle cx={x} cy="83" r="7" class="dot" />
-              <text x={x} y="30" class="lb" text-anchor="middle">{nm} nm</text>
-            </g>
-          );
-        })}
-        <text x="20" y="180" class="sm">650 nm</text>
-        <text x="580" y="180" class="sm" text-anchor="end">1100 nm</text>
-      </svg>
-      <figcaption>Fyra våglängder att välja mellan, beroende på modell.</figcaption>
-    </figure>
-    <figure class="card" data-panel data-label="Spotstorlekar">
-      <span class="tag">(SPOTSTORLEKAR I SKALA)</span>
-      <div class="spots" role="img" aria-label="Spotstorlekar från 6 millimeter rund till 20 gånger 20 millimeter, ritade i samma skala.">
-        {spots.map((s, i) => (
-          <div class="spot" style={`--i:${i}`}>
-            <i style={`width:${s.w * 4.2}px;height:${s.h * 4.2}px;border-radius:${s.r ? '50%' : '3px'}`}></i>
-            <span>{s.l}</span>
+{(kind === 'diod' || kind === 'qswitch') && (() => {
+  const s = scale[kind];
+  const id = `wl-${kind}`;
+  return (
+    <div class:list={['gfx', { two: kind === 'diod' }]}>
+      <figure class="card" data-panel data-label="Våglängder">
+        <span class="tag">{kind === 'diod' ? '(FYRA VÅGLÄNGDER)' : '(VÅGLÄNGD EFTER BEHANDLING)'}</span>
+        <div class="plate">
+          <svg viewBox={`0 0 1000 ${kind === 'diod' ? 380 : 420}`} role="img" aria-label={kind === 'diod' ? 'Våglängderna 755, 808, 940 och 1064 nanometer ligger i det nära infraröda området, strax efter synligt ljus som slutar vid cirka 700 nanometer.' : 'Behandlingshuvudenas våglängder: 532 nanometer för rött, orange och gult pigment, 755 nanometer fraktionerad lins som tillval, 1064 nanometer för mörkt pigment och svart tatuering, 1320 nanometer för kolpeeling.'}>
+            <defs>
+              <linearGradient id={`${id}-band`} gradientUnits="userSpaceOnUse" x1={W.L} x2={W.R}>
+                {grad(s.a, s.b).map((g) => <stop offset={`${g.off}%`} stop-color={g.c} stop-opacity={g.op} />)}
+              </linearGradient>
+              <linearGradient id={`${id}-beam`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#fff" stop-opacity="0" />
+                <stop offset="0.6" stop-color="#fff" stop-opacity="0.5" />
+                <stop offset="1" stop-color="#fff" stop-opacity="1" />
+              </linearGradient>
+              <mask id={`${id}-m`} maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill={`url(#${id}-beam)`} /></mask>
+              <filter id={`${id}-glow`} x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9" /></filter>
+            </defs>
+            {/* Synligt / infrarött */}
+            {s.a < 700 && (
+              <g class="zone">
+                <rect x={W.L} y="40" width={sx(s, 700) - W.L} height={kind === 'diod' ? 236 : 276} class="z-vis" />
+                <text x={(W.L + sx(s, 700)) / 2} y="30" text-anchor="middle" class="xs">SYNLIGT</text>
+                <text x={(sx(s, 700) + W.R) / 2} y="30" text-anchor="middle" class="xs">INFRARÖTT · OSYNLIGT LJUS</text>
+                <line x1={sx(s, 700)} x2={sx(s, 700)} y1="40" y2={kind === 'diod' ? 290 : 330} class="ax" stroke-dasharray="3 5" />
+              </g>
+            )}
+            {s.marks.map((m, i) => {
+              const x = sx(s, m.nm);
+              const tier = kind === 'diod' ? i % 2 : 0;
+              const ly = 92 + tier * 62;
+              const bandY = kind === 'diod' ? 270 : 310;
+              const col = m.c ?? 'var(--red)';
+              return (
+                <g class="mark beam" style={`--i:${i};--c:${col}`}>
+                  <path d={`M${x - 3} ${ly + (m.t ? 74 : 16)} L${x + 3} ${ly + (m.t ? 74 : 16)} L${x + 16} ${bandY} L${x - 16} ${bandY} Z`} class="ray" mask={`url(#${id}-m)`} />
+                  <ellipse cx={x} cy={bandY} rx="34" ry="12" class="hit" filter={`url(#${id}-glow)`} />
+                  <text x={x} y={ly} text-anchor="middle" class="big">{m.nm}<tspan class="unit" dx="4">nm</tspan></text>
+                  {m.t && <text x={x} y={ly + 34} text-anchor="middle" class="note">{m.t.length > 22 ? m.t.split(' ').slice(0, 3).join(' ') : m.t}</text>}
+                  {m.t && m.t.length > 22 && <text x={x} y={ly + 56} text-anchor="middle" class="note">{m.t.split(' ').slice(3).join(' ')}</text>}
+                  <circle cx={x} cy={bandY} r="8" class="pin" />
+                </g>
+              );
+            })}
+            <rect x={W.L} y={kind === 'diod' ? 262 : 302} width={W.R - W.L} height="16" rx="8" fill={`url(#${id}-band)`} class="band" />
+            {s.ticks.map((t) => (
+              <text x={sx(s, t)} y={kind === 'diod' ? 318 : 358} text-anchor="middle" class="xs">{t}</text>
+            ))}
+            <text x={W.R} y={kind === 'diod' ? 346 : 386} text-anchor="end" class="xs">nm</text>
+          </svg>
+        </div>
+        <figcaption>{kind === 'diod' ? 'Fyra våglängder att välja mellan, beroende på modell.' : 'Behandlingshuvudena och vad de används till, enligt tillverkarens katalog.'}</figcaption>
+      </figure>
+      {kind === 'diod' && (
+        <figure class="card" data-panel data-label="Spotstorlekar">
+          <span class="tag">(SPOTSTORLEKAR I SKALA)</span>
+          <div class="plate">
+            <svg viewBox="0 0 1000 380" role="img" aria-label="Elva spotstorlekar ritade i samma skala, från 6 millimeter rund till 12 gånger 40 och 20 gånger 20 millimeter.">
+              <defs>
+                <pattern id="mm" width={MM * 2} height={MM * 2} patternUnits="userSpaceOnUse" x={spotOff} y={BASE}>
+                  <path d={`M${MM * 2} 0H0V${MM * 2}`} class="mm" />
+                </pattern>
+                <radialGradient id="spot-g" cx="50%" cy="50%" r="70%">
+                  <stop offset="0" stop-color="#fff" stop-opacity="0.55" />
+                  <stop offset="0.35" style="stop-color:var(--red)" stop-opacity="0.95" />
+                  <stop offset="1" style="stop-color:var(--red)" stop-opacity="0.55" />
+                </radialGradient>
+                <filter id="spot-glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="8" /></filter>
+              </defs>
+              <rect x="20" y="20" width="960" height="300" fill="url(#mm)" class="grid" />
+              {spots.map((s, i) => {
+                const x = spotOff + spotX[i];
+                const w = s.w * MM;
+                const h = s.h * MM;
+                return (
+                  <g class="spot" style={`--i:${i}`}>
+                    <rect x={x} y={BASE - h} width={w} height={h} rx={s.r ? w / 2 : 4} class="spot-glow" filter="url(#spot-glow)" />
+                    <rect x={x} y={BASE - h} width={w} height={h} rx={s.r ? w / 2 : 4} fill="url(#spot-g)" class="spot-face" />
+                    <text x={x + w / 2} y={BASE + 30} text-anchor="middle" class="spot-l">{s.l}</text>
+                  </g>
+                );
+              })}
+              <g class="ruler">
+                <line x1={spotOff} x2={spotOff + 10 * MM} y1="356" y2="356" />
+                <line x1={spotOff} x2={spotOff} y1="350" y2="362" />
+                <line x1={spotOff + 10 * MM} x2={spotOff + 10 * MM} y1="350" y2="362" />
+                <text x={spotOff + 10 * MM + 12} y="361" class="xs">10 mm</text>
+              </g>
+            </svg>
           </div>
-        ))}
-      </div>
-      <figcaption>Ljusfläckens storlek i millimeter. Stor fläck för rygg och ben, liten för ansikte och detaljer.</figcaption>
-    </figure>
-  </div>
-)}
+          <figcaption>Ljusfläckens storlek i millimeter. Stor fläck för rygg och ben, liten för ansikte och detaljer.</figcaption>
+        </figure>
+      )}
+    </div>
+  );
+})()}
 
 {kind === 'ipl' && (
   <div class="gfx two">
     <figure class="card" data-panel data-label="Filter">
       <span class="tag">(FILTER OCH BEHANDLING)</span>
-      <svg viewBox="0 0 600 320" role="img" aria-label="Filtrens våglängder: 430 till 530 nanometer för akne, 480 till 580 för kärl och rodnad, 530 till 630 för porer och hudton, 560 till 660 för pigment, 640 till 950 och 755 till 950 för hårborttagning.">
-        <defs>
-          <linearGradient id="g-vis" gradientUnits="userSpaceOnUse" x1={fx(400)} x2={fx(950)}>
-            {stops(400, 950).map((s) => <stop offset={`${s.off}%`} stop-color={s.c} />)}
-            <stop offset="60%" stop-color="#a50d0d" stop-opacity="0.9" />
-            <stop offset="100%" stop-color="#5a0a0a" stop-opacity="0.45" />
-          </linearGradient>
-        </defs>
-        {filters.map((f, i) => (
-          <g class="row" style={`--i:${i}`}>
-            <rect x={fx(f.a)} y={10 + i * 46} width={fx(f.b) - fx(f.a)} height="16" rx="8" fill="url(#g-vis)" />
-            <text x="20" y={45 + i * 46} class="sm">{f.a}–{f.b} nm · {f.t}</text>
-          </g>
-        ))}
-        <line x1="20" x2="580" y1="290" y2="290" class="ax" />
-        {[400, 500, 600, 700, 800, 900].map((nm) => (
-          <text x={fx(nm)} y="312" class="sm" text-anchor="middle">{nm}</text>
-        ))}
-      </svg>
+      <div class="plate">
+        <svg viewBox="0 0 1000 470" role="img" aria-label="Filtrens våglängder: 430 till 530 nanometer för akne, 480 till 580 för kärl och rodnad, 530 till 630 för porer och hudton, 560 till 660 för pigment, 640 till 950 och 755 till 950 för hårborttagning.">
+          <defs>
+            <linearGradient id="ipl-g" gradientUnits="userSpaceOnUse" x1={F.L} x2={F.R}>
+              {grad(F.a, F.b).map((g) => <stop offset={`${g.off}%`} stop-color={g.c} stop-opacity={g.op} />)}
+            </linearGradient>
+            <filter id="ipl-glow" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="7" /></filter>
+          </defs>
+          {[400, 500, 600, 700, 800, 900].map((nm) => (
+            <line x1={fx(nm)} x2={fx(nm)} y1="14" y2="388" class="gl" />
+          ))}
+          <line x1={fx(700)} x2={fx(700)} y1="14" y2="388" class="ax" stroke-dasharray="3 5" />
+          {filters.map((f, i) => {
+            const y = 26 + i * 60;
+            return (
+              <g class="row" style={`--i:${i}`}>
+                <rect x={F.L} y={y + 6} width={F.R - F.L} height="22" rx="11" class="lane" />
+                <rect x={fx(f.a)} y={y + 6} width={fx(f.b) - fx(f.a)} height="22" rx="11" fill="url(#ipl-g)" filter="url(#ipl-glow)" class="bar-glow" />
+                <rect x={fx(f.a)} y={y + 6} width={fx(f.b) - fx(f.a)} height="22" rx="11" fill="url(#ipl-g)" class="bar" />
+                <text x="20" y={y + 15} class="row-t">{f.t}</text>
+                <text x="20" y={y + 40} class="row-n">{f.a}–{f.b} nm</text>
+              </g>
+            );
+          })}
+          <rect x={F.L} y="406" width={F.R - F.L} height="8" rx="4" fill="url(#ipl-g)" />
+          {[400, 500, 600, 700, 800, 900].map((nm) => (
+            <text x={fx(nm)} y="440" class="xs" text-anchor="middle">{nm}</text>
+          ))}
+          <text x={(F.L + fx(700)) / 2} y="466" class="xs" text-anchor="middle">SYNLIGT</text>
+          <text x={(fx(700) + F.R) / 2} y="466" class="xs" text-anchor="middle">INFRARÖTT</text>
+        </svg>
+      </div>
       <figcaption>Filtret avgör vilket ljus som når huden. Uppgifter från tillverkarens Dermalux-serie.</figcaption>
     </figure>
     <figure class="card" data-panel data-label="DPL och IPL">
       <span class="tag">(DPL OCH IPL)</span>
-      <svg viewBox="0 0 600 300" role="img" aria-label="Två diagram över temperatur mot djup. Med DPL når värmen läderhuden och lite stannar i överhuden. Med IPL stannar värmen i ytan.">
-        {[0, 1].map((k) => {
-          const ox = k * 300;
-          return (
-            <g>
-              <rect x={ox + 70} y="40" width="210" height="44" class="l1" />
-              <rect x={ox + 70} y="84" width="210" height="96" class="l2" />
-              <rect x={ox + 70} y="180" width="210" height="80" class="l3" />
-              <text x={ox + 64} y="66" class="xs" text-anchor="end">Överhud</text>
-              <text x={ox + 64} y="136" class="xs" text-anchor="end">Läderhud</text>
-              <text x={ox + 64} y="224" class="xs" text-anchor="end">Underhud</text>
-              <path
-                d={k === 0 ? `M${ox + 100} 40 C${ox + 120} 70 ${ox + 250} 100 ${ox + 250} 132 S${ox + 120} 200 ${ox + 96} 260` : `M${ox + 250} 40 C${ox + 240} 70 ${ox + 140} 100 ${ox + 110} 150 S${ox + 92} 230 ${ox + 88} 260`}
-                class="curve"
-                pathLength="1"
-              />
-              <text x={ox + 175} y="26" class="lb" text-anchor="middle">{k === 0 ? 'DPL' : 'IPL'}</text>
-              <text x={ox + 175} y="286" class="xs" text-anchor="middle">Temperatur 30–70 °C →</text>
-            </g>
-          );
-        })}
-      </svg>
+      <div class="plate">
+        <svg viewBox="0 0 1000 440" role="img" aria-label="Två genomskärningar av huden. Med DPL når värmen läderhuden och lite stannar i överhuden. Med IPL stannar mer av värmen i ytan.">
+          <defs>
+            <linearGradient id="sk-e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3d2bd" /><stop offset="1" stop-color="#ebc0a6" /></linearGradient>
+            <linearGradient id="sk-d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eab3a4" /><stop offset="1" stop-color="#d98f86" /></linearGradient>
+            <linearGradient id="sk-h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4dc98" /><stop offset="1" stop-color="#e8c56f" /></linearGradient>
+            <radialGradient id="heat">
+              <stop offset="0" stop-color="#fff6cf" />
+              <stop offset="0.3" stop-color="#ffb02e" stop-opacity="0.95" />
+              <stop offset="1" stop-color="#ff3d1f" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="ray" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" style="stop-color:var(--red)" stop-opacity="0" />
+              <stop offset="1" style="stop-color:var(--red)" stop-opacity="0.55" />
+            </linearGradient>
+            {[0, 1].map((k) => <clipPath id={`skc${k}`}><rect x={60 + k * 480} y="110" width="400" height="290" rx="18" /></clipPath>)}
+          </defs>
+          {[0, 1].map((k) => {
+            const ox = 60 + k * 480;
+            const deep = k === 0;
+            return (
+              <g class="pg" style={`--i:${k}`}>
+                <text x={ox + 200} y="44" text-anchor="middle" class="big">{deep ? 'DPL' : 'IPL'}</text>
+                <path d={`M${ox + 150} 58 L${ox + 250} 58 L${ox + 300} 112 L${ox + 100} 112 Z`} fill="url(#ray)" class="tf-ray" />
+                <g clip-path={`url(#skc${k})`}>
+                  <rect x={ox} y="110" width="400" height="60" fill="url(#sk-e)" />
+                  <rect x={ox} y="170" width="400" height="150" fill="url(#sk-d)" />
+                  <rect x={ox} y="320" width="400" height="80" fill="url(#sk-h)" />
+                  {[0, 1, 2, 3].map((n) => <path d={`M${ox} ${200 + n * 30} C${ox + 120} ${190 + n * 30} ${ox + 260} ${212 + n * 30} ${ox + 400} ${198 + n * 30}`} class="fib" />)}
+                  {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => <circle cx={ox + 25 + n * 50} cy={340 + (n % 2) * 26} r="18" class="fat" />)}
+                  <ellipse cx={ox + 200} cy={deep ? 240 : 138} rx={deep ? 170 : 190} ry={deep ? 80 : 46} fill="url(#heat)" class="tf-heat" />
+                  {deep && <ellipse cx={ox + 200} cy="134" rx="120" ry="18" fill="url(#heat)" opacity="0.35" />}
+                </g>
+                <text x={ox + 16} y="146" class="layer">Överhud</text>
+                <text x={ox + 16} y="200" class="layer">Läderhud</text>
+                <text x={ox + 16} y="388" class="layer">Underhud</text>
+                <text x={ox + 200} y="432" text-anchor="middle" class="note">{deep ? 'Värmen når läderhuden' : 'Mer värme stannar i ytan'}</text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
       <figcaption>Enligt tillverkaren når DPL-energin läderhuden nästan utan förlust och bara lite stannar i överhuden. Med vanlig IPL stannar mer i ytan.</figcaption>
     </figure>
   </div>
@@ -203,16 +325,23 @@ const led = [
     {kind === 'thulium' && (
       <figure class="card" data-panel data-label="1927 nm mot CO₂">
         <span class="tag">(1927 NM OCH CO₂)</span>
-        <table class="cmp">
-          <thead><tr><th></th><th>1927 nm</th><th>10 600 nm (CO₂)</th></tr></thead>
-          <tbody>
-            <tr><th>Djup</th><td>Ytligt, mellan överhud och läderhud</td><td>Djupare, i läderhuden</td></tr>
-            <tr><th>Passar</th><td>Pigment, fina linjer, känsliga områden</td><td>Ärr, djupa rynkor, uppstramning</td></tr>
-            <tr><th>Återhämtning</th><td>Under 24 timmar</td><td>3–7 dagar</td></tr>
-            <tr><th>Hudtyper</th><td>Alla, säkrare för mörkare hud</td><td>Alla, försiktighet vid mörkare hud</td></tr>
-          </tbody>
-        </table>
-        <figcaption>Jämförelse enligt tillverkarens katalog.</figcaption>
+        <div class="vs">
+          {[
+            { nm: '1927', sub: 'nm', rows: ['Ytligt, mellan överhud och läderhud', 'Pigment, fina linjer, känsliga områden', 'Under 24 timmar', 'Alla, säkrare för mörkare hud'], depth: 0.3, on: true },
+            { nm: '10 600', sub: 'nm · CO₂', rows: ['Djupare, i läderhuden', 'Ärr, djupa rynkor, uppstramning', '3–7 dagar', 'Alla, försiktighet vid mörkare hud'], depth: 0.75, on: false },
+          ].map((c, i) => (
+            <div class:list={['vs-col', { on: c.on }]} style={`--i:${i};--d:${c.depth}`}>
+              <b class="vs-nm">{c.nm}<span>{c.sub}</span></b>
+              <div class="vs-depth" aria-hidden="true"><i></i></div>
+              <dl>
+                {['Djup', 'Passar', 'Återhämtning', 'Hudtyper'].map((k, j) => (
+                  <div><dt>{k}</dt><dd>{c.rows[j]}</dd></div>
+                ))}
+              </dl>
+            </div>
+          ))}
+        </div>
+        <figcaption>Jämförelse enligt tillverkarens katalog. Stapeln visar ungefär hur djupt ljuset verkar.</figcaption>
       </figure>
     )}
     <figure class="card" data-panel data-label="Skanningsformer">
@@ -224,7 +353,7 @@ const led = [
               <defs><clipPath id={`clip-${kind}-${i}`}><path d={shapes[k].d} /></clipPath></defs>
               <path d={shapes[k].d} class="outline" />
               <g clip-path={`url(#clip-${kind}-${i})`}>
-                {dots.map(([x, y]) => <circle cx={x} cy={y} r="2.2" class="dot" />)}
+                {dots.map(([x, y], n) => <circle cx={x} cy={y} r="2.3" class="sdot" style={`--n:${n}`} />)}
               </g>
             </svg>
             <span>{shapes[k].name}</span>
@@ -236,89 +365,109 @@ const led = [
   </div>
 )}
 
-{kind === 'qswitch' && (
-  <div class="gfx">
-    <figure class="card" data-panel data-label="Våglängder">
-      <span class="tag">(VÅGLÄNGD EFTER BEHANDLING)</span>
-      <div class="chips">
-        {[
-          { nm: '1064 nm', t: 'Mörkt pigment och svart tatuering', c: '#1d1d1f' },
-          { nm: '532 nm', t: 'Rött, orange och gult pigment', c: '#22c94a' },
-          { nm: '1320 nm', t: 'Kolpeeling, porer och hudföryngring', c: '#6b6b70' },
-          { nm: '755 nm', t: 'Fraktionerad lins (tillval)', c: '#b31313' },
-        ].map((w, i) => (
-          <div class="chip" style={`--i:${i}`}>
-            <i style={`background:${w.c}`}></i>
-            <b>{w.nm}</b>
-            <span>{w.t}</span>
-          </div>
-        ))}
-      </div>
-      <figcaption>Behandlingshuvudena och vad de används till, enligt tillverkarens katalog.</figcaption>
-    </figure>
-  </div>
-)}
-
 {kind === 'piko' && (
   <div class="gfx two">
     <figure class="card" data-panel data-label="Färghjul">
       <span class="tag">(TATUERINGSFÄRG OCH VÅGLÄNGD)</span>
-      <svg viewBox="0 0 240 240" class="wheel" role="img" aria-label="Färghjul: svart 1064 nanometer, rött, orange, gult och rosa 532, grönt 585 eller 650, ljusblått och lila 585, blått 585 eller 1064.">
-        {wheel.map((w, i) => {
-          const m = mid(i, wheel.length, 76);
-          return (
-            <g class="wseg" style={`--i:${i}`}>
-              <path d={arc(i, wheel.length, 42, 112)} fill={w.c} class="seg" />
-              <text x={m.x.toFixed(1)} y={(m.y - 3).toFixed(1)} text-anchor="middle" style={`fill:${w.ink}`} class="wl">{w.t}</text>
-              <text x={m.x.toFixed(1)} y={(m.y + 9).toFixed(1)} text-anchor="middle" style={`fill:${w.ink}`} class="wn">{w.nm}</text>
-            </g>
-          );
-        })}
-        <circle cx="120" cy="120" r="40" fill="#0d0d0f" />
-        <text x="120" y="117" text-anchor="middle" style="fill:#fff" class="wl">Svart</text>
-        <text x="120" y="130" text-anchor="middle" style="fill:#fff" class="wn">1064 nm</text>
-      </svg>
+      <div class="plate center">
+        <svg viewBox="0 0 320 320" class="wheel" role="img" aria-label="Färghjul: svart 1064 nanometer, rött, orange, gult och rosa 532, grönt 585 eller 650, ljusblått och lila 585, blått 585 eller 1064.">
+          <defs>
+            <filter id="w-glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="10" /></filter>
+          </defs>
+          <circle cx={C} cy={C} r="150" class="w-ring" />
+          {wheel.map((w, i) => {
+            const m = mid(i, wheel.length, 103);
+            return (
+              <g class="wseg" style={`--i:${i}`}>
+                <path d={arc(i, wheel.length, 62, 144)} fill={w.c} filter="url(#w-glow)" opacity="0.45" />
+                <path d={arc(i, wheel.length, 62, 144)} fill={w.c} class="seg" />
+                <text x={m.x.toFixed(1)} y={(m.y - 2).toFixed(1)} text-anchor="middle" style={`fill:${w.ink}`} class="wl">{w.t}</text>
+                <text x={m.x.toFixed(1)} y={(m.y + 13).toFixed(1)} text-anchor="middle" style={`fill:${w.ink}`} class="wn">{w.nm}</text>
+              </g>
+            );
+          })}
+          <circle cx={C} cy={C} r="56" fill="#0d0d0f" class="w-core" />
+          <text x={C} y={C - 4} text-anchor="middle" class="w-big">1064</text>
+          <text x={C} y={C + 16} text-anchor="middle" class="w-sub">nm · svart</text>
+        </svg>
+      </div>
       <figcaption>Varje färg tar upp ljus bäst vid en viss våglängd.</figcaption>
     </figure>
     <figure class="card" data-panel data-label="Pigment">
       <span class="tag">(NANOSEKUND OCH PIKOSEKUND)</span>
-      <div class="pig">
-        {(['fore', 'nano', 'piko'] as const).map((k, i) => (
-          <div class="pg" style={`--i:${i}`}>
-            <svg viewBox="0 0 100 100" aria-hidden="true">
-              <circle cx="50" cy="50" r="46" class="ring" />
-              {pig[k].map((p) => <circle cx={p.x.toFixed(1)} cy={p.y.toFixed(1)} r={p.r.toFixed(2)} class="ink" />)}
-            </svg>
-            <span>{k === 'fore' ? 'Pigment före' : k === 'nano' ? 'Efter nanosekundlaser' : 'Efter pikosekundlaser'}</span>
-          </div>
-        ))}
+      <div class="plate">
+        <div class="pig">
+          {(['fore', 'nano', 'piko'] as const).map((k, i) => (
+            <div class="pg" style={`--i:${i}`}>
+              <svg viewBox="0 0 100 100" aria-hidden="true">
+                <defs>
+                  <radialGradient id={`pg-s${i}`} cx="40%" cy="35%"><stop offset="0" stop-color="#f6dccb" /><stop offset="1" stop-color="#df9f8f" /></radialGradient>
+                </defs>
+                <circle cx="50" cy="50" r="47" fill={`url(#pg-s${i})`} />
+                <circle cx="50" cy="50" r="47" class="ring" />
+                {pig[k].map((p) => <circle cx={p.x.toFixed(1)} cy={p.y.toFixed(1)} r={p.r.toFixed(2)} class="ink" />)}
+              </svg>
+              <b>{k === 'fore' ? 'Före' : k === 'nano' ? 'Nanosekund' : 'Pikosekund'}</b>
+              <span>{k === 'fore' ? 'Pigment i huden' : k === 'nano' ? 'Större bitar kvar' : 'Fina partiklar'}</span>
+            </div>
+          ))}
+        </div>
       </div>
       <figcaption>Kortare puls splittrar pigmentet i mindre partiklar, som kroppen lättare tar bort.</figcaption>
     </figure>
     <figure class="card" data-panel data-label="Toppeffekt">
       <span class="tag">(TOPPEFFEKT)</span>
-      <svg viewBox="0 0 600 250" role="img" aria-label="Schematiskt diagram: pikosekundpulsen är kort och mycket hög, nanosekundpulsen är längre och lägre.">
-        <line x1="40" x2="580" y1="210" y2="210" class="ax" />
-        <line x1="40" x2="40" y1="20" y2="210" class="ax" />
-        <path d="M150 210 C176 210 180 30 186 30 S196 210 222 210" class="curve" pathLength="1" />
-        <path d="M300 210 C330 210 360 168 420 168 S510 210 560 210" class="curve muted" />
-        <text x="186" y="20" class="lb" text-anchor="middle">350 ps</text>
-        <text x="420" y="158" class="lb" text-anchor="middle">5 ns</text>
-        <text x="30" y="30" class="xs" text-anchor="end" transform="rotate(-90 30 30)">Toppeffekt</text>
-        <text x="580" y="232" class="xs" text-anchor="end">Tid →</text>
-      </svg>
+      <div class="plate">
+        <svg viewBox="0 0 1000 400" role="img" aria-label="Schematiskt diagram: pikosekundpulsen är kort och mycket hög, nanosekundpulsen är längre och lägre.">
+          <defs>
+            <linearGradient id="pe-a" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" style="stop-color:var(--red)" stop-opacity="0.55" />
+              <stop offset="1" style="stop-color:var(--red)" stop-opacity="0" />
+            </linearGradient>
+            <filter id="pe-glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6" /></filter>
+          </defs>
+          {[90, 160, 230, 300].map((y) => <line x1="70" x2="960" y1={y} y2={y} class="gl" />)}
+          <line x1="70" x2="960" y1="340" y2="340" class="ax" />
+          <line x1="70" x2="70" y1="40" y2="340" class="ax" />
+          <path d="M260 340 C300 340 306 62 318 62 S338 340 376 340 Z" fill="url(#pe-a)" class="area" />
+          <path d="M260 340 C300 340 306 62 318 62 S338 340 376 340" class="curve" pathLength="1" filter="url(#pe-glow)" />
+          <path d="M260 340 C300 340 306 62 318 62 S338 340 376 340" class="curve" pathLength="1" />
+          <path d="M500 340 C560 340 600 268 700 268 S860 340 930 340 Z" class="area muted-a" />
+          <path d="M500 340 C560 340 600 268 700 268 S860 340 930 340" class="curve muted" />
+          <text x="318" y="44" class="big" text-anchor="middle">350<tspan class="unit" dx="4">ps</tspan></text>
+          <text x="700" y="250" class="big dim" text-anchor="middle">5<tspan class="unit" dx="4">ns</tspan></text>
+          <text x="318" y="372" class="note" text-anchor="middle">Pikosekund</text>
+          <text x="700" y="372" class="note" text-anchor="middle">Nanosekund</text>
+          <text x="52" y="190" class="xs" text-anchor="middle" transform="rotate(-90 52 190)">TOPPEFFEKT</text>
+          <text x="960" y="396" class="xs" text-anchor="end">TID →</text>
+        </svg>
+      </div>
       <figcaption>Toppeffekt = energi ÷ pulslängd. Samma energi på kortare tid ger högre toppeffekt (schematisk bild).</figcaption>
     </figure>
     <figure class="card" data-panel data-label="Strålprofil">
       <span class="tag">(STRÅLPROFIL)</span>
-      <svg viewBox="0 0 600 250" role="img" aria-label="Top hat-profilen är platt överst, med jämn energi över hela fläcken. Den gaussiska profilen har mest energi i mitten.">
-        <line x1="20" x2="290" y1="200" y2="200" class="ax" />
-        <line x1="310" x2="580" y1="200" y2="200" class="ax" />
-        <path d="M50 200 C62 200 66 60 84 60 H226 C244 60 248 200 260 200" class="curve" pathLength="1" />
-        <path d="M340 200 C400 200 410 50 445 50 S490 200 550 200" class="curve muted" />
-        <text x="155" y="236" class="lb" text-anchor="middle">Top hat: jämn energi</text>
-        <text x="445" y="236" class="lb" text-anchor="middle">Gaussisk: topp i mitten</text>
-      </svg>
+      <div class="plate">
+        <svg viewBox="0 0 1000 380" role="img" aria-label="Top hat-profilen är platt överst, med jämn energi över hela fläcken. Den gaussiska profilen har mest energi i mitten.">
+          <defs>
+            <linearGradient id="bp-a" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" style="stop-color:var(--red)" stop-opacity="0.55" />
+              <stop offset="1" style="stop-color:var(--red)" stop-opacity="0" />
+            </linearGradient>
+            <filter id="bp-glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6" /></filter>
+          </defs>
+          <line x1="40" x2="470" y1="300" y2="300" class="ax" />
+          <line x1="530" x2="960" y1="300" y2="300" class="ax" />
+          <path d="M80 300 C100 300 104 90 132 90 H378 C406 90 410 300 430 300 Z" fill="url(#bp-a)" class="area" />
+          <path d="M80 300 C100 300 104 90 132 90 H378 C406 90 410 300 430 300" class="curve" pathLength="1" filter="url(#bp-glow)" />
+          <path d="M80 300 C100 300 104 90 132 90 H378 C406 90 410 300 430 300" class="curve" pathLength="1" />
+          <path d="M570 300 C660 300 680 70 745 70 S830 300 920 300 Z" class="area muted-a" />
+          <path d="M570 300 C660 300 680 70 745 70 S830 300 920 300" class="curve muted" />
+          <text x="255" y="50" class="big" text-anchor="middle">Top hat</text>
+          <text x="745" y="40" class="big dim" text-anchor="middle">Gaussisk</text>
+          <text x="255" y="340" class="note" text-anchor="middle">Jämn energi över hela fläcken</text>
+          <text x="745" y="340" class="note" text-anchor="middle">Mest energi i mitten</text>
+        </svg>
+      </div>
       <figcaption>Platt profil fördelar energin jämnt och skonar huden runt omkring, enligt tillverkaren.</figcaption>
     </figure>
   </div>
@@ -329,13 +478,13 @@ const led = [
     <figure class="card led" data-led data-panel data-label="Sju färger">
       <span class="tag">(SJU FÄRGER)</span>
       <div class="led-in">
-        <div class="led-stage">
+        <div class="led-stage" style={`--glow:${led[0].c}`} data-led-stage>
           <img src={`/images/teknik/led-pdt/${led[0].f}.webp`} alt={`LED-panel i ${led[0].t.toLowerCase()} färg`} loading="lazy" data-led-img />
         </div>
         <div class="led-list" role="group" aria-label="Välj färg">
           {led.map((l, i) => (
-            <button type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-src={`/images/teknik/led-pdt/${l.f}.webp`} data-name={l.t.toLowerCase()}>
-              <i style={`background:${l.c}`}></i>
+            <button type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-src={`/images/teknik/led-pdt/${l.f}.webp`} data-name={l.t.toLowerCase()} data-c={l.c}>
+              <i style={`background:${l.c};--c:${l.c}`}></i>
               <b>{l.t}</b>
               <span>{l.nm}</span>
             </button>
@@ -350,12 +499,14 @@ const led = [
 <script>
   document.querySelectorAll<HTMLElement>('[data-led]').forEach((box) => {
     const img = box.querySelector<HTMLImageElement>('[data-led-img]')!;
+    const stage = box.querySelector<HTMLElement>('[data-led-stage]')!;
     const btns = [...box.querySelectorAll<HTMLButtonElement>('button')];
     btns.forEach((b) =>
       b.addEventListener('click', () => {
         btns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
         img.src = b.dataset.src!;
         img.alt = `LED-panel i ${b.dataset.name} färg`;
+        stage.style.setProperty('--glow', b.dataset.c!);
       }),
     );
   });
@@ -389,175 +540,305 @@ const led = [
     font-size: 14px;
     line-height: 1.5;
   }
+  /* Scenen: samma ljusa/mörka bakgrund som maskinbilderna, med ett fint rutnät av prickar. */
+  .plate {
+    position: relative;
+    border-radius: 18px;
+    padding: clamp(14px, 2.4vw, 28px);
+    background:
+      radial-gradient(circle, color-mix(in srgb, var(--text) 9%, transparent) 1px, transparent 1.2px) 0 0 / 22px 22px,
+      radial-gradient(80% 90% at 50% 15%, var(--stage-1), var(--stage-2) 65%, var(--stage-3));
+    border: 1px solid var(--line);
+    overflow: hidden;
+  }
+  .plate.center {
+    display: grid;
+    place-items: center;
+  }
   svg {
     width: 100%;
     height: auto;
     overflow: visible;
+    display: block;
   }
   svg text {
     fill: var(--text);
     font-family: var(--sans);
   }
-  .lb {
-    font-size: 21px;
-    font-weight: 600;
+  .big {
+    font-family: var(--mega) !important;
+    font-size: 40px;
+    letter-spacing: -0.02em;
+    fill: var(--text);
   }
-  .sm {
+  .big.dim {
+    fill: var(--muted);
+  }
+  .unit {
+    font-family: var(--sans) !important;
+    font-size: 18px;
+    fill: var(--muted);
+    letter-spacing: 0;
+  }
+  .note {
     font-size: 19px;
-    fill: var(--muted) !important;
+    fill: var(--text-2) !important;
   }
   .xs {
-    font-size: 17px;
+    font-size: 15px;
+    letter-spacing: 0.08em;
     fill: var(--muted) !important;
   }
   .ax {
-    stroke: var(--line);
+    stroke: color-mix(in srgb, var(--text) 30%, transparent);
     stroke-width: 1.5;
   }
-  .acc {
-    stroke: var(--text);
-    stroke-width: 1.5;
+  .gl {
+    stroke: color-mix(in srgb, var(--text) 8%, transparent);
+    stroke-width: 1;
   }
-  .dot {
-    fill: var(--red);
+  .z-vis {
+    fill: color-mix(in srgb, var(--text) 2.5%, transparent);
   }
-  svg circle.dot {
-    stroke: var(--card);
-    stroke-width: 2;
+  /* Ljusstrålar mot spektrumet */
+  .ray {
+    fill: var(--c);
+    opacity: 0.85;
   }
-  .shape .dot {
-    stroke: none;
+  .hit {
+    fill: var(--c);
+    opacity: 0.9;
   }
-  .curve {
+  .pin {
+    fill: #fff;
+    stroke: var(--c);
+    stroke-width: 4;
+  }
+  .band {
+    filter: drop-shadow(0 6px 18px rgba(255, 60, 30, 0.25));
+  }
+  /* Spotstorlekar */
+  .mm {
     fill: none;
-    stroke: var(--red);
-    stroke-width: 3;
-    stroke-linecap: round;
+    stroke: color-mix(in srgb, var(--text) 7%, transparent);
+    stroke-width: 1;
   }
-  .curve.muted {
+  .spot-glow {
+    fill: var(--red);
+    opacity: 0.45;
+  }
+  .spot-face {
+    stroke: color-mix(in srgb, #fff 55%, var(--red));
+    stroke-width: 1.5;
+  }
+  .spot-l {
+    font-size: 17px;
+    font-weight: 600;
+    fill: var(--text-2) !important;
+    font-variant-numeric: tabular-nums;
+  }
+  .ruler line {
     stroke: var(--muted);
-    stroke-dasharray: 6 6;
+    stroke-width: 1.5;
   }
-  .l1 {
-    fill: #f2c9a8;
+  /* IPL-filter */
+  .lane {
+    fill: color-mix(in srgb, var(--text) 6%, transparent);
   }
-  .l2 {
-    fill: #f3b8c0;
+  .bar-glow {
+    opacity: 0.55;
   }
-  .l3 {
-    fill: #f6d36b;
+  .row-t {
+    font-size: 19px;
+    font-weight: 600;
+    fill: var(--text) !important;
   }
-  .spots {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 18px 16px;
-    min-height: 200px;
+  .row-n {
+    font-size: 16px;
+    fill: var(--muted) !important;
+    font-variant-numeric: tabular-nums;
   }
-  .spot {
+  /* Hud */
+  .fib {
+    fill: none;
+    stroke: #c97a72;
+    stroke-opacity: 0.35;
+    stroke-width: 1.5;
+  }
+  .fat {
+    fill: #f8e4ad;
+    stroke: #dcb85d;
+    stroke-opacity: 0.6;
+  }
+  .layer {
+    font-size: 15px;
+    font-weight: 600;
+    fill: #6b3d33 !important;
+    letter-spacing: 0.02em;
+  }
+  .tf-heat {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: heat 2.6s 0.5s ease-in-out infinite;
+  }
+  @keyframes heat {
+    50% {
+      transform: scale(1.12);
+      opacity: 0.8;
+    }
+  }
+  /* 1927 mot CO₂ */
+  .vs {
     display: grid;
-    justify-items: center;
-    gap: 8px;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
   }
-  .spot i {
+  .vs-col {
+    display: grid;
+    gap: 16px;
+    align-content: start;
+    padding: 22px;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    background: radial-gradient(90% 80% at 50% 0%, var(--stage-1), var(--stage-2));
+  }
+  .vs-col.on {
+    border-color: color-mix(in srgb, var(--red) 55%, var(--line));
+  }
+  .vs-nm {
+    font-family: var(--mega);
+    font-weight: 400;
+    font-size: clamp(30px, 3.4vw, 46px);
+    letter-spacing: -0.02em;
+    color: var(--text);
+    line-height: 1;
+  }
+  .vs-col.on .vs-nm {
+    color: var(--red);
+  }
+  .vs-nm span {
     display: block;
-    background: color-mix(in srgb, var(--red) 22%, transparent);
-    border: 2px solid var(--red);
-  }
-  .spot span {
-    font-size: 12px;
+    margin-top: 6px;
+    font-family: var(--sans);
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     color: var(--muted);
   }
+  .vs-depth {
+    height: 96px;
+    border-radius: 10px;
+    background: linear-gradient(#f1cdb6 0 24%, #e6a99b 24% 82%, #f2d68e 82%);
+    position: relative;
+    overflow: hidden;
+  }
+  .vs-depth i {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 34px;
+    margin-left: -17px;
+    height: calc(var(--d) * 100%);
+    border-radius: 0 0 13px 13px;
+    background: linear-gradient(color-mix(in srgb, var(--red) 30%, transparent), var(--red));
+    box-shadow: 0 0 18px var(--red);
+    transform-origin: top;
+    animation: drop 0.9s calc(var(--i) * 150ms + 0.2s) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  @keyframes drop {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  .vs dl {
+    margin: 0;
+    display: grid;
+    gap: 12px;
+  }
+  .vs dt {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .vs dd {
+    margin: 2px 0 0;
+    font-size: 15px;
+    line-height: 1.4;
+    color: var(--text);
+  }
+  /* Skanningsformer */
   .shapes {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-    gap: 20px;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
   }
   .shape {
     display: grid;
     justify-items: center;
-    gap: 8px;
+    gap: 10px;
+    padding: 18px 10px 14px;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    background: radial-gradient(80% 80% at 50% 30%, var(--stage-1), var(--stage-2) 70%, var(--stage-3));
+    transition: border-color 0.25s;
+  }
+  .shape:hover {
+    border-color: var(--red);
   }
   .shape svg {
-    width: 84px;
+    width: 112px;
   }
   .outline {
-    fill: none;
-    stroke: var(--line);
-    stroke-width: 2;
+    fill: color-mix(in srgb, var(--red) 6%, transparent);
+    stroke: color-mix(in srgb, var(--red) 55%, transparent);
+    stroke-width: 1.5;
+    stroke-dasharray: 3 3;
+  }
+  .sdot {
+    fill: var(--red);
+    filter: drop-shadow(0 0 2px var(--red));
   }
   .shape span {
     font-size: 13px;
-    color: var(--text-2);
-  }
-  .cmp {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 15px;
-  }
-  .cmp th,
-  .cmp td {
-    text-align: left;
-    padding: 12px 10px 12px 0;
-    border-bottom: 1px solid var(--line);
-    vertical-align: top;
-  }
-  .cmp thead th {
-    color: var(--red);
     font-weight: 600;
-  }
-  .cmp tbody th {
-    color: var(--muted);
-    font-weight: 500;
-    width: 26%;
-  }
-  .cmp td {
-    color: var(--text);
-  }
-  .chips {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 12px;
-  }
-  .chip {
-    display: grid;
-    grid-template-columns: 14px 1fr;
-    gap: 4px 12px;
-    align-items: center;
-    padding: 16px;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-  }
-  .chip i {
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    border: 1px solid var(--line);
-  }
-  .chip b {
-    color: var(--text);
-    font-size: 18px;
-  }
-  .chip span {
-    grid-column: 2;
     color: var(--text-2);
-    font-size: 14px;
   }
+  /* Färghjul */
   .wheel {
-    max-width: 340px;
-    justify-self: center;
+    max-width: 420px;
+  }
+  .w-ring {
+    fill: none;
+    stroke: var(--line);
+    stroke-dasharray: 2 6;
   }
   .seg {
-    stroke: var(--card);
-    stroke-width: 2;
+    stroke: rgba(255, 255, 255, 0.18);
+    stroke-width: 1;
   }
   .wl {
-    font-size: 9.5px;
-    font-weight: 600;
+    font-size: 12px;
+    font-weight: 700;
   }
   .wn {
-    font-size: 8.5px;
+    font-size: 11px;
+    opacity: 0.9;
   }
+  .w-core {
+    stroke: rgba(255, 255, 255, 0.12);
+  }
+  .w-big {
+    font-family: var(--mega) !important;
+    font-size: 26px;
+    fill: #fff !important;
+  }
+  .w-sub {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    fill: rgba(255, 255, 255, 0.7) !important;
+  }
+  /* Pigment */
   .pig {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -565,21 +846,45 @@ const led = [
     text-align: center;
   }
   .pig svg {
-    max-width: 150px;
-    margin: 0 auto 8px;
-    display: block;
+    max-width: 170px;
+    margin: 0 auto 12px;
+    filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.25));
   }
   .ring {
-    fill: color-mix(in srgb, #f3b8c0 30%, var(--card));
-    stroke: var(--line);
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.4);
   }
   .ink {
-    fill: #1f3f8f;
+    fill: #263a7a;
+  }
+  .pig b {
+    display: block;
+    font-family: var(--mega);
+    font-weight: 400;
+    font-size: 15px;
+    color: var(--text);
   }
   .pig span {
     font-size: 13px;
-    color: var(--text-2);
+    color: var(--muted);
   }
+  /* Kurvor */
+  .curve {
+    fill: none;
+    stroke: var(--red);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .curve.muted {
+    stroke: var(--muted);
+    stroke-width: 3;
+    stroke-dasharray: 8 8;
+  }
+  .area.muted-a {
+    fill: color-mix(in srgb, var(--muted) 12%, transparent);
+  }
+  /* LED */
   .led-in {
     display: grid;
     grid-template-columns: 1.3fr 1fr;
@@ -588,9 +893,13 @@ const led = [
   }
   .led-stage {
     position: relative;
-    border-radius: 14px;
-    background: radial-gradient(circle at 50% 40%, var(--stage-1), var(--stage-2));
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    background:
+      radial-gradient(55% 45% at 50% 55%, color-mix(in srgb, var(--glow) 35%, transparent), transparent 70%),
+      radial-gradient(80% 90% at 50% 15%, var(--stage-1), var(--stage-2) 65%, var(--stage-3));
     aspect-ratio: 4 / 3;
+    transition: background 0.4s;
   }
   .led-stage img {
     position: absolute;
@@ -624,6 +933,9 @@ const led = [
   .led-list button[aria-pressed='true'] {
     background: color-mix(in srgb, var(--red) 10%, transparent);
   }
+  .led-list button[aria-pressed='true'] i {
+    box-shadow: 0 0 12px var(--c);
+  }
   .led-list button:focus-visible {
     outline: 2px solid var(--red);
     outline-offset: 2px;
@@ -654,6 +966,11 @@ const led = [
       transform: scaleX(0);
     }
   }
+  @keyframes growY {
+    from {
+      transform: scaleY(0);
+    }
+  }
   @keyframes pop {
     from {
       opacity: 0;
@@ -666,87 +983,103 @@ const led = [
       transform: translateY(14px);
     }
   }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
   .curve:not(.muted) {
     stroke-dasharray: 1;
     stroke-dashoffset: 1;
     animation: draw 1.3s 0.15s cubic-bezier(0.6, 0, 0.2, 1) forwards;
   }
-  .curve.muted {
-    animation: rise 0.8s 0.5s both;
+  .curve.muted,
+  .area {
+    animation: fade 0.9s 0.6s both;
   }
-  .row rect {
+  .band,
+  .row .bar,
+  .row .bar-glow {
     transform-box: fill-box;
     transform-origin: left;
-    animation: grow 0.8s calc(var(--i) * 90ms) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation: grow 0.9s calc(var(--i, 0) * 90ms) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .row text {
+    animation: rise 0.6s calc(var(--i) * 90ms + 0.15s) both;
+  }
+  .beam {
+    animation: rise 0.7s calc(var(--i) * 130ms + 0.4s) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .ray {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: growY 0.7s calc(var(--i) * 130ms + 0.5s) cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
   .row,
   .mark,
   .wseg,
-  .chip {
+  .spot {
     transition: opacity 0.25s;
-  }
-  .row text {
-    animation: rise 0.6s calc(var(--i) * 90ms + 0.2s) both;
   }
   svg:has(.row:hover) .row:not(:hover),
   svg:has(.mark:hover) .mark:not(:hover),
   svg:has(.wseg:hover) .wseg:not(:hover),
-  .chips:has(.chip:hover) .chip:not(:hover) {
-    opacity: 0.3;
+  svg:has(.spot:hover) .spot:not(:hover) {
+    opacity: 0.25;
   }
-  .row:hover text {
-    fill: var(--text) !important;
-  }
-  .mark {
-    animation: rise 0.6s calc(var(--i) * 120ms + 0.3s) both;
-  }
-  .mark circle {
+  .mark .pin {
     transform-box: fill-box;
     transform-origin: center;
     transition: transform 0.25s;
   }
-  .mark:hover circle {
-    transform: scale(1.5);
+  .mark:hover .pin {
+    transform: scale(1.4);
   }
   .wseg {
-    transform-origin: 120px 120px;
+    transform-origin: 160px 160px;
     animation: pop 0.6s calc(var(--i) * 70ms) cubic-bezier(0.3, 1.4, 0.5, 1) both;
+    transition: transform 0.3s cubic-bezier(0.3, 1.4, 0.5, 1), opacity 0.25s;
   }
   .wseg:hover {
-    transform: scale(1.04);
+    transform: scale(1.05);
   }
-  .spot,
-  .shape,
-  .pg,
-  .chip {
+  .spot {
     animation: rise 0.6s calc(var(--i) * 60ms) cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
-  .spot i {
-    transition: transform 0.25s, background 0.25s;
+  .spot-face,
+  .spot-glow {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: growY 0.7s calc(var(--i) * 60ms + 0.1s) cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
-  .spot:hover i {
-    transform: scale(1.08);
-    background: color-mix(in srgb, var(--red) 40%, transparent);
+  .shape,
+  .pg,
+  .vs-col {
+    animation: rise 0.6s calc(var(--i) * 70ms) cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
-  .l1,
-  .l2,
-  .l3 {
-    animation: rise 0.6s both;
+  .sdot {
+    animation: fade 0.4s calc(var(--n) * 6ms + 0.2s) both;
   }
   @media (prefers-reduced-motion: reduce) {
     .curve:not(.muted),
     .curve.muted,
-    .row rect,
+    .area,
+    .band,
+    .row .bar,
+    .row .bar-glow,
     .row text,
-    .mark,
+    .beam,
+    .ray,
     .wseg,
     .spot,
+    .spot-face,
+    .spot-glow,
     .shape,
     .pg,
-    .chip,
-    .l1,
-    .l2,
-    .l3 {
+    .vs-col,
+    .vs-depth i,
+    .sdot,
+    .tf-heat {
       animation: none;
       stroke-dashoffset: 0;
     }
@@ -758,6 +1091,21 @@ const led = [
     }
     .card {
       padding: 20px;
+    }
+    .vs {
+      grid-template-columns: 1fr;
+    }
+  }
+  /* Mobil: breda diagram behåller läsbar storlek och sveps i sidled inne i scenen. */
+  @media (max-width: 700px) {
+    .plate:not(.center):has(> svg) {
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+    }
+    .plate:not(.center) > svg {
+      width: 680px;
+      max-width: none;
     }
   }
 </style>
