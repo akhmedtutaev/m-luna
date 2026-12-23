@@ -1,0 +1,162 @@
+---
+// En gemensam bildvisare: alla knappar med data-lb öppnar bilden stort.
+// Bilder i samma data-lb-group kan bläddras med pilarna.
+---
+
+<dialog class="lb" aria-label="Bildvisare" data-lb-dialog>
+  <figure>
+    <img alt="" data-lb-img />
+    <figcaption data-lb-cap></figcaption>
+  </figure>
+  <button type="button" class="lb-x" aria-label="Stäng" data-lb-close>×</button>
+  <button type="button" class="lb-nav prev" aria-label="Föregående bild" data-lb-step="-1">←</button>
+  <button type="button" class="lb-nav next" aria-label="Nästa bild" data-lb-step="1">→</button>
+</dialog>
+
+<script>
+  const dlg = document.querySelector<HTMLDialogElement>('[data-lb-dialog]');
+  if (dlg) {
+    const img = dlg.querySelector<HTMLImageElement>('[data-lb-img]')!;
+    const cap = dlg.querySelector<HTMLElement>('[data-lb-cap]')!;
+    let list: HTMLElement[] = [];
+    let at = 0;
+    let opener: HTMLElement | null = null;
+    const lenis = () => (window as unknown as { lenis?: { stop(): void; start(): void } }).lenis;
+
+    const show = (i: number) => {
+      at = (i + list.length) % list.length;
+      const el = list[at];
+      img.src = el.dataset.lb!;
+      img.alt = el.dataset.lbAlt || '';
+      cap.textContent = el.dataset.lbCap || '';
+      dlg.classList.toggle('single', list.length < 2);
+      dlg.classList.toggle('plate', el.dataset.lbPlate !== undefined);
+    };
+
+    document.addEventListener('click', (e) => {
+      const el = (e.target as HTMLElement).closest<HTMLElement>('[data-lb]');
+      if (!el) return;
+      e.preventDefault();
+      const group = el.dataset.lbGroup;
+      list = group ? [...document.querySelectorAll<HTMLElement>(`[data-lb-group="${group}"]`)] : [el];
+      opener = el;
+      show(list.indexOf(el));
+      dlg.showModal();
+      lenis()?.stop();
+    });
+    dlg.addEventListener('close', () => {
+      lenis()?.start();
+      opener?.focus();
+    });
+    dlg.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      if (t === dlg || t.closest('[data-lb-close]')) dlg.close();
+      const step = t.closest<HTMLElement>('[data-lb-step]');
+      if (step) show(at + Number(step.dataset.lbStep));
+    });
+    dlg.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') show(at + 1);
+      if (e.key === 'ArrowLeft') show(at - 1);
+    });
+  }
+</script>
+
+<style>
+  .lb {
+    width: min(1200px, 94vw);
+    max-height: 92vh;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--bg-2);
+    color: var(--text);
+    overflow: hidden;
+  }
+  .lb::backdrop {
+    background: rgba(0, 0, 0, 0.78);
+    backdrop-filter: blur(6px);
+  }
+  .lb[open] {
+    animation: lb-in 0.25s ease-out;
+  }
+  @keyframes lb-in {
+    from {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+  figure {
+    margin: 0;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    max-height: 92vh;
+  }
+  img {
+    width: 100%;
+    max-height: calc(92vh - 72px);
+    object-fit: contain;
+    background: radial-gradient(circle at 50% 40%, var(--stage-1), var(--stage-2));
+    padding: 24px 64px;
+    box-sizing: border-box;
+  }
+  .plate img {
+    background: #fff;
+  }
+  figcaption {
+    padding: 16px 64px 20px 24px;
+    color: var(--text-2);
+    font-size: 15px;
+    min-height: 24px;
+  }
+  .lb-x,
+  .lb-nav {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 20px;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .lb-x:hover,
+  .lb-nav:hover {
+    border-color: var(--red);
+    color: var(--red);
+  }
+  .lb-x {
+    top: 12px;
+    right: 12px;
+    font-size: 26px;
+  }
+  .lb-nav {
+    top: calc(50% - 40px);
+  }
+  .prev {
+    left: 12px;
+  }
+  .next {
+    right: 12px;
+  }
+  .single .lb-nav {
+    display: none;
+  }
+  @media (max-width: 700px) {
+    img {
+      padding: 16px;
+    }
+    .lb-nav {
+      top: auto;
+      bottom: 12px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lb[open] {
+      animation: none;
+    }
+  }
+</style>

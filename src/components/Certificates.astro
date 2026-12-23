@@ -1,0 +1,151 @@
+---
+// CE-märkning enligt EU MDR (tillverkarens översikt 2026-11-27), giltiga dokument och bilder från tillverkaren.
+import { certificates, factory } from '../data/tech';
+interface Props {
+  category: string;
+  /** Modellnamn på maskinsidan. */
+  model?: string;
+  /** Antal modeller på kategorisidan. */
+  count?: number;
+}
+const { category, model, count } = Astro.props;
+const mdr = model
+  ? `Tillverkaren listar ${model} bland sina CE-märkta modeller enligt EU:s förordning om medicintekniska produkter, MDR (EU) 2017/745.`
+  : `Alla ${count} modeller finns med i tillverkarens översikt över CE-märkta modeller enligt EU:s förordning om medicintekniska produkter, MDR (EU) 2017/745.`;
+const docs = certificates.filter((c) => !c.categories || c.categories.includes(category));
+---
+
+<section class="wrap certs" aria-labelledby="certs-h">
+  <span class="tag">(CERTIFIERING)</span>
+  <div class="head">
+    <h2 id="certs-h">CE-märkt enligt EU MDR</h2>
+    <p>{mdr} Fråga oss gärna om certifikaten för din modell.</p>
+  </div>
+  <div class:list={['row', { nodoc: docs.length === 0 }]}>
+    {docs.map((c) => (
+      <button type="button" class="doc" data-lb={c.src} data-lb-group="dokument" data-lb-alt={c.alt} data-lb-cap={c.cap} data-lb-plate="" aria-label={`Visa större: ${c.alt}`}>
+        <span class="paper"><img src={c.src} alt={c.alt} loading="lazy" /></span>
+        <span class="cap">{c.cap}</span>
+      </button>
+    ))}
+    {factory.map((f) => (
+      <button type="button" class="photo" data-lb={f.src} data-lb-group="fabrik" data-lb-alt={f.alt} data-lb-cap={f.cap} aria-label={`Visa större: ${f.alt}`}>
+        <img src={f.src} alt={f.alt} loading="lazy" />
+        <span>{f.cap}</span>
+      </button>
+    ))}
+  </div>
+</section>
+
+<style>
+  .certs {
+    padding-top: 96px;
+    padding-bottom: 32px;
+  }
+  .head {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    align-items: end;
+    margin-bottom: 32px;
+  }
+  h2 {
+    margin: 0;
+    font-size: clamp(30px, 3.6vw, 52px);
+    letter-spacing: -0.035em;
+    line-height: 1.05;
+    color: var(--text);
+  }
+  .head p {
+    margin: 0;
+    color: var(--text-2);
+    line-height: 1.55;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 0.62fr 1fr 1fr;
+    gap: 14px;
+  }
+  .row.nodoc {
+    grid-template-columns: 1fr 1fr;
+  }
+  .doc,
+  .photo {
+    all: unset;
+    box-sizing: border-box;
+    cursor: zoom-in;
+  }
+  .doc {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    gap: 10px;
+  }
+  .paper {
+    display: block;
+    min-height: 0;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid var(--line);
+    transition: transform 0.35s, border-color 0.2s;
+  }
+  .paper img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+  }
+  .doc:hover .paper {
+    transform: translateY(-4px) rotate(-0.6deg);
+    border-color: var(--red);
+  }
+  .doc:focus-visible .paper,
+  .photo:focus-visible {
+    outline: 2px solid var(--red);
+    outline-offset: 2px;
+  }
+  .cap {
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--text-2);
+  }
+  .photo {
+    position: relative;
+    border-radius: 18px;
+    overflow: hidden;
+    height: clamp(260px, 30vw, 400px);
+    border: 1px solid var(--line);
+  }
+  .photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s;
+  }
+  .photo:hover img {
+    transform: scale(1.03);
+  }
+  .photo span {
+    position: absolute;
+    left: 16px;
+    bottom: 14px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    font-size: 13px;
+  }
+  @media (max-width: 900px) {
+    .head,
+    .row,
+    .row.nodoc {
+      grid-template-columns: 1fr;
+    }
+    .head {
+      gap: 12px;
+    }
+    .paper {
+      height: 420px;
+    }
+  }
+</style>

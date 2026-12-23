@@ -2,6 +2,8 @@
 import Base from '../../layouts/Base.astro';
 import MachineCard from '../../components/MachineCard.astro';
 import CtaBand from '../../components/CtaBand.astro';
+import TechDetail from '../../components/TechDetail.astro';
+import Certificates from '../../components/Certificates.astro';
 import { categories, machinesIn, type Category } from '../../data/machines';
 
 export function getStaticPaths() {
@@ -30,6 +32,9 @@ const others = categories.filter((c) => c.slug !== category.slug);
       {list.map((m) => <MachineCard machine={m} showCategory={false} />)}
     </div>
   </section>
+
+  <TechDetail category={category.slug} />
+  <Certificates category={category.slug} count={list.length} />
 
   <section class="wrap more">
     <span class="tag">(ANDRA TEKNIKER)</span>

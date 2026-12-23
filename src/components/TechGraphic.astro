@@ -1,0 +1,654 @@
+---
+// Egna grafiker i sidans stil, ritade från uppgifterna i tillverkarens katalog.
+import type { Graphic } from '../data/tech';
+interface Props {
+  kind: Graphic;
+}
+const { kind } = Astro.props;
+
+// Ungefärliga färger för synligt ljus, för spektrumstaplar.
+const spectrum: [number, string][] = [
+  [400, '#6a1fd1'], [430, '#3b3bff'], [460, '#1f6fff'], [490, '#11b6e0'], [520, '#22c94a'],
+  [560, '#b5e017'], [580, '#ffd60a'], [600, '#ff9a1a'], [630, '#ff5a1f'], [660, '#ff2a1a'], [700, '#d31010'],
+];
+const stops = (from: number, to: number) =>
+  spectrum.map(([nm, c]) => ({ off: ((nm - from) / (to - from)) * 100, c })).filter((s) => s.off >= -5 && s.off <= 105);
+
+// Enkel slumpgenerator så att bilden blir likadan varje bygge.
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+// Skanningsformer (CO₂ och 1927 nm): prickar inom en form.
+type Shape = { name: string; d: string };
+const shapes: Record<string, Shape> = {
+  kvadrat: { name: 'Kvadrat', d: 'M14 14h72v72H14z' },
+  rektangel: { name: 'Rektangel', d: 'M6 26h88v48H6z' },
+  cirkel: { name: 'Cirkel', d: 'M50 12a38 38 0 1 0 0.01 0z' },
+  triangel: { name: 'Triangel', d: 'M50 10 90 84H10z' },
+  hexagon: { name: 'Hexagon', d: 'M50 10 85 30v40L50 90 15 70V30z' },
+  ellips: { name: 'Ellips', d: 'M50 26a44 24 0 1 0 0.01 0z' },
+  oval: { name: 'Oval', d: 'M50 26a44 24 0 1 0 0.01 0z' },
+  halvcirkel: { name: 'Halvcirkel', d: 'M8 70a42 42 0 0 1 84 0z' },
+  linje: { name: 'Linje', d: 'M6 46h88v8H6z' },
+};
+const co2Shapes = ['kvadrat', 'rektangel', 'cirkel', 'triangel', 'hexagon', 'ellips', 'linje'];
+const thuliumShapes = ['halvcirkel', 'kvadrat', 'triangel', 'cirkel', 'oval', 'hexagon'];
+const dots: [number, number][] = [];
+for (let y = 6; y <= 94; y += 8) for (let x = 6; x <= 94; x += 8) dots.push([x, y]);
+
+// Spotstorlekar för diodlasern (mm), ritade i skala.
+const spots = [
+  { l: 'Φ6', w: 6, h: 6, r: true }, { l: 'Φ8', w: 8, h: 8, r: true }, { l: '10×10', w: 10, h: 10 },
+  { l: '12×12', w: 12, h: 12 }, { l: '12×14', w: 12, h: 14 }, { l: '12×20', w: 12, h: 20 },
+  { l: '12×24', w: 12, h: 24 }, { l: '12×28', w: 12, h: 28 }, { l: '12×30', w: 12, h: 30 },
+  { l: '12×40', w: 12, h: 40 }, { l: '20×20', w: 20, h: 20 },
+];
+
+// IPL/DPL-filter (Dermalux-serien).
+const filters = [
+  { a: 430, b: 530, t: 'Akne och akneärr' },
+  { a: 480, b: 580, t: 'Kärl och rodnad' },
+  { a: 530, b: 630, t: 'Porer och hudton' },
+  { a: 560, b: 660, t: 'Fräknar, solskador och åldersfläckar' },
+  { a: 640, b: 950, t: 'Hårborttagning, ljus hud och fint hår' },
+  { a: 755, b: 950, t: 'Hårborttagning på hela kroppen' },
+];
+const fx = (nm: number) => 20 + ((nm - 400) / 550) * 560;
+
+// Tatueringsfärger och våglängd (pikosekundlaser).
+const wheel = [
+  { t: 'Rött, orange', nm: '532 nm', c: '#e4572e', ink: '#fff' },
+  { t: 'Gult', nm: '532 nm', c: '#f2c230', ink: '#1a1a1a' },
+  { t: 'Grönt', nm: '585 / 650 nm', c: '#2f9e5c', ink: '#fff' },
+  { t: 'Ljusblått', nm: '585 nm', c: '#35a9c7', ink: '#fff' },
+  { t: 'Blått', nm: '585 / 1064 nm', c: '#1f4fa8', ink: '#fff' },
+  { t: 'Lila', nm: '585 nm', c: '#7a3f9e', ink: '#fff' },
+  { t: 'Rosa', nm: '532 nm', c: '#d6508a', ink: '#fff' },
+];
+const arc = (i: number, n: number, r1: number, r2: number) => {
+  const a0 = (i / n) * Math.PI * 2 - Math.PI / 2;
+  const a1 = ((i + 1) / n) * Math.PI * 2 - Math.PI / 2;
+  const p = (r: number, a: number) => `${(120 + r * Math.cos(a)).toFixed(2)} ${(120 + r * Math.sin(a)).toFixed(2)}`;
+  return `M${p(r2, a0)}A${r2} ${r2} 0 0 1 ${p(r2, a1)}L${p(r1, a1)}A${r1} ${r1} 0 0 0 ${p(r1, a0)}Z`;
+};
+const mid = (i: number, n: number, r: number) => {
+  const a = ((i + 0.5) / n) * Math.PI * 2 - Math.PI / 2;
+  return { x: 120 + r * Math.cos(a), y: 120 + r * Math.sin(a) };
+};
+
+// Pigment före och efter (nano- och pikosekund).
+const cluster = (n: number, size: [number, number], spread: number) =>
+  Array.from({ length: n }, () => {
+    const a = rnd() * Math.PI * 2;
+    const r = Math.sqrt(rnd()) * spread;
+    return { x: 50 + r * Math.cos(a), y: 50 + r * Math.sin(a), r: size[0] + rnd() * (size[1] - size[0]) };
+  });
+const pig = { fore: cluster(9, [7, 10], 16), nano: cluster(22, [3, 5], 30), piko: cluster(90, [0.9, 1.8], 36) };
+
+// LED-färger (bild per färg).
+const led = [
+  { t: 'Röd', nm: '630–700 nm', c: '#ff3b30', f: 'farg-rod' },
+  { t: 'Orange', nm: '590–630 nm', c: '#ff9500', f: 'farg-orange' },
+  { t: 'Gul', nm: '570–600 nm', c: '#ffd60a', f: 'farg-gul' },
+  { t: 'Cyan', nm: '500–520 nm', c: '#32d6e0', f: 'farg-cyan' },
+  { t: 'Blå', nm: '430–450 nm', c: '#2f6bff', f: 'farg-bla' },
+  { t: 'Lila', nm: '400–420 nm', c: '#9b51e0', f: 'farg-lila' },
+  { t: 'Vit', nm: '400–700 nm, blandljus', c: '#f2f2f2', f: 'farg-vit' },
+];
+---
+
+{kind === 'diod' && (
+  <div class="gfx two">
+    <figure class="card">
+      <span class="tag">(FYRA VÅGLÄNGDER)</span>
+      <svg viewBox="0 0 600 190" role="img" aria-label="Våglängderna 755, 808, 940 och 1064 nanometer ligger i det nära infraröda området, strax efter synligt ljus som slutar vid cirka 700 nanometer.">
+        <defs>
+          <linearGradient id="g-ir" x1="0" x2="1">
+            <stop offset="0" stop-color="#ff2a1a" />
+            <stop offset="0.11" stop-color="#d31010" />
+            <stop offset="0.25" stop-color="#9b0d0d" stop-opacity="0.85" />
+            <stop offset="1" stop-color="#5a0a0a" stop-opacity="0.25" />
+          </linearGradient>
+        </defs>
+        <rect x="20" y="66" width="560" height="34" rx="17" fill="url(#g-ir)" />
+        <line x1="82" x2="82" y1="62" y2="104" class="ax" stroke-dasharray="3 4" />
+        <text x="76" y="134" class="sm" text-anchor="end">Synligt</text>
+        <text x="90" y="134" class="sm">Infrarött, osynligt ljus</text>
+        {[755, 808, 940, 1064].map((nm) => {
+          const x = 20 + ((nm - 650) / 450) * 560;
+          return (
+            <g>
+              <line x1={x} x2={x} y1="40" y2="100" class="acc" />
+              <circle cx={x} cy="83" r="7" class="dot" />
+              <text x={x} y="30" class="lb" text-anchor="middle">{nm} nm</text>
+            </g>
+          );
+        })}
+        <text x="20" y="180" class="sm">650 nm</text>
+        <text x="580" y="180" class="sm" text-anchor="end">1100 nm</text>
+      </svg>
+      <figcaption>Fyra våglängder att välja mellan, beroende på modell.</figcaption>
+    </figure>
+    <figure class="card">
+      <span class="tag">(SPOTSTORLEKAR I SKALA)</span>
+      <div class="spots" role="img" aria-label="Spotstorlekar från 6 millimeter rund till 20 gånger 20 millimeter, ritade i samma skala.">
+        {spots.map((s) => (
+          <div class="spot">
+            <i style={`width:${s.w * 4.2}px;height:${s.h * 4.2}px;border-radius:${s.r ? '50%' : '3px'}`}></i>
+            <span>{s.l}</span>
+          </div>
+        ))}
+      </div>
+      <figcaption>Ljusfläckens storlek i millimeter. Stor fläck för rygg och ben, liten för ansikte och detaljer.</figcaption>
+    </figure>
+  </div>
+)}
+
+{kind === 'ipl' && (
+  <div class="gfx two">
+    <figure class="card">
+      <span class="tag">(FILTER OCH BEHANDLING)</span>
+      <svg viewBox="0 0 600 320" role="img" aria-label="Filtrens våglängder: 430 till 530 nanometer för akne, 480 till 580 för kärl och rodnad, 530 till 630 för porer och hudton, 560 till 660 för pigment, 640 till 950 och 755 till 950 för hårborttagning.">
+        <defs>
+          <linearGradient id="g-vis" gradientUnits="userSpaceOnUse" x1={fx(400)} x2={fx(950)}>
+            {stops(400, 950).map((s) => <stop offset={`${s.off}%`} stop-color={s.c} />)}
+            <stop offset="60%" stop-color="#a50d0d" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#5a0a0a" stop-opacity="0.45" />
+          </linearGradient>
+        </defs>
+        {filters.map((f, i) => (
+          <g>
+            <rect x={fx(f.a)} y={10 + i * 46} width={fx(f.b) - fx(f.a)} height="16" rx="8" fill="url(#g-vis)" />
+            <text x="20" y={45 + i * 46} class="sm">{f.a}–{f.b} nm · {f.t}</text>
+          </g>
+        ))}
+        <line x1="20" x2="580" y1="290" y2="290" class="ax" />
+        {[400, 500, 600, 700, 800, 900].map((nm) => (
+          <text x={fx(nm)} y="312" class="sm" text-anchor="middle">{nm}</text>
+        ))}
+      </svg>
+      <figcaption>Filtret avgör vilket ljus som når huden. Uppgifter från tillverkarens Dermalux-serie.</figcaption>
+    </figure>
+    <figure class="card">
+      <span class="tag">(DPL OCH IPL)</span>
+      <svg viewBox="0 0 600 300" role="img" aria-label="Två diagram över temperatur mot djup. Med DPL når värmen läderhuden och lite stannar i överhuden. Med IPL stannar värmen i ytan.">
+        {[0, 1].map((k) => {
+          const ox = k * 300;
+          return (
+            <g>
+              <rect x={ox + 70} y="40" width="210" height="44" class="l1" />
+              <rect x={ox + 70} y="84" width="210" height="96" class="l2" />
+              <rect x={ox + 70} y="180" width="210" height="80" class="l3" />
+              <text x={ox + 64} y="66" class="xs" text-anchor="end">Överhud</text>
+              <text x={ox + 64} y="136" class="xs" text-anchor="end">Läderhud</text>
+              <text x={ox + 64} y="224" class="xs" text-anchor="end">Underhud</text>
+              <path
+                d={k === 0 ? `M${ox + 100} 40 C${ox + 120} 70 ${ox + 250} 100 ${ox + 250} 132 S${ox + 120} 200 ${ox + 96} 260` : `M${ox + 250} 40 C${ox + 240} 70 ${ox + 140} 100 ${ox + 110} 150 S${ox + 92} 230 ${ox + 88} 260`}
+                class="curve"
+              />
+              <text x={ox + 175} y="26" class="lb" text-anchor="middle">{k === 0 ? 'DPL' : 'IPL'}</text>
+              <text x={ox + 175} y="286" class="xs" text-anchor="middle">Temperatur 30–70 °C →</text>
+            </g>
+          );
+        })}
+      </svg>
+      <figcaption>Enligt tillverkaren når DPL-energin läderhuden nästan utan förlust och bara lite stannar i överhuden. Med vanlig IPL stannar mer i ytan.</figcaption>
+    </figure>
+  </div>
+)}
+
+{(kind === 'co2' || kind === 'thulium') && (
+  <div class:list={['gfx', { two: kind === 'thulium' }]}>
+    {kind === 'thulium' && (
+      <figure class="card">
+        <span class="tag">(1927 NM OCH CO₂)</span>
+        <table class="cmp">
+          <thead><tr><th></th><th>1927 nm</th><th>10 600 nm (CO₂)</th></tr></thead>
+          <tbody>
+            <tr><th>Djup</th><td>Ytligt, mellan överhud och läderhud</td><td>Djupare, i läderhuden</td></tr>
+            <tr><th>Passar</th><td>Pigment, fina linjer, känsliga områden</td><td>Ärr, djupa rynkor, uppstramning</td></tr>
+            <tr><th>Återhämtning</th><td>Under 24 timmar</td><td>3–7 dagar</td></tr>
+            <tr><th>Hudtyper</th><td>Alla, säkrare för mörkare hud</td><td>Alla, försiktighet vid mörkare hud</td></tr>
+          </tbody>
+        </table>
+        <figcaption>Jämförelse enligt tillverkarens katalog.</figcaption>
+      </figure>
+    )}
+    <figure class="card">
+      <span class="tag">({kind === 'co2' ? 'SJU' : 'SEX'} SKANNINGSFORMER)</span>
+      <div class="shapes">
+        {(kind === 'co2' ? co2Shapes : thuliumShapes).map((k, i) => (
+          <div class="shape">
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <defs><clipPath id={`clip-${kind}-${i}`}><path d={shapes[k].d} /></clipPath></defs>
+              <path d={shapes[k].d} class="outline" />
+              <g clip-path={`url(#clip-${kind}-${i})`}>
+                {dots.map(([x, y]) => <circle cx={x} cy={y} r="2.2" class="dot" />)}
+              </g>
+            </svg>
+            <span>{shapes[k].name}</span>
+          </div>
+        ))}
+      </div>
+      <figcaption>{kind === 'co2' ? 'Skannern lägger punkterna i vald form, upp till 20×20 mm, i standard-, slumpvis eller spritt mönster.' : 'Skanningsstorlek 2–20 mm och punktavstånd 0,1–2,6 mm.'}</figcaption>
+    </figure>
+  </div>
+)}
+
+{kind === 'qswitch' && (
+  <div class="gfx">
+    <figure class="card">
+      <span class="tag">(VÅGLÄNGD EFTER BEHANDLING)</span>
+      <div class="chips">
+        {[
+          { nm: '1064 nm', t: 'Mörkt pigment och svart tatuering', c: '#1d1d1f' },
+          { nm: '532 nm', t: 'Rött, orange och gult pigment', c: '#22c94a' },
+          { nm: '1320 nm', t: 'Kolpeeling, porer och hudföryngring', c: '#6b6b70' },
+          { nm: '755 nm', t: 'Fraktionerad lins (tillval)', c: '#b31313' },
+        ].map((w) => (
+          <div class="chip">
+            <i style={`background:${w.c}`}></i>
+            <b>{w.nm}</b>
+            <span>{w.t}</span>
+          </div>
+        ))}
+      </div>
+      <figcaption>Behandlingshuvudena och vad de används till, enligt tillverkarens katalog.</figcaption>
+    </figure>
+  </div>
+)}
+
+{kind === 'piko' && (
+  <div class="gfx two">
+    <figure class="card">
+      <span class="tag">(TATUERINGSFÄRG OCH VÅGLÄNGD)</span>
+      <svg viewBox="0 0 240 240" class="wheel" role="img" aria-label="Färghjul: svart 1064 nanometer, rött, orange, gult och rosa 532, grönt 585 eller 650, ljusblått och lila 585, blått 585 eller 1064.">
+        {wheel.map((w, i) => {
+          const m = mid(i, wheel.length, 76);
+          return (
+            <g>
+              <path d={arc(i, wheel.length, 42, 112)} fill={w.c} class="seg" />
+              <text x={m.x.toFixed(1)} y={(m.y - 3).toFixed(1)} text-anchor="middle" style={`fill:${w.ink}`} class="wl">{w.t}</text>
+              <text x={m.x.toFixed(1)} y={(m.y + 9).toFixed(1)} text-anchor="middle" style={`fill:${w.ink}`} class="wn">{w.nm}</text>
+            </g>
+          );
+        })}
+        <circle cx="120" cy="120" r="40" fill="#0d0d0f" />
+        <text x="120" y="117" text-anchor="middle" style="fill:#fff" class="wl">Svart</text>
+        <text x="120" y="130" text-anchor="middle" style="fill:#fff" class="wn">1064 nm</text>
+      </svg>
+      <figcaption>Varje färg tar upp ljus bäst vid en viss våglängd.</figcaption>
+    </figure>
+    <figure class="card">
+      <span class="tag">(NANOSEKUND OCH PIKOSEKUND)</span>
+      <div class="pig">
+        {(['fore', 'nano', 'piko'] as const).map((k) => (
+          <div>
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <circle cx="50" cy="50" r="46" class="ring" />
+              {pig[k].map((p) => <circle cx={p.x.toFixed(1)} cy={p.y.toFixed(1)} r={p.r.toFixed(2)} class="ink" />)}
+            </svg>
+            <span>{k === 'fore' ? 'Pigment före' : k === 'nano' ? 'Efter nanosekundlaser' : 'Efter pikosekundlaser'}</span>
+          </div>
+        ))}
+      </div>
+      <figcaption>Kortare puls splittrar pigmentet i mindre partiklar, som kroppen lättare tar bort.</figcaption>
+    </figure>
+    <figure class="card">
+      <span class="tag">(TOPPEFFEKT)</span>
+      <svg viewBox="0 0 600 250" role="img" aria-label="Schematiskt diagram: pikosekundpulsen är kort och mycket hög, nanosekundpulsen är längre och lägre.">
+        <line x1="40" x2="580" y1="210" y2="210" class="ax" />
+        <line x1="40" x2="40" y1="20" y2="210" class="ax" />
+        <path d="M150 210 C176 210 180 30 186 30 S196 210 222 210" class="curve" />
+        <path d="M300 210 C330 210 360 168 420 168 S510 210 560 210" class="curve muted" />
+        <text x="186" y="20" class="lb" text-anchor="middle">350 ps</text>
+        <text x="420" y="158" class="lb" text-anchor="middle">5 ns</text>
+        <text x="30" y="30" class="xs" text-anchor="end" transform="rotate(-90 30 30)">Toppeffekt</text>
+        <text x="580" y="232" class="xs" text-anchor="end">Tid →</text>
+      </svg>
+      <figcaption>Toppeffekt = energi ÷ pulslängd. Samma energi på kortare tid ger högre toppeffekt (schematisk bild).</figcaption>
+    </figure>
+    <figure class="card">
+      <span class="tag">(STRÅLPROFIL)</span>
+      <svg viewBox="0 0 600 250" role="img" aria-label="Top hat-profilen är platt överst, med jämn energi över hela fläcken. Den gaussiska profilen har mest energi i mitten.">
+        <line x1="20" x2="290" y1="200" y2="200" class="ax" />
+        <line x1="310" x2="580" y1="200" y2="200" class="ax" />
+        <path d="M50 200 C62 200 66 60 84 60 H226 C244 60 248 200 260 200" class="curve" />
+        <path d="M340 200 C400 200 410 50 445 50 S490 200 550 200" class="curve muted" />
+        <text x="155" y="236" class="lb" text-anchor="middle">Top hat: jämn energi</text>
+        <text x="445" y="236" class="lb" text-anchor="middle">Gaussisk: topp i mitten</text>
+      </svg>
+      <figcaption>Platt profil fördelar energin jämnt och skonar huden runt omkring, enligt tillverkaren.</figcaption>
+    </figure>
+  </div>
+)}
+
+{kind === 'led' && (
+  <div class="gfx">
+    <figure class="card led" data-led>
+      <span class="tag">(SJU FÄRGER)</span>
+      <div class="led-in">
+        <div class="led-stage">
+          <img src={`/images/teknik/led-pdt/${led[0].f}.webp`} alt={`LED-panel i ${led[0].t.toLowerCase()} färg`} loading="lazy" data-led-img />
+        </div>
+        <div class="led-list" role="group" aria-label="Välj färg">
+          {led.map((l, i) => (
+            <button type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-src={`/images/teknik/led-pdt/${l.f}.webp`} data-name={l.t.toLowerCase()}>
+              <i style={`background:${l.c}`}></i>
+              <b>{l.t}</b>
+              <span>{l.nm}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <figcaption>Våglängder enligt tillverkarens katalog. Klicka på en färg för att se panelen.</figcaption>
+    </figure>
+  </div>
+)}
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-led]').forEach((box) => {
+    const img = box.querySelector<HTMLImageElement>('[data-led-img]')!;
+    const btns = [...box.querySelectorAll<HTMLButtonElement>('button')];
+    btns.forEach((b) =>
+      b.addEventListener('click', () => {
+        btns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        img.src = b.dataset.src!;
+        img.alt = `LED-panel i ${b.dataset.name} färg`;
+      }),
+    );
+  });
+</script>
+
+<style>
+  .gfx {
+    display: grid;
+    gap: 16px;
+    margin-top: 16px;
+  }
+  .gfx.two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .card {
+    margin: 0;
+    padding: 28px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--card);
+    display: grid;
+    gap: 16px;
+    align-content: start;
+  }
+  .card .tag {
+    margin: 0;
+    color: var(--muted);
+  }
+  figcaption {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  svg text {
+    fill: var(--text);
+    font-family: var(--sans);
+  }
+  .lb {
+    font-size: 21px;
+    font-weight: 600;
+  }
+  .sm {
+    font-size: 19px;
+    fill: var(--muted) !important;
+  }
+  .xs {
+    font-size: 17px;
+    fill: var(--muted) !important;
+  }
+  .ax {
+    stroke: var(--line);
+    stroke-width: 1.5;
+  }
+  .acc {
+    stroke: var(--text);
+    stroke-width: 1.5;
+  }
+  .dot {
+    fill: var(--red);
+  }
+  svg circle.dot {
+    stroke: var(--card);
+    stroke-width: 2;
+  }
+  .shape .dot {
+    stroke: none;
+  }
+  .curve {
+    fill: none;
+    stroke: var(--red);
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+  .curve.muted {
+    stroke: var(--muted);
+    stroke-dasharray: 6 6;
+  }
+  .l1 {
+    fill: #f2c9a8;
+  }
+  .l2 {
+    fill: #f3b8c0;
+  }
+  .l3 {
+    fill: #f6d36b;
+  }
+  .spots {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 18px 16px;
+    min-height: 200px;
+  }
+  .spot {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+  }
+  .spot i {
+    display: block;
+    background: color-mix(in srgb, var(--red) 22%, transparent);
+    border: 2px solid var(--red);
+  }
+  .spot span {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .shapes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 20px;
+  }
+  .shape {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+  }
+  .shape svg {
+    width: 84px;
+  }
+  .outline {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 2;
+  }
+  .shape span {
+    font-size: 13px;
+    color: var(--text-2);
+  }
+  .cmp {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+  }
+  .cmp th,
+  .cmp td {
+    text-align: left;
+    padding: 12px 10px 12px 0;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  .cmp thead th {
+    color: var(--red);
+    font-weight: 600;
+  }
+  .cmp tbody th {
+    color: var(--muted);
+    font-weight: 500;
+    width: 26%;
+  }
+  .cmp td {
+    color: var(--text);
+  }
+  .chips {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+  }
+  .chip {
+    display: grid;
+    grid-template-columns: 14px 1fr;
+    gap: 4px 12px;
+    align-items: center;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+  }
+  .chip i {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+  }
+  .chip b {
+    color: var(--text);
+    font-size: 18px;
+  }
+  .chip span {
+    grid-column: 2;
+    color: var(--text-2);
+    font-size: 14px;
+  }
+  .wheel {
+    max-width: 340px;
+    justify-self: center;
+  }
+  .seg {
+    stroke: var(--card);
+    stroke-width: 2;
+  }
+  .wl {
+    font-size: 9.5px;
+    font-weight: 600;
+  }
+  .wn {
+    font-size: 8.5px;
+  }
+  .pig {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    text-align: center;
+  }
+  .pig svg {
+    max-width: 150px;
+    margin: 0 auto 8px;
+    display: block;
+  }
+  .ring {
+    fill: color-mix(in srgb, #f3b8c0 30%, var(--card));
+    stroke: var(--line);
+  }
+  .ink {
+    fill: #1f3f8f;
+  }
+  .pig span {
+    font-size: 13px;
+    color: var(--text-2);
+  }
+  .led-in {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 24px;
+    align-items: center;
+  }
+  .led-stage {
+    position: relative;
+    border-radius: 14px;
+    background: radial-gradient(circle at 50% 40%, var(--stage-1), var(--stage-2));
+    aspect-ratio: 4 / 3;
+  }
+  .led-stage img {
+    position: absolute;
+    inset: 6%;
+    width: 88%;
+    height: 88%;
+    object-fit: contain;
+  }
+  .led-list {
+    display: grid;
+    gap: 6px;
+  }
+  .led-list button {
+    all: unset;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: 16px auto 1fr;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .led-list button:hover,
+  .led-list button[aria-pressed='true'] {
+    border-color: var(--red);
+  }
+  .led-list button[aria-pressed='true'] {
+    background: color-mix(in srgb, var(--red) 10%, transparent);
+  }
+  .led-list button:focus-visible {
+    outline: 2px solid var(--red);
+    outline-offset: 2px;
+  }
+  .led-list i {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+  }
+  .led-list b {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .led-list span {
+    color: var(--muted);
+    font-size: 13px;
+    text-align: right;
+  }
+  @media (max-width: 900px) {
+    .gfx.two,
+    .led-in {
+      grid-template-columns: 1fr;
+    }
+    .card {
+      padding: 20px;
+    }
+  }
+</style>
