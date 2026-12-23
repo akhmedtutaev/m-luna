@@ -1,83 +1,143 @@
 ---
-// Tekniken bakom en maskintyp: så fungerar det, egna grafiker, delar, tekniska data och resultatbilder.
-// Samma innehåll visas för alla maskiner av samma typ.
+// Tekniken bakom en maskintyp, samlad i en ruta med flikar (som Kokonut UI:s Swipe Tabs):
+// så fungerar det, en flik per egen grafik, delar i en bildvisare med miniatyrer och tekniska data.
+// Före- och efterbilder ligger bakom en knapp. Samma innehåll visas för alla maskiner av samma typ.
 import TechGraphic from './TechGraphic.astro';
-import { tech } from '../data/tech';
+import { tech, type Graphic } from '../data/tech';
 interface Props {
   category: string;
 }
 const t = tech[Astro.props.category];
 const g = Astro.props.category;
+
+// Fliknamn för grafikerna, i samma ordning som korten i TechGraphic.
+const gfxLabels: Record<Graphic, string[]> = {
+  diod: ['Våglängder', 'Spotstorlekar'],
+  ipl: ['Filter', 'DPL och IPL'],
+  co2: ['Skanningsformer'],
+  thulium: ['1927 nm mot CO₂', 'Skanningsformer'],
+  qswitch: ['Våglängder'],
+  piko: ['Färghjul', 'Pigment', 'Toppeffekt', 'Strålprofil'],
+  led: ['Sju färger'],
+};
+const tabs = t
+  ? ['Så fungerar det', ...gfxLabels[t.graphic], `Delar · ${t.parts.length}`, ...(t.specs ? ['Tekniska data'] : [])]
+  : [];
+const first = t?.parts[0];
 ---
 
 {t && (
   <section class="wrap tech" aria-labelledby={`tech-${g}`}>
-    <span class="tag">(TEKNIKEN)</span>
-    <h2 class="mega t-title" id={`tech-${g}`} data-slide>{t.title}</h2>
-    <p class="lead t-lead">{t.lead}</p>
-
-    <ol class="steps">
-      {t.steps.map((s, i) => (
-        <li data-reveal>
-          <span class="n">0{i + 1}</span>
-          <h3>{s.t}</h3>
-          <p>{s.d}</p>
-        </li>
-      ))}
-    </ol>
-
-    {t.figure && (
-      <figure class:list={['fig', { plate: t.figure.plate }]}>
-        <img src={t.figure.src} alt={t.figure.alt} loading="lazy" />
-        <ol class="fig-labels" style={`--n:${t.figure.labels.length}`} aria-hidden="true">
-          {t.figure.labels.map((l, i) => <li><b>0{i + 1}</b> {l}</li>)}
-        </ol>
-      </figure>
-    )}
-
-    <TechGraphic kind={t.graphic} />
-
-    <div class="block">
-      <h3 class="sub">Delar och handstycken</h3>
-      <div class="parts">
-        {t.parts.map((p) => (
-          <button
-            type="button"
-            class:list={['part', { plate: p.plate }]}
-            data-lb={p.src}
-            data-lb-group={`delar-${g}`}
-            data-lb-alt={p.alt}
-            data-lb-cap={p.cap}
-            data-lb-plate={p.plate ? '' : undefined}
-            aria-label={`Visa större: ${p.alt}`}
-          >
-            <span class="ph"><img src={p.src} alt={p.alt} loading="lazy" /></span>
-            {p.cap && <span class="cap">{p.cap}</span>}
-          </button>
-        ))}
+    <div class="head">
+      <div>
+        <span class="tag">(TEKNIKEN)</span>
+        <h2 class="mega t-title" id={`tech-${g}`} data-slide>{t.title}</h2>
       </div>
+      <p class="lead t-lead">{t.lead}</p>
     </div>
 
-    {t.specs && (
-      <div class="block">
-        <h3 class="sub">Tekniska data</h3>
-        <div class="specs" style={`--c:${t.specs.cols.length}`}>
-          {t.specs.cols.map((c) => (
-            <div class="sp">
-              <h4>{c.name}</h4>
-              <table>
-                <tbody>
-                  {c.rows.map(([k, v]) => (
-                    <tr><th scope="row">{k}</th><td>{v}</td></tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+    <div class="explorer" data-explorer>
+      <div class="tabs-wrap">
+        <div class="tabs" role="tablist" aria-label="Tekniken i delar" data-tabs>
+          <span class="pill" aria-hidden="true" data-pill></span>
+          {tabs.map((l, i) => (
+            <button type="button" role="tab" id={`tab-${g}-${i}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>
+              {l}
+            </button>
           ))}
         </div>
-        <p class="note">Tillverkarens uppgifter för serien i katalogen 2026. Värden skiljer mellan modeller, och exakta data för din maskin får du i offerten.</p>
       </div>
-    )}
+
+      <div class="panels" data-panels>
+        <div class="panel how" data-panel data-on>
+          <ol class:list={['steps', { side: t.figure }]}>
+            {t.steps.map((s, i) => (
+              <li>
+                <span class="n">0{i + 1}</span>
+                <div>
+                  <h3>{s.t}</h3>
+                  <p>{s.d}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          {t.figure && (
+            <figure class:list={['fig', { plate: t.figure.plate }]}>
+              <button type="button" class="fig-btn" data-lb={t.figure.src} data-lb-alt={t.figure.alt} data-lb-cap={t.figure.labels.map((l, i) => `${i + 1}. ${l}`).join('   ')} data-lb-plate={t.figure.plate ? '' : undefined} aria-label={`Visa större: ${t.figure.alt}`}>
+                <img src={t.figure.src} alt={t.figure.alt} loading="lazy" />
+              </button>
+              <ol class="fig-labels" style={`--n:${t.figure.labels.length}`}>
+                {t.figure.labels.map((l, i) => <li><b>0{i + 1}</b> {l}</li>)}
+              </ol>
+            </figure>
+          )}
+        </div>
+
+        <TechGraphic kind={t.graphic} />
+
+        <div class="panel" data-panel>
+          <div class="viewer" data-parts>
+            <div class="stage">
+              <button
+                type="button"
+                class:list={['stage-btn', { plate: first?.plate }]}
+                data-lb
+                data-lb-of={`delar-${g}`}
+                data-lb-at="0"
+                data-stage
+                aria-label="Visa delen större"
+              >
+                <img src={first?.src} alt={first?.alt} data-stage-img />
+                <span class="zoom" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5M11 8v6M8 11h6" /></svg>
+                </span>
+              </button>
+              <div class="stage-bar">
+                <p class="stage-cap" data-stage-cap aria-live="polite">{first?.cap || first?.alt}</p>
+                <span class="count"><b data-stage-n>1</b> / {t.parts.length}</span>
+                <button type="button" class="step" aria-label="Föregående del" data-step="-1">←</button>
+                <button type="button" class="step" aria-label="Nästa del" data-step="1">→</button>
+              </div>
+            </div>
+            <div class="thumbs" role="group" aria-label="Välj del">
+              {t.parts.map((p, i) => (
+                <button
+                  type="button"
+                  class:list={['th', { plate: p.plate }]}
+                  aria-pressed={i === 0 ? 'true' : 'false'}
+                  aria-label={p.alt}
+                  data-lb-group={`delar-${g}`}
+                  data-lb-src={p.src}
+                  data-lb-alt={p.alt}
+                  data-lb-cap={p.cap}
+                  data-lb-plate={p.plate ? '' : undefined}
+                >
+                  <img src={p.src} alt="" loading="lazy" />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {t.specs && (
+          <div class="panel" data-panel>
+            <div class="specs" style={`--c:${t.specs.cols.length}`}>
+              {t.specs.cols.map((c) => (
+                <div class="sp">
+                  <h4>{c.name}</h4>
+                  <dl>
+                    {c.rows.map(([k, v]) => (
+                      <div><dt>{k}</dt><dd>{v}</dd></div>
+                    ))}
+                  </dl>
+                </div>
+              ))}
+            </div>
+            <p class="note">Tillverkarens uppgifter för serien i katalogen 2026. Värden skiljer mellan modeller, och exakta data för din maskin får du i offerten.</p>
+          </div>
+        )}
+      </div>
+    </div>
 
     {t.results.length > 0 && (
       <details class="results">
@@ -98,198 +158,528 @@ const g = Astro.props.category;
   </section>
 )}
 
+<script>
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Flikar: glidande markering, piltangenter, svep på mobil och mjuk höjdändring.
+  document.querySelectorAll<HTMLElement>('[data-explorer]').forEach((ex) => {
+    const bar = ex.querySelector<HTMLElement>('[data-tabs]')!;
+    const pill = ex.querySelector<HTMLElement>('[data-pill]')!;
+    const tabs = [...bar.querySelectorAll<HTMLButtonElement>('[role=tab]')];
+    const box = ex.querySelector<HTMLElement>('[data-panels]')!;
+    const panels = [...box.querySelectorAll<HTMLElement>('[data-panel]')];
+    let at = 0;
+
+    panels.forEach((p, i) => {
+      p.id = `${tabs[i]?.id}-p`;
+      p.setAttribute('role', 'tabpanel');
+      p.setAttribute('aria-labelledby', tabs[i]?.id || '');
+      tabs[i]?.setAttribute('aria-controls', p.id);
+    });
+
+    const place = (smooth = true) => {
+      const b = tabs[at];
+      pill.style.transition = smooth && !still() ? '' : 'none';
+      pill.style.width = `${b.offsetWidth}px`;
+      pill.style.transform = `translateX(${b.offsetLeft}px)`;
+      const left = b.offsetLeft - bar.clientWidth / 2 + b.offsetWidth / 2;
+      bar.scrollTo({ left, behavior: smooth && !still() ? 'smooth' : 'auto' });
+    };
+
+    const go = (i: number, focus = false) => {
+      i = Math.max(0, Math.min(panels.length - 1, i));
+      if (i === at) return;
+      const dir = i > at ? 1 : -1;
+      const h0 = box.offsetHeight;
+      panels[at].removeAttribute('data-on');
+      tabs[at].setAttribute('aria-selected', 'false');
+      tabs[at].tabIndex = -1;
+      at = i;
+      panels[at].setAttribute('data-on', '');
+      tabs[at].setAttribute('aria-selected', 'true');
+      tabs[at].tabIndex = 0;
+      if (focus) tabs[at].focus();
+      place();
+      if (still()) return;
+      const h1 = box.offsetHeight;
+      box.animate([{ height: `${h0}px` }, { height: `${h1}px` }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      panels[at].animate(
+        [
+          { opacity: 0, transform: `translateX(${dir * 28}px)`, filter: 'blur(4px)' },
+          { opacity: 1, transform: 'none', filter: 'none' },
+        ],
+        { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' },
+      );
+    };
+
+    tabs.forEach((b, i) => b.addEventListener('click', () => go(i)));
+    bar.addEventListener('keydown', (e) => {
+      const k = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (k === undefined) return;
+      e.preventDefault();
+      go(k, true);
+    });
+
+    // Svep åt sidan byter flik (inte i bildvisaren, som har egna steg).
+    let x0 = 0;
+    let y0 = 0;
+    box.addEventListener('touchstart', (e) => {
+      x0 = e.touches[0].clientX;
+      y0 = e.touches[0].clientY;
+    }, { passive: true });
+    box.addEventListener('touchend', (e) => {
+      if ((e.target as HTMLElement).closest('[data-parts], .led-list')) return;
+      const dx = e.changedTouches[0].clientX - x0;
+      const dy = e.changedTouches[0].clientY - y0;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(at - Math.sign(dx));
+    }, { passive: true });
+
+    requestAnimationFrame(() => place(false));
+    new ResizeObserver(() => place(false)).observe(bar);
+    document.fonts?.ready.then(() => place(false));
+  });
+
+  // Bildvisare för delar: stor bild + miniatyrer, synkad med den stora bildvisaren.
+  document.querySelectorAll<HTMLElement>('[data-parts]').forEach((v) => {
+    const stage = v.querySelector<HTMLButtonElement>('[data-stage]')!;
+    const img = v.querySelector<HTMLImageElement>('[data-stage-img]')!;
+    const cap = v.querySelector<HTMLElement>('[data-stage-cap]')!;
+    const n = v.querySelector<HTMLElement>('[data-stage-n]')!;
+    const ths = [...v.querySelectorAll<HTMLButtonElement>('.th')];
+    let at = 0;
+    const pick = (i: number, anim = true) => {
+      i = (i + ths.length) % ths.length;
+      if (i === at && anim) return;
+      const dir = i > at ? 1 : -1;
+      at = i;
+      const d = ths[i].dataset;
+      ths.forEach((t, k) => t.setAttribute('aria-pressed', String(k === i)));
+      ths[i].scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: still() ? 'auto' : 'smooth' });
+      stage.dataset.lbAt = String(i);
+      stage.classList.toggle('plate', d.lbPlate !== undefined);
+      img.src = d.lbSrc!;
+      img.alt = d.lbAlt || '';
+      cap.textContent = d.lbCap || d.lbAlt || '';
+      n.textContent = String(i + 1);
+      if (anim && !still())
+        img.animate(
+          [
+            { opacity: 0, transform: `translateX(${dir * 24}px) scale(.96)` },
+            { opacity: 1, transform: 'none' },
+          ],
+          { duration: 360, easing: 'cubic-bezier(.2,.8,.2,1)' },
+        );
+    };
+    ths.forEach((t, i) => t.addEventListener('click', () => pick(i)));
+    v.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) =>
+      b.addEventListener('click', () => pick(at + Number(b.dataset.step))),
+    );
+    stage.addEventListener('lb:show', (e) => pick((e as CustomEvent<number>).detail, false));
+    // Svep på den stora bilden byter del.
+    let x0 = 0;
+    stage.addEventListener('touchstart', (e) => (x0 = e.touches[0].clientX), { passive: true });
+    stage.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - x0;
+      if (Math.abs(dx) > 50) {
+        e.preventDefault();
+        pick(at - Math.sign(dx));
+      }
+    });
+  });
+</script>
+
 <style>
   .tech {
     padding-top: 96px;
     padding-bottom: 32px;
-    overflow: hidden;
+  }
+  .head {
+    display: grid;
+    gap: 20px;
+    margin-bottom: 32px;
   }
   .t-title {
-    font-size: clamp(34px, 5.4vw, 84px);
-    margin-bottom: 24px;
+    font-size: clamp(32px, 4.6vw, 72px);
+    margin: 0;
+    hyphens: manual;
+    overflow-wrap: normal;
   }
   .t-lead {
+    margin: 0;
     max-width: 62ch;
-    margin-bottom: 48px;
+  }
+
+  /* Ruta med flikar */
+  .explorer {
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: var(--card);
+    overflow: hidden;
+  }
+  .tabs-wrap {
+    border-bottom: 1px solid var(--line);
+    padding: 10px;
+  }
+  .tabs {
+    position: relative;
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--bg-2);
+  }
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .pill {
+    position: absolute;
+    left: 0;
+    top: 4px;
+    bottom: 4px;
+    border-radius: 999px;
+    background: var(--red);
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--red) 35%, transparent);
+    transition:
+      transform 0.45s cubic-bezier(0.3, 1.35, 0.5, 1),
+      width 0.45s cubic-bezier(0.3, 1.35, 0.5, 1);
+  }
+  [role='tab'] {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    border: 0;
+    background: none;
+    min-height: 40px;
+    padding: 0 18px;
+    border-radius: 999px;
+    font: 600 14px/1 var(--sans);
+    letter-spacing: -0.01em;
+    color: var(--text-2);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 0.25s;
+  }
+  [role='tab']:hover {
+    color: var(--text);
+  }
+  [role='tab'][aria-selected='true'] {
+    color: var(--on-red);
+  }
+  [role='tab']:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+  .panels {
+    position: relative;
+    overflow: hidden;
+  }
+  .panels :global([data-panel]:not([data-on])) {
+    display: none;
+  }
+  .panels :global(.gfx) {
+    display: contents;
+  }
+  .panels :global(.card) {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    padding: clamp(20px, 3vw, 36px);
+  }
+  .panels :global(.card > .tag) {
+    display: none;
+  }
+  .panel {
+    padding: clamp(20px, 3vw, 36px);
+  }
+
+  /* Så fungerar det */
+  .how {
+    display: grid;
+    gap: 28px;
+  }
+  .how:has(.fig) {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    align-items: center;
   }
   .steps {
     list-style: none;
-    margin: 0 0 16px;
+    margin: 0;
     padding: 0;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
+    gap: 24px;
+  }
+  .steps.side {
+    grid-template-columns: 1fr;
+    gap: 20px;
   }
   .steps li {
-    padding: 28px;
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    background: var(--card);
+    display: grid;
+    grid-template-columns: 36px 1fr;
+    gap: 14px;
+    align-items: start;
   }
   .n {
-    display: inline-grid;
+    display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
-    background: var(--red);
-    color: var(--on-red);
+    border: 1px solid var(--red);
+    color: var(--red);
     font-weight: 700;
-    font-size: 14px;
-    margin-bottom: 20px;
+    font-size: 13px;
   }
   .steps h3 {
-    font-size: 20px;
+    font-size: 18px;
     letter-spacing: -0.02em;
-    margin: 0 0 8px;
+    margin: 6px 0 6px;
     color: var(--text);
   }
   .steps p {
     margin: 0;
     color: var(--text-2);
     line-height: 1.55;
+    font-size: 15px;
   }
   .fig {
-    margin: 0 0 16px;
-    padding: 28px;
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    background: var(--card);
+    margin: 0;
+  }
+  .fig-btn {
+    all: unset;
+    display: block;
+    width: 100%;
+    cursor: zoom-in;
+    border-radius: 14px;
+  }
+  .fig-btn:focus-visible {
+    outline: 2px solid var(--red);
+    outline-offset: 4px;
   }
   .fig img {
     display: block;
     width: 100%;
-    max-height: 420px;
+    max-height: 340px;
     object-fit: contain;
   }
   .fig.plate img {
     background: #fff;
-    border-radius: 12px;
+    border-radius: 14px;
   }
   .fig-labels {
     list-style: none;
-    margin: 16px 0 0;
+    margin: 12px 0 0;
     padding: 0;
     display: grid;
     grid-template-columns: repeat(var(--n), 1fr);
-    gap: 12px;
+    gap: 10px;
     text-align: center;
     color: var(--text-2);
-    font-size: 14px;
+    font-size: 13px;
+    line-height: 1.35;
   }
   .fig-labels b {
     color: var(--red);
-    margin-right: 4px;
+    margin-right: 2px;
   }
-  .block {
-    margin-top: 72px;
-  }
-  .sub {
-    font-size: clamp(24px, 2.4vw, 34px);
-    letter-spacing: -0.03em;
-    margin: 0 0 24px;
-    color: var(--text);
-  }
-  .parts {
+
+  /* Bildvisare för delar */
+  .viewer {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-    gap: 16px;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 20px;
+    align-items: start;
   }
-  .part {
+  .stage {
+    display: grid;
+    gap: 12px;
+  }
+  .stage-btn {
     all: unset;
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    border: 1px solid var(--line);
+    position: relative;
+    display: block;
+    height: clamp(260px, 32vw, 380px);
     border-radius: 18px;
-    overflow: hidden;
-    background: var(--card);
+    background: radial-gradient(circle at 50% 40%, var(--stage-1), var(--stage-2));
     cursor: zoom-in;
-    transition: border-color 0.2s, transform 0.3s;
+    overflow: hidden;
   }
-  .part:hover {
-    border-color: var(--red);
+  .stage-btn.plate {
+    background: #fff;
   }
-  .part:focus-visible {
+  .stage-btn img {
+    position: absolute;
+    inset: 24px;
+    width: calc(100% - 48px);
+    height: calc(100% - 48px);
+    object-fit: contain;
+  }
+  .stage-btn:focus-visible {
     outline: 2px solid var(--red);
     outline-offset: 2px;
   }
-  .ph {
-    position: relative;
-    display: block;
-    aspect-ratio: 4 / 3;
-    background: radial-gradient(circle at 50% 40%, var(--stage-1), var(--stage-2));
-  }
-  .plate .ph {
-    background: #fff;
-  }
-  .ph img {
+  .zoom {
     position: absolute;
-    inset: 18px;
-    width: calc(100% - 36px);
-    height: calc(100% - 36px);
-    object-fit: contain;
-    transition: transform 0.4s;
+    right: 14px;
+    top: 14px;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    opacity: 0;
+    transform: scale(0.85);
+    transition: opacity 0.2s, transform 0.25s;
   }
-  .part:hover .ph img {
-    transform: scale(1.04);
+  .zoom svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: var(--text);
+    stroke-width: 1.8;
+    stroke-linecap: round;
   }
-  .cap {
-    padding: 14px 16px 18px;
+  .stage-btn:hover .zoom,
+  .stage-btn:focus-visible .zoom {
+    opacity: 1;
+    transform: none;
+  }
+  .stage-bar {
+    display: grid;
+    grid-template-columns: 1fr auto auto auto;
+    align-items: center;
+    gap: 8px;
+  }
+  .stage-cap {
+    margin: 0;
+    color: var(--text-2);
     font-size: 14px;
     line-height: 1.45;
-    color: var(--text-2);
   }
+  .count {
+    color: var(--muted);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    margin-right: 6px;
+  }
+  .count b {
+    color: var(--text);
+  }
+  .step {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--text);
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .step:hover {
+    border-color: var(--red);
+    color: var(--red);
+  }
+  .thumbs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    max-height: clamp(260px, 32vw, 380px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding: 2px;
+  }
+  .th {
+    all: unset;
+    position: relative;
+    aspect-ratio: 1;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: radial-gradient(circle at 50% 40%, var(--stage-1), var(--stage-2));
+    cursor: pointer;
+    transition: border-color 0.2s, transform 0.25s;
+  }
+  .th.plate {
+    background: #fff;
+  }
+  .th img {
+    position: absolute;
+    inset: 8px;
+    width: calc(100% - 16px);
+    height: calc(100% - 16px);
+    object-fit: contain;
+    opacity: 0.75;
+    transition: opacity 0.2s;
+  }
+  .th:hover img,
+  .th[aria-pressed='true'] img {
+    opacity: 1;
+  }
+  .th:hover {
+    transform: translateY(-2px);
+  }
+  .th[aria-pressed='true'] {
+    border-color: var(--red);
+    box-shadow: 0 0 0 1px var(--red);
+  }
+  .th:focus-visible {
+    outline: 2px solid var(--red);
+    outline-offset: 2px;
+  }
+
+  /* Tekniska data */
   .specs {
     display: grid;
     grid-template-columns: repeat(var(--c), minmax(0, 1fr));
-    gap: 16px;
-  }
-  table {
-    width: 100%;
-    border-collapse: separate;
-    border-spacing: 0;
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    background: var(--card);
-    overflow: hidden;
-    font-size: 15px;
+    gap: 28px;
   }
   .sp h4 {
-    margin: 0 0 12px;
-    font-size: 15px;
+    margin: 0 0 10px;
+    font-size: 13px;
     font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
     color: var(--red);
   }
-  th,
-  td {
-    text-align: left;
-    vertical-align: top;
-    padding: 13px 18px;
-    border-bottom: 1px solid var(--line);
+  dl {
+    margin: 0;
   }
-  tr:last-child th,
-  tr:last-child td {
+  dl div {
+    display: grid;
+    grid-template-columns: 42% 1fr;
+    gap: 12px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 15px;
+  }
+  dl div:last-child {
     border-bottom: 0;
   }
-  th {
+  dt {
     color: var(--muted);
-    font-weight: 500;
-    width: 42%;
   }
-  td {
+  dd {
+    margin: 0;
     color: var(--text);
   }
   .note {
-    margin: 16px 0 0;
+    margin: 20px 0 0;
     color: var(--muted);
-    font-size: 14px;
+    font-size: 13px;
     max-width: 70ch;
   }
+
+  /* Före och efter */
   .results {
-    margin-top: 72px;
-    border-top: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
+    margin-top: 24px;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    padding: 0 clamp(20px, 3vw, 36px);
   }
   summary {
     list-style: none;
@@ -297,9 +687,9 @@ const g = Astro.props.category;
     align-items: center;
     gap: 6px;
     min-height: 44px;
-    padding: 24px 0;
+    padding: 20px 0;
     cursor: pointer;
-    font-size: clamp(20px, 2vw, 26px);
+    font-size: 18px;
     font-weight: 600;
     letter-spacing: -0.02em;
     color: var(--text);
@@ -309,15 +699,15 @@ const g = Astro.props.category;
   }
   summary sup {
     color: var(--red);
-    font-size: 0.55em;
+    font-size: 0.6em;
   }
   summary:focus-visible {
     outline: 2px solid var(--red);
   }
   .plus {
     position: relative;
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
     margin-left: auto;
     transition: transform 0.35s;
   }
@@ -326,8 +716,8 @@ const g = Astro.props.category;
     content: '';
     position: absolute;
     left: 0;
-    top: 8px;
-    width: 18px;
+    top: 7px;
+    width: 16px;
     height: 2px;
     background: var(--red);
   }
@@ -338,18 +728,18 @@ const g = Astro.props.category;
     transform: rotate(45deg);
   }
   .results .note {
-    margin: 0 0 20px;
+    margin: 0 0 16px;
   }
   .res {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 12px;
-    padding-bottom: 32px;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 10px;
+    padding-bottom: 24px;
   }
   .res-i {
     all: unset;
     cursor: zoom-in;
-    border-radius: 14px;
+    border-radius: 12px;
     overflow: hidden;
     border: 1px solid var(--line);
     aspect-ratio: 16 / 10;
@@ -368,16 +758,50 @@ const g = Astro.props.category;
   .res-i:hover img {
     transform: scale(1.04);
   }
+
   @media (max-width: 900px) {
-    .steps,
+    .tech {
+      padding-top: 64px;
+    }
+    .head,
+    .how:has(.fig),
+    .viewer,
     .specs {
       grid-template-columns: 1fr;
+    }
+    .head {
+      gap: 16px;
+    }
+    .steps {
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+    .thumbs {
+      display: flex;
+      overflow-x: auto;
+      max-height: none;
+    }
+    .th {
+      flex: 0 0 72px;
+    }
+    .stage-bar {
+      grid-template-columns: 1fr auto auto;
+    }
+    .stage-cap {
+      grid-column: 1 / -1;
+    }
+    .count {
+      justify-self: start;
     }
     .fig-labels {
       font-size: 12px;
     }
-    .tech {
-      padding-top: 64px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pill,
+    .th,
+    .zoom {
+      transition: none;
     }
   }
 </style>

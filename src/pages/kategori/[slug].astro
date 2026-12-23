@@ -40,6 +40,7 @@ const others = categories.filter((c) => c.slug !== category.slug);
     <span class="tag">(ANDRA TEKNIKER)</span>
     <nav class="jump" aria-label="Andra maskintyper">
       {others.map((c) => <a href={`/kategori/${c.slug}`}>{c.name} <span>{machinesIn(c.slug).length}</span></a>)}
+      <a class="cmp-link" href="/teknik">Jämför alla tekniker →</a>
     </nav>
   </section>
 
@@ -66,6 +67,11 @@ const others = categories.filter((c) => c.slug !== category.slug);
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+  }
+  .jump .cmp-link {
+    border-color: var(--red);
+    color: var(--red);
+    font-weight: 600;
   }
   .jump a {
     display: inline-flex;

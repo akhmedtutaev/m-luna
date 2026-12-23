@@ -1,0 +1,138 @@
+---
+// Innehållsrail för långa sidor, som Kokonut UI:s Scroll Index: ett streck per rubrik (h2) längs
+// vänsterkanten. Strecket för avsnittet du läser lyser, rubriken syns vid hovring och ett klick
+// hoppar dit. Visas bara på breda skärmar och på sidor med minst fyra avsnitt.
+---
+
+<nav class="sidx" aria-label="Avsnitt på sidan" data-sidx hidden><ol></ol></nav>
+
+<script>
+  const nav = document.querySelector<HTMLElement>('[data-sidx]');
+  const heads = [...document.querySelectorAll<HTMLElement>('main h2')].filter((h) => h.offsetParent && h.textContent!.trim());
+  if (nav && heads.length >= 4) {
+    const ol = nav.querySelector('ol')!;
+    const lenis = () => (window as unknown as { lenis?: { scrollTo(t: Element, o?: object): void } }).lenis;
+    const links = heads.map((h, i) => {
+      if (!h.id) h.id = `avsnitt-${i + 1}`;
+      const label = h.textContent!.replace(/\s+/g, ' ').trim();
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = `#${h.id}`;
+      a.innerHTML = `<i></i><span></span>`;
+      a.querySelector('span')!.textContent = label.length > 42 ? label.slice(0, 40) + '…' : label;
+      a.addEventListener('click', (e) => {
+        const l = lenis();
+        if (!l) return;
+        e.preventDefault();
+        l.scrollTo(h, { offset: -110 });
+      });
+      li.append(a);
+      ol.append(li);
+      return a;
+    });
+    nav.hidden = false;
+    let cur = -1;
+    const update = () => {
+      const y = innerHeight * 0.35;
+      let i = -1;
+      heads.forEach((h, k) => {
+        if (h.getBoundingClientRect().top < y) i = k;
+      });
+      if (i === cur) return;
+      cur = i;
+      links.forEach((a, k) => (k === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+      nav.classList.toggle('on', i >= 0);
+    };
+    addEventListener('scroll', update, { passive: true });
+    update();
+  }
+</script>
+
+<style is:global>
+  .sidx {
+    position: fixed;
+    left: 14px;
+    top: 50%;
+    z-index: 40;
+    transform: translateY(-50%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s;
+  }
+  .sidx.on {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .sidx ol {
+    list-style: none;
+    margin: 0;
+    padding: 10px 6px;
+    display: grid;
+    gap: 2px;
+  }
+  .sidx a {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 18px;
+    padding: 0 6px;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .sidx i {
+    display: block;
+    width: 14px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    opacity: 0.5;
+    transition: width 0.3s cubic-bezier(0.3, 1.4, 0.5, 1), opacity 0.2s, background 0.2s;
+  }
+  .sidx span {
+    position: absolute;
+    left: 40px;
+    white-space: nowrap;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    font-size: 12px;
+    color: var(--text);
+    opacity: 0;
+    transform: translateX(-6px);
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.25s;
+  }
+  .sidx ol:hover i {
+    opacity: 0.8;
+  }
+  .sidx a:hover i,
+  .sidx a:focus-visible i {
+    width: 24px;
+    opacity: 1;
+  }
+  .sidx a:hover span,
+  .sidx a:focus-visible span {
+    opacity: 1;
+    transform: none;
+  }
+  .sidx a[aria-current] i {
+    width: 24px;
+    opacity: 1;
+    background: var(--red);
+  }
+  .sidx a:focus-visible {
+    outline: none;
+  }
+  @media (max-width: 1279px) {
+  .sidx {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+  .sidx i,
+  .sidx span {
+      transition: none;
+    }
+  }
+</style>

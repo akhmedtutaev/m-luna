@@ -1,0 +1,473 @@
+---
+// Jämför tekniker: alla sju maskintyper på samma våglängdsskala (interaktivt diagram i Bklit UI:s
+// stil, med hårkors och verktygstips), och ett kort per teknik med länk till maskinerna.
+// Våglängderna kommer från tillverkarens katalog 2026 (samma som i src/data/tech.ts).
+import Base from '../layouts/Base.astro';
+import CtaBand from '../components/CtaBand.astro';
+import { categoryOf, machinesIn } from '../data/machines';
+import { tech } from '../data/tech';
+
+type Row = {
+  slug: string;
+  short: string;
+  nm: string;
+  /** Intervall [från, till] i nm. */
+  bands?: [number, number, string?][];
+  /** Enskilda våglängder i nm. */
+  points?: number[];
+  color: string;
+};
+const rows: Row[] = [
+  { slug: 'led-pdt', short: 'LED / PDT', nm: '400–700 nm, sju färger', bands: [[400, 700]], color: '#f2b705' },
+  { slug: 'ipl', short: 'IPL / DPL', nm: 'Filter 400–950 nm · NIR 650–1800 nm', bands: [[400, 950], [650, 1800, 'NIR-handtag']], color: '#ff7a1a' },
+  { slug: 'pikosekundlaser', short: 'Pikosekund', nm: '532 och 1064 nm · 585 och 650 nm tillval', points: [532, 585, 650, 1064], color: '#8e5cf7' },
+  { slug: 'nd-yag-laser', short: 'Nd:YAG', nm: '532, 1064 och 1320 nm · 755 nm tillval', points: [532, 755, 1064, 1320], color: '#2f7bff' },
+  { slug: 'diodlaser', short: 'Diodlaser', nm: '755, 808, 940 och 1064 nm', points: [755, 808, 940, 1064], color: '#e0352b' },
+  { slug: '1550-1927-laser', short: '1550 / 1927 nm', nm: '1550 och 1927 nm', points: [1550, 1927], color: '#12a88a' },
+  { slug: 'co2-laser', short: 'CO₂', nm: '10 600 nm', points: [10600], color: '#9aa0a6' },
+];
+
+// Logaritmisk skala, 380–12 000 nm.
+const L = 190;
+const R = 980;
+const lo = Math.log(380);
+const hi = Math.log(12000);
+const x = (nm: number) => L + ((Math.log(nm) - lo) / (hi - lo)) * (R - L);
+const rowH = 52;
+const top = 70;
+const H = top + rows.length * rowH + 40;
+const ticks = [400, 500, 700, 1000, 1500, 2000, 5000, 10000];
+const regions = [
+  { a: 380, b: 700, t: 'Synligt ljus' },
+  { a: 700, b: 1400, t: 'Nära infrarött' },
+  { a: 1400, b: 12000, t: 'Infrarött' },
+];
+const fmt = (n: number) => n.toLocaleString('sv-SE');
+
+// Data till verktygstipset.
+const tipData = rows.map((r) => ({
+  t: categoryOf(r.slug).name,
+  c: r.color,
+  bands: (r.bands || []).map(([a, b]) => [a, b]),
+  points: r.points || [],
+}));
+---
+
+<Base
+  title="Jämför tekniker: våglängder och användning"
+  description="Alla sju maskintyper på samma våglängdsskala: diodlaser, IPL, Nd:YAG, pikosekund, 1550/1927 nm, CO₂ och LED. Se vad som skiljer dem och hitta rätt maskin."
+>
+  <section class="wrap head">
+    <span class="tag">(JÄMFÖR TEKNIKER)</span>
+    <h1 class="mega" data-slide>Rätt ljus för rätt behandling</h1>
+    <p class="lead">Varje teknik arbetar med sina egna våglängder. Dra över diagrammet för att se vilka maskiner som når en viss våglängd.</p>
+  </section>
+
+  <section class="wrap">
+    <figure class="chart" data-spectrum>
+      <div class="scroll">
+        <svg viewBox={`0 0 1000 ${H}`} role="img" aria-label="Våglängder per teknik på en logaritmisk skala från 380 till 12 000 nanometer. LED 400 till 700, IPL 400 till 950 och NIR 650 till 1800, pikosekund 532, 585, 650 och 1064, Nd:YAG 532, 755, 1064 och 1320, diodlaser 755, 808, 940 och 1064, 1550 och 1927, CO2 10 600." data-svg>
+          <defs>
+            <linearGradient id="vis" gradientUnits="userSpaceOnUse" x1={x(400)} x2={x(700)}>
+              <stop offset="0" stop-color="#6a1fd1" />
+              <stop offset=".2" stop-color="#1f6fff" />
+              <stop offset=".4" stop-color="#22c94a" />
+              <stop offset=".6" stop-color="#ffd60a" />
+              <stop offset=".8" stop-color="#ff7a1a" />
+              <stop offset="1" stop-color="#d31010" />
+            </linearGradient>
+          </defs>
+          {regions.map((g, i) => (
+            <g class="region">
+              <rect x={x(g.a)} y="14" width={x(g.b) - x(g.a)} height={H - 54} class:list={['rg', `rg${i}`]} />
+              <text x={(x(g.a) + x(g.b)) / 2} y="34" text-anchor="middle" class="rt">{g.t}</text>
+            </g>
+          ))}
+          <rect x={x(400)} y="46" width={x(700) - x(400)} height="4" rx="2" fill="url(#vis)" />
+          {ticks.map((t) => (
+            <g>
+              <line x1={x(t)} x2={x(t)} y1={top - 8} y2={H - 40} class="grid" />
+              <text x={x(t)} y={H - 18} text-anchor="middle" class="tk">{fmt(t)}</text>
+            </g>
+          ))}
+          <text x={R} y={H - 2} text-anchor="end" class="tk">nm (logaritmisk skala)</text>
+          {rows.map((r, i) => {
+            const cy = top + i * rowH + rowH / 2;
+            return (
+              <a href={`/kategori/${r.slug}`} class="row" style={`--i:${i};--c:${r.color}`} data-row={i}>
+                <rect x="0" y={cy - rowH / 2 + 2} width="1000" height={rowH - 4} rx="10" class="hit" />
+                <text x="12" y={cy + 6} class="rl">{r.short}</text>
+                <line x1={L} x2={R} y1={cy} y2={cy} class="base" />
+                {(r.bands || []).map(([a, b, label], k) => (
+                  <rect x={x(a)} y={cy - (k ? 5 : 9)} width={x(b) - x(a)} height={k ? 10 : 18} rx={k ? 5 : 9} class:list={['band', { soft: k }]}>
+                    <title>{label ? `${label}: ` : ''}{fmt(a)}–{fmt(b)} nm</title>
+                  </rect>
+                ))}
+                {(r.points || []).map((p, k) => (
+                  <g class="pt" style={`--k:${k}`}>
+                    <circle cx={x(p)} cy={cy} r="8" />
+                    <title>{fmt(p)} nm</title>
+                  </g>
+                ))}
+              </a>
+            );
+          })}
+          <g class="cross" data-cross>
+            <line y1={top - 8} y2={H - 40} />
+          </g>
+        </svg>
+        <div class="tip" data-tip hidden></div>
+      </div>
+      <figcaption>Våglängder enligt tillverkarens katalog 2026. Klicka på en rad för att se maskinerna.</figcaption>
+    </figure>
+  </section>
+
+  <section class="wrap cards">
+    {rows.map((r, i) => {
+      const c = categoryOf(r.slug);
+      const n = machinesIn(r.slug).length;
+      return (
+        <a class="tc" href={`/kategori/${r.slug}`} style={`--c:${r.color};--i:${i}`} data-reveal>
+          <span class="spark" aria-hidden="true">
+            {(r.bands || []).map(([a, b], k) => (
+              <i class:list={['sb', { soft: k }]} style={`left:${((x(a) - L) / (R - L)) * 100}%;width:${((x(b) - x(a)) / (R - L)) * 100}%`}></i>
+            ))}
+            {(r.points || []).map((p) => (
+              <i class="sp" style={`left:${((x(p) - L) / (R - L)) * 100}%`}></i>
+            ))}
+          </span>
+          <span class="nm">{r.nm}</span>
+          <h2>{c.name}</h2>
+          <p>{tech[r.slug].lead}</p>
+          <span class="more">{n} {n === 1 ? 'modell' : 'modeller'} <b aria-hidden="true">→</b></span>
+        </a>
+      );
+    })}
+  </section>
+
+  <CtaBand title="Osäker på tekniken?" text="Berätta vad din klinik behandlar, så föreslår vi en maskin. Utbildning ingår vid köp." />
+</Base>
+
+<script is:inline type="application/json" data-spectrum-data set:html={JSON.stringify({ L, R, lo, hi, rows: tipData })} />
+
+<script>
+  type D = { L: number; R: number; lo: number; hi: number; rows: { t: string; c: string; bands: number[][]; points: number[] }[] };
+  const fig = document.querySelector<HTMLElement>('[data-spectrum]');
+  if (fig) {
+    const d: D = JSON.parse(document.querySelector('[data-spectrum-data]')!.textContent || '{}');
+    const svg = fig.querySelector<SVGSVGElement>('[data-svg]')!;
+    const cross = fig.querySelector<SVGGElement>('[data-cross]')!;
+    const tip = fig.querySelector<HTMLElement>('[data-tip]')!;
+    const rows = [...svg.querySelectorAll<SVGAElement>('[data-row]')];
+    const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
+
+    // Spela upp diagrammet när det syns.
+    new IntersectionObserver((es, io) => {
+      if (es[0].isIntersecting) {
+        fig.classList.add('play');
+        io.disconnect();
+      }
+    }, { threshold: 0.3 }).observe(fig);
+
+    const move = (clientX: number) => {
+      const p = svg.createSVGPoint();
+      p.x = clientX;
+      p.y = 0;
+      const u = p.matrixTransform(svg.getScreenCTM()!.inverse());
+      if (u.x < d.L || u.x > d.R) return hide();
+      const nm = Math.exp(d.lo + ((u.x - d.L) / (d.R - d.L)) * (d.hi - d.lo));
+      const near = (v: number) => Math.abs(Math.log(v / nm)) < 0.035;
+      const on = d.rows.map((r) => r.bands.some(([a, b]) => nm >= a && nm <= b) || r.points.some(near));
+      rows.forEach((r, i) => r.classList.toggle('lit', on[i]));
+      svg.classList.add('hover');
+      cross.setAttribute('transform', `translate(${u.x} 0)`);
+      cross.classList.add('on');
+      const hit = d.rows.filter((_, i) => on[i]);
+      const shown = Math.round(nm / (nm > 2000 ? 100 : 5)) * (nm > 2000 ? 100 : 5);
+      tip.innerHTML = `<b>≈ ${shown.toLocaleString('sv-SE')} nm</b>${hit.length ? hit.map((r) => `<span><i style="background:${r.c}"></i>${esc(r.t)}</span>`).join('') : '<em>Ingen av våra maskiner</em>'}`;
+      tip.hidden = false;
+      const box = fig.querySelector('.scroll')!.getBoundingClientRect();
+      const left = clientX - box.left + (fig.querySelector('.scroll') as HTMLElement).scrollLeft;
+      tip.style.left = `${left}px`;
+      tip.classList.toggle('flip', clientX - box.left > box.width * 0.65);
+    };
+    const hide = () => {
+      svg.classList.remove('hover');
+      rows.forEach((r) => r.classList.remove('lit'));
+      cross.classList.remove('on');
+      tip.hidden = true;
+    };
+    svg.addEventListener('pointermove', (e) => move(e.clientX));
+    svg.addEventListener('pointerleave', hide);
+  }
+</script>
+
+<style>
+  .head {
+    padding-top: 24px;
+    padding-bottom: 40px;
+  }
+  .head .mega {
+    font-size: clamp(42px, 7.4vw, 116px);
+    margin: 8px 0 20px;
+  }
+  .head .lead {
+    max-width: 58ch;
+  }
+  .chart {
+    margin: 0;
+    padding: clamp(16px, 2.6vw, 32px);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: var(--card);
+  }
+  .scroll {
+    position: relative;
+    overflow-x: auto;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    min-width: 720px;
+    height: auto;
+    overflow: visible;
+    touch-action: pan-y;
+  }
+  text {
+    font-family: var(--sans);
+  }
+  .rg {
+    fill: var(--text);
+    opacity: 0.025;
+  }
+  .rg1 {
+    opacity: 0.05;
+  }
+  .rt {
+    font-size: 13px;
+    fill: var(--muted);
+    letter-spacing: 0.04em;
+  }
+  .grid {
+    stroke: var(--line);
+    stroke-dasharray: 2 4;
+  }
+  .tk {
+    font-size: 12px;
+    fill: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .row {
+    cursor: pointer;
+    transition: opacity 0.25s;
+  }
+  .hit {
+    fill: transparent;
+    transition: fill 0.2s;
+  }
+  .row:hover .hit,
+  .row:focus-visible .hit {
+    fill: color-mix(in srgb, var(--c) 9%, transparent);
+  }
+  .row:focus-visible {
+    outline: none;
+  }
+  .rl {
+    font-size: 16px;
+    font-weight: 600;
+    fill: var(--text);
+  }
+  .base {
+    stroke: var(--line);
+  }
+  .band {
+    fill: var(--c);
+    transform-box: fill-box;
+    transform-origin: left;
+    transform: scaleX(0);
+  }
+  .band.soft {
+    opacity: 0.45;
+  }
+  .pt circle {
+    fill: var(--c);
+    stroke: var(--card);
+    stroke-width: 3;
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: scale(0);
+    transition: r 0.2s;
+  }
+  .play .band {
+    animation: grow 0.9s calc(var(--i) * 90ms) cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  }
+  .play .pt circle {
+    animation: pop 0.55s calc(var(--i) * 90ms + var(--k) * 70ms + 0.2s) cubic-bezier(0.3, 1.5, 0.5, 1) forwards;
+  }
+  @keyframes grow {
+    to {
+      transform: scaleX(1);
+    }
+  }
+  @keyframes pop {
+    to {
+      transform: scale(1);
+    }
+  }
+  .hover .row:not(.lit) {
+    opacity: 0.28;
+  }
+  .row.lit circle {
+    r: 10;
+  }
+  .cross line {
+    stroke: var(--text);
+    stroke-width: 1.2;
+    stroke-dasharray: 4 3;
+  }
+  .cross {
+    opacity: 0;
+    transition: opacity 0.15s;
+    pointer-events: none;
+  }
+  .cross.on {
+    opacity: 1;
+  }
+  .tip {
+    position: absolute;
+    top: 48px;
+    transform: translateX(14px);
+    display: grid;
+    gap: 6px;
+    min-width: 180px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--bg-2);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    font-size: 13px;
+    color: var(--text-2);
+    pointer-events: none;
+  }
+  .tip[hidden] {
+    display: none;
+  }
+  .tip.flip {
+    transform: translateX(calc(-100% - 14px));
+  }
+  .tip :global(b) {
+    color: var(--text);
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+  }
+  .tip :global(span) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .tip :global(i) {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex: none;
+  }
+  .tip :global(em) {
+    color: var(--muted);
+  }
+  figcaption {
+    margin-top: 14px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .cards {
+    padding-top: 24px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 14px;
+  }
+  .tc {
+    display: grid;
+    align-content: start;
+    gap: 10px;
+    padding: 24px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--card);
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 0.25s, transform 0.35s cubic-bezier(0.3, 1.3, 0.5, 1);
+  }
+  .tc:hover {
+    border-color: var(--c);
+    transform: translateY(-4px);
+  }
+  .tc:focus-visible {
+    outline: 2px solid var(--red);
+    outline-offset: 3px;
+  }
+  .spark {
+    position: relative;
+    display: block;
+    height: 14px;
+    margin-bottom: 6px;
+    border-radius: 7px;
+    background: var(--bg-2);
+  }
+  .sb,
+  .sp {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: var(--c);
+    border-radius: 7px;
+  }
+  .sb.soft {
+    opacity: 0.4;
+  }
+  .sp {
+    width: 6px;
+    margin-left: -3px;
+  }
+  .nm {
+    font-size: 13px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .tc h2 {
+    margin: 0;
+    font-size: 22px;
+    letter-spacing: -0.025em;
+    color: var(--text);
+  }
+  .tc p {
+    margin: 0;
+    color: var(--text-2);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .more {
+    margin-top: 6px;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--text);
+  }
+  .more b {
+    display: inline-block;
+    color: var(--red);
+    transition: transform 0.25s;
+  }
+  .tc:hover .more b {
+    transform: translateX(4px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .band,
+    .pt circle {
+      transform: none;
+      animation: none !important;
+    }
+    .tc {
+      transition: border-color 0.25s;
+    }
+  }
+</style>

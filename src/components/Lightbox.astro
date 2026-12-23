@@ -1,6 +1,8 @@
 ---
 // En gemensam bildvisare: alla knappar med data-lb öppnar bilden stort.
-// Bilder i samma data-lb-group kan bläddras med pilarna.
+// Bilder i samma data-lb-group kan bläddras med pilarna. En knapp med data-lb-of="grupp" och
+// data-lb-at="n" öppnar gruppen vid bild n (gruppens bilder har då data-lb-src i stället för data-lb).
+// Bilden flyger ut från miniatyren och tillbaka när visaren stängs.
 ---
 
 <dialog class="lb" aria-label="Bildvisare" data-lb-dialog>
@@ -26,23 +28,51 @@
     const show = (i: number) => {
       at = (i + list.length) % list.length;
       const el = list[at];
-      img.src = el.dataset.lb!;
+      img.src = el.dataset.lb || el.dataset.lbSrc!;
       img.alt = el.dataset.lbAlt || '';
       cap.textContent = el.dataset.lbCap || '';
       dlg.classList.toggle('single', list.length < 2);
       dlg.classList.toggle('plate', el.dataset.lbPlate !== undefined);
+      opener?.dispatchEvent(new CustomEvent('lb:show', { detail: at }));
+    };
+    const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Flyg mellan miniatyrens ruta och den stora bildens ruta (FLIP).
+    const fly = (from: Element | null | undefined, back = false) => {
+      const a = from?.getBoundingClientRect();
+      if (!a || !a.width || still()) return null;
+      const b = img.getBoundingClientRect();
+      const t = `translate(${a.left + a.width / 2 - (b.left + b.width / 2)}px, ${a.top + a.height / 2 - (b.top + b.height / 2)}px) scale(${Math.max(a.width / b.width, a.height / b.height)})`;
+      const frames = [{ transform: t, opacity: 0.6 }, { transform: 'none', opacity: 1 }];
+      return img.animate(back ? frames.reverse() : frames, { duration: back ? 280 : 420, easing: 'cubic-bezier(.2,.9,.25,1.05)' });
     };
 
     document.addEventListener('click', (e) => {
       const el = (e.target as HTMLElement).closest<HTMLElement>('[data-lb]');
       if (!el) return;
       e.preventDefault();
-      const group = el.dataset.lbGroup;
+      const group = el.dataset.lbOf || el.dataset.lbGroup;
       list = group ? [...document.querySelectorAll<HTMLElement>(`[data-lb-group="${group}"]`)] : [el];
       opener = el;
-      show(list.indexOf(el));
+      show(el.dataset.lbOf ? Number(el.dataset.lbAt || 0) : list.indexOf(el));
       dlg.showModal();
       lenis()?.stop();
+      fly(el.querySelector('img') || el);
+    });
+    const shut = () => {
+      const src = opener?.querySelector('img') || opener;
+      const r = src?.getBoundingClientRect();
+      const anim = r && r.bottom > 0 && r.top < innerHeight ? fly(src, true) : null;
+      if (anim) {
+        dlg.classList.add('closing');
+        anim.onfinish = () => {
+          dlg.classList.remove('closing');
+          dlg.close();
+        };
+      } else dlg.close();
+    };
+    dlg.addEventListener('cancel', (e) => {
+      e.preventDefault();
+      shut();
     });
     dlg.addEventListener('close', () => {
       lenis()?.start();
@@ -50,7 +80,7 @@
     });
     dlg.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
-      if (t === dlg || t.closest('[data-lb-close]')) dlg.close();
+      if (t === dlg || t.closest('[data-lb-close]')) shut();
       const step = t.closest<HTMLElement>('[data-lb-step]');
       if (step) show(at + Number(step.dataset.lbStep));
     });
@@ -141,6 +171,18 @@
   }
   .next {
     right: 12px;
+  }
+  .lb.closing::backdrop {
+    opacity: 0;
+    transition: opacity 0.28s;
+  }
+  .lb.closing {
+    background: transparent;
+    border-color: transparent;
+  }
+  .lb.closing figcaption,
+  .lb.closing button {
+    opacity: 0;
   }
   .single .lb-nav {
     display: none;
