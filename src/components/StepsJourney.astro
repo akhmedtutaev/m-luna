@@ -1,12 +1,27 @@
 ---
 // "Fyra enkla steg": en fast scen där stegen glider förbi i sidled när man scrollar.
-// Varje steg har en egen animerad illustration som ritas upp när steget kommer fram.
+// Varje steg har en egen ritad illustration som visar just det steget, i loop:
+// 1 en markör väljer en maskin, 2 formuläret fylls i och skickas, svar med pris och leveranstid,
+// 3 bilen kör fram till kliniken och lämnar maskinen, 4 utbildning: handstycket sveper över en
+// behandlingsyta, pulserna tänds och momenten bockas av.
 const steps = [
   { t: 'Välj maskin', d: 'Titta igenom maskinerna och välj den teknik som passar din klinik.', k: 'scan' },
   { t: 'Begär offert', d: 'Skicka en förfrågan. Vi återkommer med pris och leveranstid.', k: 'send' },
   { t: 'Leverans', d: 'Installation och introduktion kan planeras i samband med leveransen.', k: 'route' },
   { t: 'Utbildning', d: 'Utbildning ingår, så att du kan börja behandla med trygghet.', k: 'badge' },
 ];
+// Steg 4: behandlingsytan har 3 rader x 5 pulser. Handstycket sveper rad för rad (sicksack);
+// varje puls tänds när handstycket passerar (tid som andel av en 6 s-loop).
+const xs = [80, 110, 140, 170, 200];
+const rows = [100, 140, 180];
+const dots = rows.flatMap((y, r) =>
+  xs.map((x) => {
+    const f = r === 1 ? (200 - x) / 120 : (x - 80) / 120;
+    const t = [0.05, 0.32, 0.59][r] + f * 0.22;
+    return { x, y, t: +t.toFixed(3) };
+  }),
+);
+const kt = (t: number) => `0;${t};${(t + 0.01).toFixed(3)};${(t + 0.05).toFixed(3)};0.9;0.94;1`;
 ---
 
 <section class="journey" data-journey aria-label="Så går det till">
@@ -21,65 +36,200 @@ const steps = [
         <article class="step" data-step>
           <div class="art" aria-hidden="true">
             {s.k === 'scan' && (
-              <div class="scan">
-                <svg class="orbit" viewBox="0 0 400 400">
-                  <circle cx="200" cy="200" r="180" class="ring dash" />
-                  <circle cx="200" cy="200" r="140" class="ring" />
-                  <circle cx="200" cy="20" r="6" class="sat" />
-                  <circle cx="340" cy="200" r="4" class="sat" />
-                </svg>
-                <img src="/images/m/qdtm-36/main.webp" alt="" loading="lazy" />
-                <span class="beam"></span>
-                <span class="chip c1">808 nm</span>
-                <span class="chip c2">IPL</span>
-                <span class="chip c3">1064 nm</span>
-              </div>
+              <svg viewBox="0 0 400 320" class="ill">
+                <g transform="translate(10 40)">
+                  <g transform="translate(0 0)">
+                    <rect x="20" y="0" width="100" height="200" rx="16" class="frame" />
+                    <rect x="50" y="18" width="40" height="30" rx="5" class="ln" />
+                    <path d="M70 48 V60" class="ln" />
+                    <rect x="44" y="60" width="52" height="98" rx="10" class="ln" />
+                    <circle cx="70" cy="78" r="4.5" class="rd" />
+                    <path d="M56 128 H84 M56 138 H84" class="mu" />
+                    <rect x="96" y="74" width="8" height="18" rx="3" class="ln" />
+                    <path d="M104 90 c16 8 16 40 -4 52" class="mu" />
+                    <rect x="40" y="158" width="60" height="8" rx="4" class="ln" />
+                    <circle cx="50" cy="176" r="6" class="ln" />
+                    <circle cx="90" cy="176" r="6" class="ln" />
+                    <text x="70" y="222" class="lbl">Diodlaser</text>
+                  </g>
+                  <g>
+                    <animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 -10;0 -10;0 0;0 0" keyTimes="0;0.46;0.5;0.88;0.93;1" dur="6s" repeatCount="indefinite" />
+                    <rect x="140" y="0" width="100" height="200" rx="16" class="frame" />
+                    <rect x="140" y="0" width="100" height="200" rx="16" class="frame-on">
+                      <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.46;0.5;0.88;0.93;1" dur="6s" repeatCount="indefinite" />
+                    </rect>
+                    <rect x="162" y="18" width="56" height="30" rx="5" class="ln" />
+                    <path d="M190 48 V60" class="ln" />
+                    <rect x="164" y="60" width="52" height="98" rx="10" class="ln" />
+                    <circle cx="190" cy="78" r="4.5" class="rd" />
+                    <path d="M176 128 H204 M176 138 H204" class="mu" />
+                    <rect x="216" y="74" width="8" height="18" rx="3" class="ln" />
+                    <path d="M224 90 c16 8 16 40 -4 52" class="mu" />
+                    <rect x="160" y="158" width="60" height="8" rx="4" class="ln" />
+                    <circle cx="170" cy="176" r="6" class="ln" />
+                    <circle cx="210" cy="176" r="6" class="ln" />
+                    <text x="190" y="222" class="lbl">Pikolaser</text>
+                    <g transform="translate(236 4)">
+                      <g>
+                        <animateTransform attributeName="transform" type="scale" values="0;0;1.25;1;1;0;0" keyTimes="0;0.48;0.53;0.56;0.88;0.92;1" dur="6s" repeatCount="indefinite" />
+                        <circle r="15" class="rd" />
+                        <path d="M-6 0 l4 4 8 -9" class="tick" />
+                      </g>
+                    </g>
+                  </g>
+                  <g transform="translate(240 0)">
+                    <rect x="20" y="0" width="100" height="200" rx="16" class="frame" />
+                    <rect x="46" y="22" width="48" height="26" rx="5" class="ln" />
+                    <path d="M70 48 V60" class="ln" />
+                    <rect x="44" y="60" width="52" height="98" rx="10" class="ln" />
+                    <circle cx="70" cy="78" r="4.5" class="rd" />
+                    <path d="M56 128 H84 M56 138 H84" class="mu" />
+                    <rect x="96" y="74" width="8" height="18" rx="3" class="ln" />
+                    <path d="M104 90 c16 8 16 40 -4 52" class="mu" />
+                    <rect x="40" y="158" width="60" height="8" rx="4" class="ln" />
+                    <circle cx="50" cy="176" r="6" class="ln" />
+                    <circle cx="90" cy="176" r="6" class="ln" />
+                    <text x="70" y="222" class="lbl">IPL</text>
+                  </g>
+                  <circle cx="200" cy="130" class="ripple">
+                    <animate attributeName="r" values="0;0;34;34" keyTimes="0;0.44;0.6;1" dur="6s" repeatCount="indefinite" />
+                    <animate attributeName="opacity" values="0;0;0.7;0;0" keyTimes="0;0.439;0.44;0.6;1" dur="6s" repeatCount="indefinite" />
+                  </circle>
+                  <g>
+                    <animateMotion path="M360 250 L200 130" keyPoints="0;0;1;1;0" keyTimes="0;0.08;0.42;0.93;1" calcMode="spline" keySplines="0 0 1 1;0.5 0 0.2 1;0 0 1 1;0 0 1 1" dur="6s" repeatCount="indefinite" />
+                    <animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;0.08;0.86;0.92;1" dur="6s" repeatCount="indefinite" />
+                    <g>
+                      <animateTransform attributeName="transform" type="scale" values="1;1;0.8;1;1" keyTimes="0;0.42;0.45;0.48;1" dur="6s" repeatCount="indefinite" />
+                      <path d="M0 0 L0 24 L6 18 L11 29 L16 27 L11 16 L19 16 Z" class="cursor" />
+                    </g>
+                  </g>
+                </g>
+              </svg>
             )}
             {s.k === 'send' && (
-              <svg viewBox="0 0 400 400" class="draw">
-                <rect x="95" y="70" width="190" height="250" rx="16" pathLength="1" class="stroke" />
-                <path d="M130 120h120M130 155h120M130 190h80" pathLength="1" class="stroke line" />
-                <path d="M130 240l26 26 52-56" pathLength="1" class="stroke tick" />
-                <path d="M210 300c60 30 110 0 150-70" pathLength="1" class="stroke dashpath" />
-                <path d="M330 175l50 30-58 8-6 32-14-30-38-10z" class="plane" />
+              <svg viewBox="0 0 400 320" class="ill">
+                <rect x="40" y="20" width="210" height="280" rx="18" class="card-bg ln" />
+                <rect x="66" y="44" width="96" height="10" rx="5" class="fill-t" />
+                {[0, 1, 2].map((i) => {
+                  const y = 76 + i * 52, w = [96, 120, 70][i], t = [0.05, 0.17, 0.29][i];
+                  return (
+                    <g>
+                      <rect x="66" y={y} width="44" height="6" rx="3" class="fill-m" />
+                      <rect x="66" y={y + 12} width="158" height="28" rx="7" class="box" />
+                      <rect x="78" y={y + 22} height="8" rx="4" class="fill-t">
+                        <animate attributeName="width" values={`0;0;${w};${w};0;0`} keyTimes={`0;${t};${t + 0.1};0.9;0.95;1`} dur="7s" repeatCount="indefinite" />
+                      </rect>
+                    </g>
+                  );
+                })}
+                <g transform="translate(145 258)">
+                  <g>
+                    <animateTransform attributeName="transform" type="scale" values="1;1;0.9;1;1" keyTimes="0;0.44;0.48;0.52;1" dur="7s" repeatCount="indefinite" />
+                    <rect x="-79" y="-17" width="158" height="34" rx="17" class="rd" />
+                    <text y="5" class="btn">Skicka förfrågan</text>
+                  </g>
+                </g>
+                <g>
+                  <animateMotion path="M145 258 C 230 262 300 200 318 120" keyPoints="0;0;1;1;0" keyTimes="0;0.5;0.68;0.95;1" calcMode="spline" keySplines="0 0 1 1;0.4 0 0.2 1;0 0 1 1;0 0 1 1" dur="7s" repeatCount="indefinite" />
+                  <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.49;0.5;0.68;0.72;1" dur="7s" repeatCount="indefinite" />
+                  <rect x="-18" y="-12" width="36" height="24" rx="4" class="env" />
+                  <path d="M-18 -12 L0 3 L18 -12" class="env-flap" />
+                </g>
+                <g transform="translate(318 110)">
+                  <g>
+                    <animateTransform attributeName="transform" type="scale" values="0;0;1.08;1;1;0;0" keyTimes="0;0.7;0.75;0.78;0.9;0.95;1" dur="7s" repeatCount="indefinite" />
+                    <rect x="-62" y="-52" width="124" height="94" rx="16" class="bubble" />
+                    <path d="M-20 42 L-34 62 L-2 42" class="bubble" />
+                    <text x="-44" y="-18" class="lbl l">Pris</text>
+                    <path d="M34 -26 l5 5 9 -10" class="tick red" />
+                    <text x="-44" y="14" class="lbl l">Leveranstid</text>
+                    <path d="M34 6 l5 5 9 -10" class="tick red" />
+                  </g>
+                </g>
               </svg>
             )}
             {s.k === 'route' && (
-              <svg viewBox="0 0 400 400" class="draw">
-                <g class="grid">
-                  {Array.from({ length: 9 }).map((_, r) =>
-                    Array.from({ length: 9 }).map((_, c) => <circle cx={40 + c * 40} cy={40 + r * 40} r="1.6" />),
-                  )}
+              <svg viewBox="0 0 400 320" class="ill clip">
+                <path d="M0 262 H400" class="ln" />
+                <path d="M0 284 H400" class="dash" />
+                <g>
+                  <rect x="252" y="118" width="120" height="144" rx="6" class="card-bg ln" />
+                  <path d="M242 122 L312 80 L382 122" class="ln" />
+                  <rect x="282" y="132" width="60" height="22" rx="5" class="rd" />
+                  <text x="312" y="147" class="btn sm">KLINIK</text>
+                  <rect x="266" y="172" width="24" height="24" rx="4" class="ln" />
+                  <rect x="334" y="172" width="24" height="24" rx="4" class="ln" />
+                  <rect x="296" y="206" width="32" height="56" rx="4" class="ln" />
                 </g>
-                <path id="route" d="M110 330C150 250 120 210 190 180S260 90 300 60" pathLength="1" class="stroke route" />
-                <path d="M190 180C230 200 280 220 320 250" pathLength="1" class="stroke route r2" />
-                <circle cx="110" cy="330" r="9" class="pin-dot home" />
-                <circle cx="300" cy="60" r="7" class="pin-dot p1" />
-                <circle cx="320" cy="250" r="7" class="pin-dot p2" />
-                <circle cx="190" cy="180" r="5" class="pin-dot p3" />
-                <g class="box">
-                  <rect x="-14" y="-12" width="28" height="24" rx="4" />
-                  <path d="M-14 -4h28M0 -12v8" />
+                <g>
+                  <animateMotion path="M160 238 L312 238" keyPoints="0;0;1;1;0" keyTimes="0;0.42;0.6;0.95;1" calcMode="spline" keySplines="0 0 1 1;0.4 0 0.2 1;0 0 1 1;0 0 1 1" dur="7s" repeatCount="indefinite" />
+                  <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.41;0.42;0.6;0.64;1" dur="7s" repeatCount="indefinite" />
+                  <rect x="-16" y="-16" width="32" height="32" rx="4" class="rd" />
+                  <path d="M-16 -6 H16 M0 -16 V-6" class="tape" />
                 </g>
-                <text x="128" y="352" class="lbl">Mölndal</text>
+                <g>
+                  <animateMotion path="M-90 252 L196 252" keyPoints="0;1;1;0" keyTimes="0;0.36;0.95;1" calcMode="spline" keySplines="0.3 0 0.15 1;0 0 1 1;0 0 1 1" dur="7s" repeatCount="indefinite" />
+                  <animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.88;0.92;1" dur="7s" repeatCount="indefinite" />
+                  <rect x="-84" y="-58" width="88" height="50" rx="7" class="card-bg ln" />
+                  <text x="-40" y="-28" class="van-t">M-LUNA</text>
+                  <path d="M4 -46 h26 l20 22 v16 h-46 z" class="card-bg ln" />
+                  <path d="M10 -40 h17 l14 15 h-31 z" class="win" />
+                  <circle cx="-58" cy="-6" r="11" class="wheel" />
+                  <circle cx="30" cy="-6" r="11" class="wheel" />
+                </g>
+                <g transform="translate(372 112)">
+                  <g>
+                    <animateTransform attributeName="transform" type="scale" values="0;0;1.25;1;1;0;0" keyTimes="0;0.62;0.67;0.7;0.88;0.92;1" dur="7s" repeatCount="indefinite" />
+                    <circle r="16" class="rd" />
+                    <path d="M-6 0 l4 4 8 -9" class="tick" />
+                  </g>
+                </g>
               </svg>
             )}
             {s.k === 'badge' && (
-              <svg viewBox="0 0 400 400" class="draw">
-                <defs>
-                  <path id="badge-circle" d="M200 200m-135 0a135 135 0 1 1 270 0a135 135 0 1 1 -270 0" />
-                </defs>
-                <g class="spin">
-                  <text class="ring-text">
-                    <textPath href="#badge-circle">UTBILDNING INGÅR · M-LUNA SVERIGE · UTBILDNING INGÅR · M-LUNA SVERIGE ·</textPath>
-                  </text>
+              <svg viewBox="0 0 400 320" class="ill">
+                <path d="M200 246 V282 M150 286 H250" class="ln" />
+                <rect x="30" y="24" width="340" height="222" rx="18" class="card-bg ln" />
+                <circle cx="52" cy="44" r="3.5" class="fill-m" />
+                <circle cx="64" cy="44" r="3.5" class="fill-m" />
+                <circle cx="76" cy="44" r="3.5" class="fill-m" />
+                <rect x="160" y="40" width="80" height="8" rx="4" class="fill-m" />
+                <rect x="52" y="64" width="176" height="150" rx="14" class="area" />
+                {dots.map((d) => (
+                  <circle cx={d.x} cy={d.y} class="pulse">
+                    <animate attributeName="r" values="0;0;11;6;6;0;0" keyTimes={kt(d.t)} dur="6s" repeatCount="indefinite" />
+                    <animate attributeName="opacity" values="0;0;1;0.9;0.9;0;0" keyTimes={kt(d.t)} dur="6s" repeatCount="indefinite" />
+                  </circle>
+                ))}
+                {[0, 1, 2].map((i) => {
+                  const y = 92 + i * 45, t = [0.27, 0.54, 0.81][i];
+                  const k = `0;${t};${(t + 0.02).toFixed(2)};0.9;0.94;1`;
+                  return (
+                    <g>
+                      <rect x="248" y={y - 11} width="22" height="22" rx="6" class="chk">
+                        <animate attributeName="fill-opacity" values="0;0;1;1;0;0" keyTimes={k} dur="6s" repeatCount="indefinite" />
+                      </rect>
+                      <path d={`M253 ${y} l4 4 8 -9`} class="tick">
+                        <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes={k} dur="6s" repeatCount="indefinite" />
+                      </path>
+                      <rect x="280" y={y - 4} width={[66, 52, 72][i]} height="8" rx="4" class="fill-m" />
+                    </g>
+                  );
+                })}
+                <rect x="52" y="226" width="296" height="6" rx="3" class="track-bg" />
+                <rect x="52" y="226" height="6" rx="3" class="rd">
+                  <animate attributeName="width" values="0;0;296;296;0;0" keyTimes="0;0.05;0.81;0.9;0.94;1" dur="6s" repeatCount="indefinite" />
+                </rect>
+                <g>
+                  <animateMotion path="M80 100 H200 L200 140 H80 L80 180 H200" keyPoints="0;0;0.2727;0.3636;0.6364;0.7273;1;1;0" keyTimes="0;0.05;0.27;0.32;0.54;0.59;0.81;0.95;1" dur="6s" repeatCount="indefinite" />
+                  <animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;0.04;0.88;0.92;1" dur="6s" repeatCount="indefinite" />
+                  <path d="M10 -58 C 30 -76 60 -70 70 -92" class="mu" />
+                  <g transform="rotate(20)">
+                    <rect x="-9" y="-62" width="18" height="52" rx="9" class="hand" />
+                    <rect x="-6" y="-12" width="12" height="10" rx="3" class="hand" />
+                  </g>
+                  <circle r="5" class="glow" />
                 </g>
-                <circle cx="200" cy="200" r="100" pathLength="1" class="stroke" />
-                <path d="M130 195l70-32 70 32-70 32z" pathLength="1" class="stroke cap" />
-                <path d="M160 210v26c0 12 18 22 40 22s40-10 40-22v-26M270 195v36" pathLength="1" class="stroke cap" />
-                <path d="M88 96l6 14 14 6-14 6-6 14-6-14-14-6 14-6z" class="spark s1" />
-                <path d="M316 300l5 11 11 5-11 5-5 11-5-11-11-5 11-5z" class="spark s2" />
-                <path d="M320 84l4 8 8 4-8 4-4 8-4-8-8-4 8-4z" class="spark s3" />
               </svg>
             )}
           </div>
@@ -116,7 +266,9 @@ const steps = [
       const r = sec.getBoundingClientRect();
       const total = sec.offsetHeight - innerHeight;
       const p = Math.max(0, Math.min(1, -r.top / total));
-      const max = track.scrollWidth - track.clientWidth;
+      const last = items[items.length - 1];
+      const pad = parseFloat(getComputedStyle(track).paddingLeft) || 0;
+      const max = Math.max(0, last.offsetLeft + last.offsetWidth + pad - track.clientWidth);
       track.style.transform = `translate3d(${-p * max}px,0,0)`;
       fill.style.transform = `scaleX(${p})`;
       const active = Math.round(p * (items.length - 1));
@@ -127,7 +279,10 @@ const steps = [
     (window as any).lenis?.on('scroll', tick);
     addEventListener('resize', tick);
     tick();
-    if (reduce) items.forEach((s) => s.classList.add('on'));
+    if (reduce) {
+      items.forEach((s) => s.classList.add('on'));
+      sec.querySelectorAll<SVGSVGElement>('svg.ill').forEach((svg) => svg.pauseAnimations());
+    }
   });
 </script>
 
@@ -247,242 +402,159 @@ const steps = [
     max-width: 30ch;
   }
 
-  /* Gemensamt för ritade linjer */
-  .stroke {
+  /* Illustrationer: samma linjestil i alla fyra steg, egna SMIL-loopar i SVG:en */
+  .ill {
+    max-width: 520px;
+  }
+  .ill.clip {
+    overflow: hidden !important;
+  }
+  .ln,
+  .mu {
     fill: none;
     stroke: var(--text);
     stroke-width: 3;
     stroke-linecap: round;
     stroke-linejoin: round;
-    stroke-dasharray: 1;
-    stroke-dashoffset: 1;
   }
-  .step.on .stroke {
-    stroke-dashoffset: 0;
-    transition: stroke-dashoffset 1.4s cubic-bezier(0.6, 0, 0.2, 1) 0.2s;
-  }
-
-  /* 1. Välj maskin: skanner runt maskinen */
-  .scan {
-    position: relative;
-    height: 100%;
-    max-width: 100%;
-    aspect-ratio: 1;
-    display: grid;
-    place-items: center;
-  }
-  .scan .orbit {
-    position: absolute;
-    inset: 0;
-    animation: spin 24s linear infinite;
-  }
-  .scan .ring {
-    fill: none;
-    stroke: var(--line);
-    stroke-width: 1.5;
-  }
-  .scan .ring.dash {
-    stroke: var(--red);
-    stroke-dasharray: 4 10;
-  }
-  .scan .sat {
-    fill: var(--red);
-  }
-  .scan img {
-    height: 82%;
-    width: auto;
-    position: relative;
-    filter: drop-shadow(0 20px 30px var(--drop));
-  }
-  .beam {
-    position: absolute;
-    left: 18%;
-    right: 18%;
-    height: 2px;
-    top: 12%;
-    background: linear-gradient(90deg, transparent, var(--red), transparent);
-    box-shadow: 0 0 18px 4px color-mix(in srgb, var(--red) 55%, transparent);
-    animation: beam 2.6s ease-in-out infinite;
-  }
-  .chip {
-    position: absolute;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    padding: 6px 10px;
-    border-radius: 999px;
-    border: 1px solid var(--line);
-    background: var(--bg);
-    color: var(--text);
-    animation: float 4s ease-in-out infinite;
-  }
-  .c1 {
-    left: 0;
-    top: 26%;
-  }
-  .c2 {
-    right: 2%;
-    top: 14%;
-    animation-delay: -1.3s;
-    color: var(--red);
-  }
-  .c3 {
-    right: 0;
-    bottom: 24%;
-    animation-delay: -2.6s;
-  }
-  @keyframes beam {
-    0%,
-    100% {
-      top: 12%;
-    }
-    50% {
-      top: 86%;
-    }
-  }
-  @keyframes float {
-    50% {
-      transform: translateY(-10px);
-    }
-  }
-  @keyframes spin {
-    to {
-      rotate: 360deg;
-    }
-  }
-
-  /* 2. Begär offert: dokument som skrivs, bock och pappersflygplan */
-  .tick {
-    stroke: var(--red);
-    stroke-width: 5;
-  }
-  .dashpath {
+  .mu {
     stroke: var(--muted);
+    stroke-width: 2.5;
+  }
+  .card-bg {
+    fill: var(--bg);
+  }
+  .frame {
+    fill: var(--bg);
+    stroke: var(--line);
     stroke-width: 2;
   }
-  .plane {
-    fill: var(--red);
-    opacity: 0;
-    transform-origin: 340px 200px;
-    transform: translate(-120px, 110px) rotate(20deg) scale(0.6);
-  }
-  .step.on .plane {
-    opacity: 1;
-    transform: none;
-    transition: transform 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.9s, opacity 0.3s 0.9s;
-    animation: float 3s ease-in-out 2.4s infinite;
-  }
-
-  /* 3. Leverans: rutt från Mölndal med paket som åker */
-  .grid circle {
-    fill: var(--dim);
-  }
-  .route {
+  .frame-on {
+    fill: color-mix(in srgb, var(--red) 8%, transparent);
     stroke: var(--red);
     stroke-width: 3;
   }
-  .r2 {
-    stroke: var(--muted);
-  }
-  .pin-dot {
-    fill: var(--card);
-    stroke: var(--text);
-    stroke-width: 3;
-    transform-box: fill-box;
-    transform-origin: center;
-    transform: scale(0);
-    transition: transform 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
-  }
-  .step.on .pin-dot {
-    transform: none;
-  }
-  .step.on .p1 {
-    transition-delay: 1.3s;
-  }
-  .step.on .p2 {
-    transition-delay: 1.5s;
-  }
-  .step.on .p3 {
-    transition-delay: 0.9s;
-  }
-  .home {
+  .rd {
     fill: var(--red);
-    stroke: var(--red);
-    animation: pulse 2s ease-out infinite;
   }
-  @keyframes pulse {
-    0% {
-      filter: drop-shadow(0 0 0 var(--red));
-    }
-    100% {
-      filter: drop-shadow(0 0 14px transparent);
-    }
+  .fill-t {
+    fill: var(--text);
+  }
+  .fill-m {
+    fill: var(--muted);
+    opacity: 0.6;
   }
   .box {
-    fill: var(--red);
-    stroke: var(--on-red);
+    fill: none;
+    stroke: var(--line);
     stroke-width: 2;
-    offset-path: path('M110 330C150 250 120 210 190 180S260 90 300 60');
-    offset-rotate: 0deg;
-    offset-distance: 0%;
-    opacity: 0;
   }
-  .step.on .box {
-    opacity: 1;
-    animation: drive 4s 1.2s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+  .tick {
+    fill: none;
+    stroke: var(--on-red);
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
-  @keyframes drive {
-    0% {
-      offset-distance: 0%;
-    }
-    70%,
-    100% {
-      offset-distance: 100%;
-    }
+  .tick.red {
+    stroke: var(--red);
   }
   .lbl {
     fill: var(--muted);
+    font: 600 14px var(--sans);
+    text-anchor: middle;
+  }
+  .lbl.l {
+    fill: var(--text);
+    text-anchor: start;
+    font-size: 15px;
+  }
+  .btn {
+    fill: var(--on-red);
     font: 700 14px var(--sans);
-    letter-spacing: 0.05em;
+    text-anchor: middle;
   }
-
-  /* 4. Utbildning: märke med roterande text */
-  .spin {
-    transform-origin: 200px 200px;
-    animation: spin 18s linear infinite;
+  .btn.sm {
+    font-size: 11px;
+    letter-spacing: 0.12em;
   }
-  .ring-text {
-    fill: var(--muted);
-    font: 700 15px var(--sans);
-    letter-spacing: 0.22em;
+  .cursor {
+    fill: var(--text);
+    stroke: var(--bg);
+    stroke-width: 2;
+    stroke-linejoin: round;
   }
-  .cap {
+  .ripple {
+    fill: none;
     stroke: var(--red);
+    stroke-width: 2;
+  }
+  .env {
+    fill: var(--bg);
+    stroke: var(--red);
+    stroke-width: 2.5;
+  }
+  .env-flap {
+    fill: none;
+    stroke: var(--red);
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+  }
+  .bubble {
+    fill: var(--card);
+    stroke: var(--red);
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+  }
+  .dash {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 3;
+    stroke-dasharray: 16 14;
+  }
+  .tape {
+    fill: none;
+    stroke: var(--on-red);
+    stroke-width: 2;
+    opacity: 0.7;
+  }
+  .van-t {
+    fill: var(--muted);
+    font: 700 11px var(--sans);
+    letter-spacing: 0.1em;
+    text-anchor: middle;
+  }
+  .win {
+    fill: var(--line);
+  }
+  .wheel {
+    fill: var(--bg);
+    stroke: var(--text);
     stroke-width: 4;
   }
-  .spark {
+  .area {
+    fill: color-mix(in srgb, var(--red) 5%, transparent);
+    stroke: var(--line);
+    stroke-width: 2;
+    stroke-dasharray: 6 6;
+  }
+  .pulse {
     fill: var(--red);
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: twinkle 2.4s ease-in-out infinite;
   }
-  .s2 {
-    animation-delay: -0.8s;
+  .chk {
+    fill: var(--red);
+    stroke: var(--line);
+    stroke-width: 2;
   }
-  .s3 {
-    animation-delay: -1.6s;
+  .track-bg {
+    fill: var(--line);
+  }
+  .hand {
     fill: var(--text);
   }
-  @keyframes twinkle {
-    0%,
-    100% {
-      transform: scale(0.4) rotate(0deg);
-      opacity: 0.3;
-    }
-    50% {
-      transform: scale(1) rotate(45deg);
-      opacity: 1;
-    }
+  .glow {
+    fill: var(--red);
+    filter: drop-shadow(0 0 8px var(--red));
   }
 
   /* Framstegslinje med de fyra stegen */
@@ -583,16 +655,6 @@ const steps = [
     }
     .path {
       display: none;
-    }
-    .scan .orbit,
-    .beam,
-    .chip,
-    .spin,
-    .spark,
-    .home,
-    .step.on .box,
-    .step.on .plane {
-      animation: none;
     }
   }
 </style>
