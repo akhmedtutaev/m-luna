@@ -38,6 +38,16 @@ const href = m ? `/begar-offert?maskin=${encodeURIComponent(m.model)}` : '/begar
 <script>
   const box = document.querySelector<HTMLElement>('[data-nudge]');
   const KEY = 'mluna-nudge';
+  // krysset och Esc stänger alltid kortet
+  const hide = () => {
+    if (!box) return;
+    box.classList.remove('on');
+    setTimeout(() => (box.hidden = true), 500);
+  };
+  box?.querySelector('[data-nudge-x]')?.addEventListener('click', hide);
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && box?.classList.contains('on')) hide();
+  });
   if (box && !sessionStorage.getItem(KEY)) {
     let shown = false;
     const show = () => {
@@ -57,10 +67,6 @@ const href = m ? `/begar-offert?maskin=${encodeURIComponent(m.model)}` : '/begar
       }
       requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('on')));
       off();
-    };
-    const hide = () => {
-      box.classList.remove('on');
-      setTimeout(() => (box.hidden = true), 500);
     };
     const story = document.querySelector<HTMLElement>('[data-story]');
     const check = () => {
@@ -84,15 +90,11 @@ const href = m ? `/begar-offert?maskin=${encodeURIComponent(m.model)}` : '/begar
       addEventListener('scroll', check, { passive: true });
       if (matchMedia('(hover: hover)').matches) document.addEventListener('mouseout', leave);
     }, 4000);
-    box.querySelector('[data-nudge-x]')!.addEventListener('click', hide);
     // ljuskägla som följer musen över kortet
     box.addEventListener('pointermove', (e) => {
       const r = box.getBoundingClientRect();
       box.style.setProperty('--mx', `${e.clientX - r.left}px`);
       box.style.setProperty('--my', `${e.clientY - r.top}px`);
-    });
-    addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && box.classList.contains('on')) hide();
     });
   }
 </script>
@@ -298,6 +300,7 @@ const href = m ? `/begar-offert?maskin=${encodeURIComponent(m.model)}` : '/begar
     cursor: pointer;
     border-radius: 4px;
     transition: color 0.2s, transform 0.3s;
+    z-index: 3; /* över textytan, annars träffar klicket texten i stället för krysset */
   }
   .x:hover {
     color: var(--text);
