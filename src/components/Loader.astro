@@ -1,50 +1,24 @@
 ---
-import Wordmark from './Wordmark.astro';
-// M-Lunas laddningsskärm, byggd på React Bits "LatticeLoader" (https://reactbits.dev, MIT + Commons Clause),
-// omskriven utan React. Visas när sidan öppnas eller laddas om, och direkt när man klickar på en
-// länk till en annan sida (klockan fortsätter då på nästa sida). Minst en sekund, sedan bockas den
-// av och glider undan. Utan JavaScript göms den av sig själv.
-
-// Mönstret "orbit", 3 x 3: åtta prickar i en ring, hålet i mitten.
-const cells: (number | null)[] = [0, 1, 2, 7, null, 3, 6, 5, 4];
-const step = 90;
-const d = step * 1.2;
-const cycle = Math.round(8 * d);
-const done = [2, 3, 5, 7]; // bocken
+// M-Lunas laddningsskärm: bara vår måne mitt på skärmen.
+// Månen går mjukt genom sina faser medan en tunn ljusbåge kretsar runt den (accentfärgen: blå i ljust läge,
+// orange i Eclipse). Visas när sidan öppnas och direkt när man klickar på en länk till en annan sida.
+// När sidan är klar glider månen in i loggans skära, tonar ut och skärmen glider undan.
+// Utan JavaScript göms den av sig själv.
+import { MOON_D, MOON_X, MOON_Y, MOON_W } from '../scripts/moon-mark';
 ---
 
 <div class="loader" data-loader aria-hidden="false">
-  <div class="loader-inner">
-    <p class="loader-brand"><Wordmark /></p>
-    <span
-      role="status"
-      class="lattice-loader"
-      data-status="working"
-      data-shape="round"
-      data-glow
-      style={`--ll-cycle:${cycle}ms`}
-    >
-      <span class="lattice-loader__grid" aria-hidden="true">
-        <span class="lattice-loader__layer lattice-loader__run">
-          {cells.map((u) =>
-            u == null ? (
-              <span class="lattice-loader__cell" data-hole />
-            ) : (
-              <span class="lattice-loader__cell" style={`animation-delay:${Math.round(u * d) - cycle * 2}ms`} />
-            ),
-          )}
-        </span>
-        <span class="lattice-loader__layer lattice-loader__mark">
-          {cells.map((_, i) => (done.includes(i) ? <span class="lattice-loader__cell" data-on /> : <span class="lattice-loader__cell" />))}
-        </span>
-      </span>
-      <span class="lattice-loader__label" aria-hidden="true">
-        <span class="lattice-loader__text" data-active data-t="working">Laddar</span>
-        <span class="lattice-loader__text" data-t="done">Klart på</span>
-      </span>
-      <span class="lattice-loader__timer" aria-hidden="true" data-timer>0.0s</span>
-      <span class="lattice-loader__sr" data-sr>Laddar sidan</span>
-    </span>
+  <div class="ld-moon" role="status">
+    <svg viewBox="-16 -16 32 32" aria-hidden="true">
+      <circle class="ld-orbit" r="13.5" pathLength="100" />
+      <g transform="rotate(135)">
+        <circle class="ld-disc" r="9" />
+        <path class="ld-lit" data-ld-lit d="" />
+      </g>
+      <path class="ld-mark" data-ld-mark d={MOON_D}
+        transform={`translate(-9 -9) scale(${18 / MOON_W}) translate(${-MOON_X} ${-MOON_Y})`} />
+    </svg>
+    <span class="ld-sr" data-sr>Laddar sidan</span>
   </div>
 </div>
 <noscript><style is:inline>.loader{display:none!important}</style></noscript>
@@ -52,63 +26,89 @@ const done = [2, 3, 5, 7]; // bocken
 <script is:inline>
   (function () {
     var KEY = 'mluna-load';
-    var MIN = 1000;
+    var MIN = 700;
     var el = document.querySelector('[data-loader]');
-    var box = el.querySelector('.lattice-loader');
-    var timer = el.querySelector('[data-timer]');
+    var lit = el.querySelector('[data-ld-lit]');
+    var mark = el.querySelector('[data-ld-mark]');
     var sr = el.querySelector('[data-sr]');
-    var texts = el.querySelectorAll('[data-t]');
     var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var en = document.documentElement.lang === 'en';
     var resolveReady;
     window.__mlunaReady = new Promise(function (r) { resolveReady = r; });
+
+    // samma månfas som dag/natt-knappen: belyst halva + elliptisk skuggkant
+    var phase = function (t) {
+      var k = Math.cos(t * Math.PI);
+      return 'M0 -9A9 9 0 0 1 0 9A' + Math.abs(k * 9).toFixed(3) + ' 9 0 0 ' + (k > 0 ? 0 : 1) + ' 0 -9Z';
+    };
+    var LOGO = 0.374; // loggans skära
+    var raf = 0, t0 = 0, cur = LOGO, landing = false;
+    var draw = function (t, w) {
+      cur = t;
+      lit.setAttribute('d', phase(t));
+      lit.style.opacity = String(w);
+      mark.style.opacity = String(1 - w);
+    };
+    // fasen gungar mjukt mellan smal skära och halvmåne
+    var loop = function (now) {
+      if (!t0) t0 = now;
+      var s = (now - t0) / 1000;
+      draw(LOGO + 0.15 * Math.sin(s * 2.6), 1);
+      if (!landing) raf = requestAnimationFrame(loop);
+    };
+    // vid "klar": fasen glider till loggans skära och tonar över i loggans exakta måne
+    var land = function (done) {
+      landing = true;
+      cancelAnimationFrame(raf);
+      var from = cur, a0 = performance.now();
+      var step = function (now) {
+        var p = Math.min(1, (now - a0) / 320);
+        var e = 1 - Math.pow(1 - p, 3);
+        draw(from + (LOGO - from) * e, 1 - e);
+        if (p < 1) requestAnimationFrame(step);
+        else done();
+      };
+      requestAnimationFrame(step);
+    };
 
     var start = Date.now();
     try {
       var saved = Number(sessionStorage.getItem(KEY));
-      if (saved && start - saved < 8000) start = saved; // klockan fortsätter från klicket
+      if (saved && start - saved < 8000) start = saved; // tiden räknas från klicket på förra sidan
       sessionStorage.removeItem(KEY);
     } catch (e) {}
 
-    var tick;
-    var fmt = function (ms) { return (Math.floor(ms / 100) / 10).toFixed(1) + 's'; };
-    var run = function () {
-      clearInterval(tick);
-      timer.textContent = fmt(Date.now() - start);
-      tick = setInterval(function () { timer.textContent = fmt(Date.now() - start); }, 100);
-    };
-    var setStatus = function (s) {
-      box.dataset.status = s;
-      texts.forEach(function (t) { t.toggleAttribute('data-active', t.dataset.t === s); });
-    };
-
     var show = function () {
-      setStatus('working');
-      sr.textContent = (document.documentElement.lang === 'en' ? 'Loading page' : 'Laddar sidan');
-      el.classList.remove('gone');
+      sr.textContent = en ? 'Loading page' : 'Laddar sidan';
+      el.classList.remove('gone', 'landed');
       el.setAttribute('aria-hidden', 'false');
-      run();
+      landing = false;
+      t0 = 0;
+      if (!reduce) raf = requestAnimationFrame(loop);
     };
     var hide = function () {
-      clearInterval(tick);
-      var took = Date.now() - start;
-      timer.textContent = fmt(took);
-      setStatus('done');
-      sr.textContent = (document.documentElement.lang === 'en' ? 'Page loaded' : 'Sidan är laddad');
-      setTimeout(function () {
-        el.classList.add('gone');
-        el.setAttribute('aria-hidden', 'true');
-        resolveReady();
-      }, reduce ? 150 : 450);
+      sr.textContent = en ? 'Page loaded' : 'Sidan är laddad';
+      var go = function () {
+        el.classList.add('landed');
+        setTimeout(function () {
+          el.classList.add('gone');
+          el.setAttribute('aria-hidden', 'true');
+          resolveReady();
+        }, reduce ? 0 : 200);
+      };
+      if (reduce) go();
+      else land(go);
     };
 
-    run();
+    if (reduce) draw(LOGO, 0);
+    else raf = requestAnimationFrame(loop);
     var finish = function () { setTimeout(hide, Math.max(0, MIN - (Date.now() - start))); };
     if (document.readyState === 'complete') finish();
     else addEventListener('load', finish, { once: true });
 
     // Tillbaka-knappen kan visa en sparad sida: göm skärmen direkt
     addEventListener('pageshow', function (e) {
-      if (e.persisted) { clearInterval(tick); el.classList.add('gone'); resolveReady(); }
+      if (e.persisted) { cancelAnimationFrame(raf); el.classList.add('gone'); resolveReady(); }
     });
 
     // Klick på en länk till en annan sida på webbplatsen: visa skärmen direkt
@@ -136,10 +136,10 @@ const done = [2, 3, 5, 7]; // bocken
     display: grid;
     place-items: center;
     background: var(--bg);
-    color: var(--fg);
+    color: var(--text);
     clip-path: inset(0 0 0 0);
     transition:
-      clip-path 0.8s cubic-bezier(0.76, 0, 0.24, 1),
+      clip-path 0.7s cubic-bezier(0.76, 0, 0.24, 1),
       visibility 0s 0s;
     animation: loader-failsafe 0s 6s forwards;
   }
@@ -147,8 +147,8 @@ const done = [2, 3, 5, 7]; // bocken
     clip-path: inset(0 0 100% 0);
     visibility: hidden;
     transition:
-      clip-path 0.8s cubic-bezier(0.76, 0, 0.24, 1),
-      visibility 0s 0.8s;
+      clip-path 0.7s cubic-bezier(0.76, 0, 0.24, 1),
+      visibility 0s 0.7s;
     animation: none;
   }
   /* Om något skulle hänga sig: skärmen går ändå undan efter 6 sekunder */
@@ -157,186 +157,77 @@ const done = [2, 3, 5, 7]; // bocken
       visibility: hidden;
     }
   }
-  .loader-inner {
-    display: grid;
-    justify-items: center;
-    gap: 28px;
-  }
-  .loader-brand {
-    margin: 0;
-    font-family: var(--mega);
-    font-size: clamp(28px, 4vw, 44px);
-    letter-spacing: 0.04em;
-    line-height: 1;
-  }
-  .loader .lattice-loader {
-    --ll-cell: 10px;
-    --ll-gap: 4px;
-    --ll-font: 15px;
-    --ll-color: var(--fg);
-    --ll-mark: var(--red);
-    --ll-glow: color-mix(in srgb, var(--red) 70%, transparent);
-    --ll-mark-glow: var(--red);
-  }
-
-  /* ---- LatticeLoader (React Bits), oförändrad CSS ---- */
-  .lattice-loader {
-    --ll-n: 3;
-    --ll-cell: 6px;
-    --ll-gap: 2px;
-    --ll-font: 14px;
-    --ll-color: currentColor;
-    --ll-mark: #22c55e;
-    --ll-idle: 0.15;
-    --ll-glow: currentColor;
-    --ll-mark-glow: #22c55e;
-    --ll-peak: 1;
-    --ll-cycle: 864ms;
-    --ll-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-    --ll-ease-in-out: cubic-bezier(0.4, 0, 0.3, 1);
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: calc(var(--ll-font) * 0.625);
-    font-family: inherit;
-    font-size: var(--ll-font);
-    line-height: 1;
-  }
-  .lattice-loader__grid {
-    display: grid;
-    flex: none;
-  }
-  .lattice-loader__layer {
-    grid-area: 1 / 1;
-    display: grid;
-    grid-template-columns: repeat(var(--ll-n), var(--ll-cell));
-    gap: var(--ll-gap);
-  }
-  .lattice-loader__cell {
-    width: var(--ll-cell);
-    height: var(--ll-cell);
-    border-radius: max(1px, calc(var(--ll-cell) * 0.25));
-    background: var(--ll-color);
-    opacity: var(--ll-idle);
-  }
-  .lattice-loader[data-shape='round'] .lattice-loader__cell {
-    border-radius: 50%;
-  }
-  .lattice-loader[data-glow] .lattice-loader__run .lattice-loader__cell:not([data-hole]) {
-    box-shadow: 0 0 calc(var(--ll-cell) * 1.2) calc(var(--ll-cell) * 0.12) var(--ll-glow);
-  }
-  .lattice-loader[data-glow] .lattice-loader__mark .lattice-loader__cell[data-on] {
-    box-shadow: 0 0 calc(var(--ll-cell) * 1.2) calc(var(--ll-cell) * 0.12) var(--ll-mark-glow);
-  }
-  .lattice-loader__run {
-    transition: opacity 200ms ease;
-  }
-  .lattice-loader__run .lattice-loader__cell {
-    animation: lattice-on var(--ll-cycle) var(--ll-ease-in-out) infinite;
-  }
-  .lattice-loader__run .lattice-loader__cell[data-hole] {
-    animation: none;
-    opacity: calc(var(--ll-idle) * 0.47);
-  }
-  .lattice-loader__mark {
-    opacity: 0;
-    transform: scale(0.9);
-    transform-origin: center;
+  .ld-moon {
+    width: 64px;
+    height: 64px;
+    animation: ld-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
     transition:
-      opacity 160ms var(--ll-ease-out),
-      transform 160ms var(--ll-ease-out);
+      transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 0.4s;
   }
-  .lattice-loader__mark .lattice-loader__cell {
-    transition:
-      opacity 200ms ease,
-      background-color 200ms ease;
+  .ld-moon svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
   }
-  .lattice-loader__mark .lattice-loader__cell[data-on] {
-    background: var(--ll-mark);
-    opacity: var(--ll-peak);
-  }
-  .lattice-loader:not([data-status='working']) .lattice-loader__run {
+  .loader.landed .ld-moon {
+    transform: scale(0.88);
     opacity: 0;
   }
-  .lattice-loader:not([data-status='working']) .lattice-loader__run .lattice-loader__cell {
-    animation-play-state: paused;
+  @keyframes ld-in {
+    from {
+      opacity: 0;
+      transform: scale(0.92);
+    }
   }
-  .lattice-loader:not([data-status='working']) .lattice-loader__mark {
-    opacity: 1;
-    transform: none;
-    transition:
-      opacity 200ms ease,
-      transform 200ms var(--ll-ease-out);
+  .ld-disc {
+    fill: currentColor;
+    opacity: 0.08;
   }
-  .lattice-loader__label {
-    display: inline-grid;
-    font-weight: 500;
-    letter-spacing: -0.015em;
+  .ld-lit,
+  .ld-mark {
+    fill: currentColor;
   }
-  .lattice-loader__text {
-    grid-area: 1 / 1;
-    align-self: center;
-    white-space: nowrap;
+  .ld-mark {
     opacity: 0;
-    filter: blur(2px);
-    transition:
-      opacity 200ms ease,
-      filter 200ms ease;
   }
-  .lattice-loader__text[data-active] {
-    opacity: 1;
-    filter: blur(0);
+  /* tunn båge som kretsar runt månen */
+  .ld-orbit {
+    fill: none;
+    stroke: var(--red);
+    stroke-width: 0.9;
+    stroke-linecap: round;
+    stroke-dasharray: 22 78;
+    transform-origin: 0 0;
+    animation: ld-spin 1.4s cubic-bezier(0.5, 0.1, 0.5, 0.9) infinite;
+    filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--red) 70%, transparent));
+    transition: opacity 0.25s;
   }
-  .lattice-loader__timer {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: calc(var(--ll-font) * 0.84);
-    font-variant-numeric: tabular-nums;
-    opacity: 0.75;
-    white-space: nowrap;
-    padding: 0.32em 0.5em;
-    background: color-mix(in srgb, currentColor 7%, transparent);
-    border-radius: 6px;
+  .loader.landed .ld-orbit {
+    opacity: 0;
   }
-  .lattice-loader__sr {
+  @keyframes ld-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .ld-sr {
     position: absolute;
     width: 1px;
     height: 1px;
     margin: -1px;
-    padding: 0;
-    border: 0;
     overflow: hidden;
     clip: rect(0 0 0 0);
     white-space: nowrap;
   }
-  @keyframes lattice-on {
-    0%,
-    100% {
-      opacity: var(--ll-idle);
-      transform: scale(0.78);
-    }
-    18%,
-    42% {
-      opacity: var(--ll-peak);
-      transform: scale(1);
-    }
-    62% {
-      opacity: var(--ll-idle);
-      transform: scale(0.78);
-    }
-  }
   @media (prefers-reduced-motion: reduce) {
-    .lattice-loader span {
-      transition: none;
-    }
-    .lattice-loader__run .lattice-loader__cell {
+    .ld-orbit {
       animation: none;
-      opacity: 0.7;
+      stroke-dasharray: none;
+      opacity: 0.25;
     }
-    .lattice-loader .lattice-loader__mark {
-      transform: none;
-    }
-    .lattice-loader .lattice-loader__text {
-      filter: none;
+    .ld-moon {
+      animation: none;
     }
     .loader,
     .loader.gone {

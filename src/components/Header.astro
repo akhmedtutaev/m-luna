@@ -48,10 +48,11 @@ const menu = [
         var ph = document.querySelector('[data-moon-phase]');
         var mark = document.querySelector('[data-moon-mark]');
         var disc = document.querySelector('[data-moon-disc]');
-        var rest = t <= 0.376;
+        // de sista bitarna mot ljust läge tonar fasen mjukt över i loggans måne (ingen hackig växling)
+        var w = Math.max(0, Math.min(1, (t - 0.374) / 0.16));
         if (lit) lit.setAttribute('d', window.__moonPath(t));
-        if (ph) ph.style.display = rest ? 'none' : '';
-        if (mark) mark.style.display = rest ? '' : 'none';
+        if (ph) ph.style.opacity = String(w);
+        if (mark) mark.style.opacity = String(1 - w);
         if (disc) disc.style.opacity = String(0.14 * Math.min(1, (t - 0.374) / 0.2));
         window.__moonT = t;
       };

@@ -378,16 +378,18 @@ const frames: Frame[] = [
     border-radius: 50%;
     background: radial-gradient(closest-side, var(--stage-1), var(--stage-2) 55%, transparent);
   }
+  /* ringarna tonar bort innan de når texten och knappen till höger */
   .rings {
     position: absolute;
-    left: 30%;
-    top: 55%;
-    translate: -50% -50%;
+    inset: 0;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(to right, #000 38%, transparent 54%);
+    mask-image: linear-gradient(to right, #000 38%, transparent 54%);
   }
   .rings i {
     position: absolute;
-    left: 50%;
-    top: 50%;
+    left: 30%;
+    top: 55%;
     border: 1px dashed var(--line);
     border-radius: 50%;
     translate: -50% -50%;
@@ -723,11 +725,12 @@ const frames: Frame[] = [
     border-color: var(--red);
     transform: scale(1.4);
   }
+  /* framstegslinjen slutar ovanför den runda utbildningsknappen på högerkanten */
   .bar {
     position: absolute;
     right: clamp(12px, 1.5vw, 24px);
-    top: 20%;
-    bottom: 20%;
+    top: 16%;
+    bottom: calc(50% + 48px);
     width: 2px;
     background: var(--line);
     border-radius: 2px;
@@ -757,9 +760,14 @@ const frames: Frame[] = [
       min-height: 0;
     }
     .glow,
-    .rings {
+    .rings i {
       left: 50%;
       top: 38%;
+    }
+    /* telefon: texten ligger under bilden, så ringarna behöver inte tona bort åt höger */
+    .rings {
+      -webkit-mask-image: none;
+      mask-image: none;
     }
     .copy {
       min-height: 230px;

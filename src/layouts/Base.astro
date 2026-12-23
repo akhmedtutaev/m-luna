@@ -43,11 +43,13 @@ const ogImage = new URL(image, Astro.site);
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
     <meta name="theme-color" content="#f3f3f1" />
-    <!-- Dag eller natt: ljust är standard. Den som har valt mörkt får mörkt; valet sparas i
-         webbläsaren och sätts innan sidan ritas, så den inte blinkar. -->
+    <!-- Dag eller natt: ljust (vitt) är standard och varje nytt besök börjar ljust.
+         Väljer man mörkt (Eclipse) gäller det bara under besöket (sessionStorage), och sätts
+         innan sidan ritas så att den inte blinkar mellan sidorna. -->
     <script is:inline>
       try {
-        if (localStorage.getItem('mluna-theme') === 'dark') delete document.documentElement.dataset.theme;
+        localStorage.removeItem('mluna-theme'); // gammalt sparat val från tidigare versioner
+        if (sessionStorage.getItem('mluna-theme') === 'dark') delete document.documentElement.dataset.theme;
       } catch (e) {}
     </script>
     <slot name="head" />
@@ -100,7 +102,7 @@ const ogImage = new URL(image, Astro.site);
         const apply = () => {
           if (toLight) root.dataset.theme = 'light';
           else delete root.dataset.theme;
-          try { localStorage.setItem('mluna-theme', toLight ? 'light' : 'dark'); } catch (e) {}
+          try { sessionStorage.setItem('mluna-theme', toLight ? 'light' : 'dark'); } catch (e) {}
           paintTheme();
         };
         const doc = document as any;
