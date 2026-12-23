@@ -69,19 +69,10 @@ const menu = [
   </div>
   {path !== '/begar-offert' && (
     <a class="ticker" href="/begar-offert" data-ticker aria-label="Begär offert">
-      <span class="tk-line" aria-hidden="true"><i class="tk-comet"></i><i class="tk-fill" data-tk-fill></i></span>
-      <span class="tk-run" aria-hidden="true">
-        {[0, 1].map(() => (
-          <span class="tk-set">
-            {[0, 1, 2].map(() => (
-              <>
-                <b>Begär offert</b><em>→</em><span class="c1">Utbildning ingår vid köp</span><em>·</em><span class="c2">Leasing finns</span><em>·</em><span class="c3">Leverans i Sverige och utomlands</span><em>·</em>
-              </>
-            ))}
-          </span>
-        ))}
+      <span class="tk-line" aria-hidden="true"><i class="tk-fill" data-tk-fill></i></span>
+      <span class="tk-row" aria-hidden="true">
+        <b>Begär offert <em>→</em></b><i>·</i><span>Utbildning ingår vid köp</span><i class="w2">·</i><span class="w2">Leasing finns</span><i class="w3">·</i><span class="w3">Leverans i Sverige och utomlands</span>
       </span>
-      <span class="tk-cta" aria-hidden="true">Begär offert <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></svg></span>
     </a>
   )}
 </header>
@@ -202,26 +193,24 @@ const menu = [
     outline-offset: 2px;
   }
 
-  /* Begär offert: en tunn accentlinje under menyraden, med en text som rinner längs den.
-     En ljuspunkt far längs linjen; linjen fylls också i takt med hur långt man scrollat.
-     Vid hover stannar texten, linjen lyser upp och "Begär offert →" glider fram till höger. */
+  /* Begär offert: en stilla rad under menyraden. Mjuk ljusgradient i accentfärgen som tonar ut mot kanterna,
+     en tunn linje överst som fylls i takt med hur långt man scrollat. Vid hover lyser "Begär offert →" upp. */
   .ticker {
-    /* färgspektrum som linjen och texten går i */
-    --spec: linear-gradient(90deg, var(--red), color-mix(in srgb, var(--red) 40%, transparent), var(--red));
     position: absolute;
     left: 0;
     right: 0;
     top: 100%;
     height: 24px;
-    display: block;
+    display: grid;
+    place-items: center;
     overflow: hidden;
     text-decoration: none;
     color: var(--red);
-    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    background:
+      radial-gradient(60% 140% at 50% 0%, color-mix(in srgb, var(--red) 9%, transparent), transparent 70%),
+      color-mix(in srgb, var(--bg) 80%, transparent);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    -webkit-mask: linear-gradient(90deg, transparent, #000 6%, #000 80%, transparent 96%);
-    mask: linear-gradient(90deg, transparent, #000 6%, #000 80%, transparent 96%);
   }
   .tk-line {
     position: absolute;
@@ -229,132 +218,62 @@ const menu = [
     right: 0;
     top: 0;
     height: 1px;
-    background: var(--spec);
-    background-size: 200% 100%;
-    opacity: 0.45;
-    animation: spec 8s linear infinite;
-  }
-  @keyframes spec {
-    to {
-      background-position: -200% 0;
-    }
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--red) 45%, transparent), transparent);
   }
   .tk-fill {
     position: absolute;
     inset: 0;
-    background: var(--spec);
-    background-size: 200% 100%;
-    animation: spec 8s linear infinite;
-    box-shadow: 0 0 8px color-mix(in srgb, var(--red) 50%, transparent);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--red) 30%, transparent), var(--red));
     transform-origin: left;
     transform: scaleX(var(--p, 0));
   }
-  .tk-comet {
-    position: absolute;
-    top: -1px;
-    left: 0;
-    width: 140px;
-    height: 3px;
-    border-radius: 3px;
-    background: linear-gradient(90deg, transparent, var(--red));
-    box-shadow: 0 0 12px 1px color-mix(in srgb, var(--red) 70%, transparent);
-    animation: comet 5.5s cubic-bezier(0.6, 0, 0.3, 1) infinite;
-  }
-  @keyframes comet {
-    from {
-      transform: translateX(-160px);
-    }
-    to {
-      transform: translateX(100vw);
-    }
-  }
-  .tk-run {
-    position: absolute;
-    left: 0;
-    top: 3px;
+  .tk-row {
     display: flex;
-    width: max-content;
-    font: 400 9.5px/1.6 var(--mega);
+    align-items: center;
+    gap: 12px;
+    padding: 0 16px;
+    font: 400 9.5px/1 var(--mega);
     letter-spacing: 0.12em;
     text-transform: uppercase;
     white-space: nowrap;
-    animation: run 48s linear infinite;
   }
-  .tk-set {
-    display: flex;
-    gap: 14px;
-    padding-right: 14px;
-  }
-  .tk-run b {
+  .tk-row b {
     font-weight: 400;
     color: var(--red);
+    transition: letter-spacing 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
-  .tk-run span {
+  .tk-row b em {
+    font-style: normal;
+    display: inline-block;
+    transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .tk-row span {
     color: var(--text-2);
   }
-  .tk-run em {
+  .tk-row i {
     font-style: normal;
     color: var(--red);
-    opacity: 0.8;
+    opacity: 0.6;
   }
-  @keyframes run {
-    to {
-      transform: translateX(-50%);
-    }
+  .ticker:hover .tk-row b em,
+  .ticker:focus-visible .tk-row b em {
+    transform: translateX(4px);
   }
-  .tk-cta {
-    position: absolute;
-    right: clamp(20px, 4vw, 48px);
-    top: 5px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font: 400 10px/1 var(--mega);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    padding: 0 0 0 40px;
-    background: linear-gradient(90deg, transparent, var(--bg) 36px);
-    opacity: 0;
-    transform: translateX(12px);
-    transition: opacity 0.35s, transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  .tk-cta svg {
-    width: 14px;
-    height: 14px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .ticker:hover,
   .ticker:focus-visible {
-    -webkit-mask: none;
-    mask: none;
     outline: none;
   }
-  .ticker:hover .tk-run,
-  .ticker:focus-visible .tk-run {
-    animation-play-state: paused;
-    opacity: 0.35;
-  }
-  .ticker:hover .tk-line,
-  .ticker:focus-visible .tk-line {
-    height: 2px;
-    background: var(--red);
-  }
-  .ticker:hover .tk-cta,
-  .ticker:focus-visible .tk-cta {
-    opacity: 1;
-    transform: none;
-  }
-  .ticker:focus-visible .tk-cta {
+  .ticker:focus-visible .tk-row b {
     text-decoration: underline;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .tk-comet,
-    .tk-run {
-      animation: none;
+  /* smala skärmar: bara det viktigaste på raden */
+  @media (max-width: 760px) {
+    .tk-row .w3 {
+      display: none;
+    }
+  }
+  @media (max-width: 520px) {
+    .tk-row .w2 {
+      display: none;
     }
   }
   .search svg {
@@ -722,17 +641,6 @@ const menu = [
   }
   .logo {
     white-space: nowrap;
-  }
-  /* Telefon (ingen hover): "Begär offert →" syns alltid till höger på linjen */
-  @media (hover: none) {
-    .tk-cta {
-      opacity: 1;
-      transform: none;
-    }
-    .ticker {
-      -webkit-mask: linear-gradient(90deg, transparent, #000 6%);
-      mask: linear-gradient(90deg, transparent, #000 6%);
-    }
   }
   @media (max-width: 420px) {
     .top {

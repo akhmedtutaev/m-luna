@@ -40,10 +40,10 @@ import TrainingMotion from '../components/TrainingMotion.astro';
     <div class="brand"><ParticleWord moon morph /></div>
     <div class="hero-fade" aria-hidden="true"></div>
     <canvas class="dust" data-dust aria-hidden="true"></canvas>
-    <link rel="preload" as="image" href="/images/m/qdtm-36/main.webp" fetchpriority="high" />
+    <link rel="preload" as="image" href="/images/m/qdtm-36/md.webp" fetchpriority="high" />
     <!-- Maskinen byggs ihop av partiklar i luften när man scrollar (src/scripts/machine-build.ts) -->
     <div class="build" data-build role="img" aria-label="Diodlaser QDTM-36">
-      <img class="final" src="/images/m/qdtm-36/main.webp" alt="" fetchpriority="high" />
+      <img class="final" src="/images/m/qdtm-36/md.webp" alt="" fetchpriority="high" />
       <div class="scan" aria-hidden="true"></div>
       <svg class="callouts" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         <path d="M42 13 L20 8 L-38 8" />
@@ -76,7 +76,13 @@ import TrainingMotion from '../components/TrainingMotion.astro';
         </div>
       </div>
     </div>
-    <p class="build-hint" aria-hidden="true"><span>Scrolla för att bygga maskinen</span></p>
+    <!-- Minimal scrollknapp: en tunn linje där en ljuspunkt glider nedåt; klick scrollar mjukt vidare -->
+    <button type="button" class="build-hint" data-scroll-hint aria-label="Scrolla för att bygga maskinen">
+      <span class="sh-in">
+        <span class="sh-label">Scrolla</span>
+        <span class="sh-line" aria-hidden="true"><i></i></span>
+      </span>
+    </button>
   </section>
   </div>
 
@@ -259,16 +265,65 @@ import TrainingMotion from '../components/TrainingMotion.astro';
     position: absolute;
     z-index: 2;
     left: 50%;
-    bottom: 64px;
+    bottom: clamp(150px, 19vh, 200px);
     translate: -50% 0;
     margin: 0;
-    font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    padding: 10px 14px;
+    border: 0;
+    background: none;
     color: var(--muted);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
   }
-  .build-hint span {
+  .build-hint:focus {
+    outline: none;
+  }
+  .build-hint:focus-visible {
+    outline: 1px solid color-mix(in srgb, var(--text) 35%, transparent);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  .sh-in {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
     opacity: 0;
+    transition: opacity 0.8s ease 0.4s;
+  }
+  .sh-label {
+    font: 500 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    padding-left: 0.22em;
+    transition: color 0.3s ease;
+  }
+  .build-hint:hover .sh-label {
+    color: var(--text);
+  }
+  /* tunn linje med en ljuspunkt som glider nedåt */
+  .sh-line {
+    position: relative;
+    width: 1px;
+    height: 40px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--text) 14%, transparent);
+  }
+  .sh-line i {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 14px;
+    background: linear-gradient(transparent, var(--red));
+    animation: sh-drop 1.8s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  }
+  @keyframes sh-drop {
+    from {
+      transform: translateY(-14px);
+    }
+    to {
+      transform: translateY(40px);
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     .hero-pin {
@@ -555,9 +610,9 @@ import TrainingMotion from '../components/TrainingMotion.astro';
     .labels {
       display: none;
     }
+    /* telefon: scrollknappen i det tomma fältet mellan rubriken och texten */
     .build-hint {
-      bottom: 64px;
-      display: none;
+      bottom: 33%;
     }
     .spot {
       left: 50%;

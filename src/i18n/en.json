@@ -1099,6 +1099,7 @@
  "Sammansättning / material": "Composition / material",
  "Schematiskt diagram: pikosekundpulsen är kort och mycket hög, nanosekundpulsen är längre och lägre.": "Schematic diagram: the picosecond pulse is short and very high, the nanosecond pulse is longer and lower.",
  "Scrolla för att bygga maskinen": "Scroll to build the machine",
+ "Scrolla": "Scroll",
  "Se 15 fillers": "See 15 fillers",
  "Se 3 modeller": "See 3 models",
  "Se 4 produkter": "See 4 products",
@@ -1421,5 +1422,6 @@
  "Vad händer sedan?": "What happens next?",
  "Produktfakta": "Product facts",
  "Andra tekniker": "Other technologies",
- "I detalj": "In detail"
+ "I detalj": "In detail",
+ "Webbplatsen använder Vercel Web Analytics för att räkna besök och se vilka sidor som läses. Det sker utan kakor (cookies) och utan att du identifieras: statistiken visas bara sammanräknad, och vi kan inte se vem du är. M-Luna har inte lagt till någon marknadsförings- eller annonsspårning.": "The website uses Vercel Web Analytics to count visits and see which pages are read. It works without cookies and without identifying you: the statistics are only shown in aggregate, and we cannot see who you are. M-Luna has not added any marketing or advertising tracking."
 }

@@ -51,7 +51,7 @@ const techFrames: Frame[] = categories.map((c) => {
     href: `/kategori/${c.slug}`,
     link: `Se ${n} ${n === 1 ? 'modell' : 'modeller'}`,
     count: n,
-    img: `/images/m/${what[c.slug].img}/main.webp`,
+    img: `/images/m/${what[c.slug].img}/md.webp`,
     bp: `/images/m/${what[c.slug].img}/blueprint.webp`,
     ar: (what[c.slug].w ?? 1600) / 3840,
     c: tc[c.slug],
@@ -67,7 +67,7 @@ const frames: Frame[] = [
     href: '/maskiner',
     link: 'Se alla maskiner',
     count: machines.length,
-    imgs: categories.map((c) => `/images/m/${what[c.slug].img}/main.webp`),
+    imgs: categories.map((c) => `/images/m/${what[c.slug].img}/md.webp`),
   },
   ...techFrames,
   {

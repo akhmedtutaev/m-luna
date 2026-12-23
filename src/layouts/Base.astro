@@ -15,12 +15,23 @@ interface Props {
   noindex?: boolean;
   /** Startsidan har en stor bild högst upp och ingen luft under toppraden. */
   hero?: boolean;
+  /** Extra uppgifter för Google (schema.org), t.ex. produkt och brödsmulor på maskinsidor. */
+  jsonld?: Record<string, unknown>[];
 }
 
-const { title, description, image = '/images/og.jpg', noindex = false, hero = false } = Astro.props;
+const { title, description, image = '/images/og.jpg', noindex = false, hero = false, jsonld = [] } = Astro.props;
 const fullTitle = title.includes('M-Luna') ? title : `${title} | M-Luna Sverige`;
 const canonical = new URL(Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '/'), Astro.site);
 const ogImage = new URL(image, Astro.site);
+// Företaget, så som Google ska känna igen det (bara uppgifter som stämmer: namn, adress till sajten, loggan)
+const org = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: 'M-Luna Sverige',
+  url: Astro.site?.href,
+  logo: new URL('/apple-touch-icon.png', Astro.site).href,
+};
+const ld = [org, ...jsonld.map((x) => ({ '@context': 'https://schema.org', ...x }))];
 ---
 
 <!doctype html>
@@ -34,7 +45,10 @@ const ogImage = new URL(image, Astro.site);
     <link rel="alternate" hreflang="sv" href={canonical} />
     <link rel="alternate" hreflang="en" href={new URL('/en' + (canonical.pathname === '/' ? '' : canonical.pathname), Astro.site)} />
     {noindex && <meta name="robots" content="noindex" />}
+    <!-- Fliksymbolen: månen ur loggan (svart i ljust läge, ljus i mörkt läge) -->
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="sv_SE" />
     <meta property="og:site_name" content="M-Luna Sverige" />
@@ -51,6 +65,17 @@ const ogImage = new URL(image, Astro.site);
         localStorage.removeItem('mluna-theme'); // gammalt sparat val från tidigare versioner
         if (sessionStorage.getItem('mluna-theme') === 'dark') delete document.documentElement.dataset.theme;
       } catch (e) {}
+    </script>
+    {ld.map((x) => <script type="application/ld+json" set:html={JSON.stringify(x).replace(/</g, '\\u003c')} />)}
+    <!-- Besöksstatistik utan kakor (Vercel Web Analytics); bara på den riktiga sajten, inte när vi bygger lokalt -->
+    <script is:inline>
+      if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+        window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+        var s = document.createElement('script');
+        s.defer = true;
+        s.src = '/_vercel/insights/script.js';
+        document.head.appendChild(s);
+      }
     </script>
     <slot name="head" />
   </head>

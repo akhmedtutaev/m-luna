@@ -154,7 +154,11 @@ export function initMachineBuild() {
     const sc = (prog - 0.8) / 0.16;
     scan.style.opacity = sc > 0 && sc < 1 ? '1' : '0';
     scan.style.top = `${Math.max(0, Math.min(1, sc)) * 100}%`;
-    if (hint) hint.style.opacity = String(1 - ease(prog / 0.1));
+    if (hint) {
+      const o = 1 - ease(prog / 0.1);
+      hint.style.opacity = String(o);
+      hint.style.pointerEvents = o < 0.05 ? 'none' : '';
+    }
     raf = requestAnimationFrame(frame);
   };
 
@@ -164,6 +168,13 @@ export function initMachineBuild() {
     layout();
     progress();
     if (hint?.firstElementChild) (hint.firstElementChild as HTMLElement).style.opacity = '1';
+    // klick på scrollknappen: glid mjukt ner genom maskinbygget
+    hint?.addEventListener('click', () => {
+      const to = pin.offsetTop + innerHeight * 0.95;
+      const l = (window as any).lenis;
+      if (l) l.scrollTo(to, { duration: 1.6 });
+      else scrollTo({ top: to, behavior: 'smooth' });
+    });
     new IntersectionObserver(([e]) => {
       cancelAnimationFrame(raf);
       if (e.isIntersecting) raf = requestAnimationFrame(frame);

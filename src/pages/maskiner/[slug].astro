@@ -24,6 +24,26 @@ const quote = `/begar-offert?maskin=${encodeURIComponent(machine.model)}`;
 const description = `${machine.model} – ${cat.name.toLowerCase()} för kliniker${
   machine.features.length ? ` (${machine.features.join(', ').toLowerCase()})` : ''
 }. Begär offert hos M-Luna Sverige.`;
+const site = Astro.site!;
+// Uppgifter för Google: maskinen som produkt och vägen dit (Maskiner / kategori / modell)
+const jsonld = [
+  {
+    '@type': 'Product',
+    name: machine.model,
+    category: cat.name,
+    description,
+    image: [imgs.main, ...imgs.angles].map((src) => new URL(src, site).href),
+    url: new URL(`/maskiner/${machine.slug}`, site).href,
+  },
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Maskiner', item: new URL('/maskiner', site).href },
+      { '@type': 'ListItem', position: 2, name: cat.name, item: new URL(`/kategori/${cat.slug}`, site).href },
+      { '@type': 'ListItem', position: 3, name: machine.model },
+    ],
+  },
+];
 const service = [
   { t: 'Utbildning', d: 'Utbildning ingår när du köper maskinen.' },
   { t: 'Leverans och installation', d: 'Installation och introduktion kan planeras i samband med leveransen.' },
@@ -32,7 +52,7 @@ const service = [
 ];
 ---
 
-<Base title={`${machine.model} – ${cat.name}`} description={description} image={machine.image}>
+<Base title={`${machine.model} – ${cat.name}`} description={description} image={machine.image} jsonld={jsonld}>
   <section class="wrap head">
     <nav class="breadcrumb" aria-label="Brödsmulor">
       <a href="/maskiner">Maskiner</a> <span aria-hidden="true">/</span>

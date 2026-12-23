@@ -13,7 +13,7 @@ const extra = imgs.angles.length + imgs.parts.length + imgs.photos.length;
 
 <a class="card" href={`/maskiner/${machine.slug}`} data-reveal>
   <div class="img stage">
-    <img src={machine.image} alt={`${machine.model}, ${categoryOf(machine.category).name}`} loading="lazy" decoding="async" />
+    <img src={machine.image.replace('/main.webp', '/md.webp')} alt={`${machine.model}, ${categoryOf(machine.category).name}`} loading="lazy" decoding="async" />
     {extra > 0 && <span class="badge">+{extra} bilder</span>}
   </div>
   <div class="body">

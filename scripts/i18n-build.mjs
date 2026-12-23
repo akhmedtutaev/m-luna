@@ -78,6 +78,16 @@ export function buildEnglish(dist = 'dist', dictPath = 'src/i18n/en.json') {
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.writeFileSync(dest, out.join(''));
   }
+  // The English pages go into the sitemap too, so Google finds them (404 and test pages are left out).
+  const sm = path.join(dist, 'sitemap-0.xml');
+  if (fs.existsSync(sm)) {
+    const xml = fs.readFileSync(sm, 'utf8');
+    if (!xml.includes('/en</loc>')) {
+      const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+      const add = locs.map((u) => { const x = new URL(u); return `<url><loc>${x.origin}${enHref(x.pathname)}</loc></url>`; }).join('');
+      fs.writeFileSync(sm, xml.replace('</urlset>', add + '</urlset>'));
+    }
+  }
   const miss = [...missing];
   fs.writeFileSync(path.join('scripts', 'i18n-missing.json'), JSON.stringify(miss, null, 1));
   console.log(`[i18n] ${files.length} English pages written; ${miss.length} text pieces without English (scripts/i18n-missing.json)`);
