@@ -222,36 +222,137 @@ p {
   color: var(--text);
 }
 
-.btn {
+/* Knappar: tunn kontur i textfärgen, ingen fyllning. Vid hover fylls knappen nerifrån
+   med textfärgen (texten byter till bakgrundsfärgen) och en tunn accentlinje ligger under.
+   Fungerar likadant i mörkt och ljust läge. Variablerna heter glass-* av historiska skäl. */
+:root {
+  --glass-bg: transparent;
+  --glass-solid: var(--bg);
+  --glass-line: color-mix(in srgb, var(--text) 26%, transparent);
+  --glass-line-hover: var(--text);
+  --glass-text: var(--text);
+  --glass-shadow: none;
+  --glass-glow: none;
+}
+
+.btn,
+.glass-btn {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 10px;
   min-height: 52px;
   padding: 14px 28px;
-  border-radius: 999px;
-  font: 700 15px/1 var(--sans);
-  letter-spacing: 0.02em;
+  border-radius: 4px;
+  font: 600 13px/1.25 var(--sans);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: center;
   text-decoration: none;
-  border: 1px solid var(--red);
-  background: var(--red);
-  color: var(--on-red);
+  border: 1px solid var(--glass-line);
+  /* små hörnmarkeringar i accentfärgen, som på en teknisk ritning */
+  --tick: color-mix(in srgb, var(--red) 85%, transparent);
+  background:
+    linear-gradient(var(--tick), var(--tick)) 0 0 / 7px 1px,
+    linear-gradient(var(--tick), var(--tick)) 0 0 / 1px 7px,
+    linear-gradient(var(--tick), var(--tick)) 100% 0 / 7px 1px,
+    linear-gradient(var(--tick), var(--tick)) 100% 0 / 1px 7px,
+    linear-gradient(var(--tick), var(--tick)) 0 100% / 7px 1px,
+    linear-gradient(var(--tick), var(--tick)) 0 100% / 1px 7px,
+    linear-gradient(var(--tick), var(--tick)) 100% 100% / 7px 1px,
+    linear-gradient(var(--tick), var(--tick)) 100% 100% / 1px 7px;
+  background-repeat: no-repeat;
+  color: var(--text);
   cursor: pointer;
-  transition: background 0.2s, color 0.2s, transform 0.15s;
+  transition: color 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.3s, transform 0.15s, background-size 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.btn:hover {
-  background: var(--red-hover);
-  border-color: var(--red-hover);
+/* Fyllningen som stiger upp vid hover */
+.btn::before,
+.glass-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--text);
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 0.5s cubic-bezier(0.7, 0, 0.2, 1);
 }
 
-.btn:active {
+/* Tunn accentlinje i underkanten: en kort bit som långsamt glider fram och tillbaka,
+   och som drar ut sig över hela knappen vid hover */
+.btn::after,
+.glass-btn::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 22%;
+  height: 2px;
+  background: var(--red);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--red) 60%, transparent);
+  animation: btn-glide 3.4s cubic-bezier(0.6, 0, 0.4, 1) infinite alternate;
+  transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), left 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes btn-glide {
+  from {
+    left: 0;
+  }
+  to {
+    left: 78%;
+  }
+}
+
+.btn:hover,
+.glass-btn:hover {
+  color: var(--bg);
+  border-color: var(--text);
+}
+
+.btn:hover::before,
+.glass-btn:hover::before {
+  transform: none;
+}
+
+.btn:hover::after,
+.glass-btn:hover::after {
+  animation: none;
+  left: 0;
+  width: 100%;
+}
+
+/* hörnen kryper ut längs kanterna vid hover */
+.btn:hover,
+.glass-btn:hover {
+  background-size:
+    100% 1px, 1px 100%, 100% 1px, 1px 100%, 100% 1px, 1px 100%, 100% 1px, 1px 100%;
+}
+
+.btn:focus-visible,
+.glass-btn:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn::after,
+  .glass-btn::after {
+    animation: none;
+  }
+}
+
+.btn:active,
+.glass-btn:active {
   transform: translateY(1px);
 }
 
 /* Med Motion (src/scripts/motion-fx.ts) sköts knapparnas rörelse av fjädrar, inte av CSS */
 .mo .btn {
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  transition: color 0.45s, border-color 0.3s;
 }
 .mo .btn:active {
   transform: none;
@@ -259,16 +360,7 @@ p {
 
 .btn-light,
 .btn-ghost {
-  background: transparent;
-  color: var(--text);
   border-color: var(--line);
-}
-
-.btn-light:hover,
-.btn-ghost:hover {
-  background: var(--text);
-  color: var(--bg);
-  border-color: var(--text);
 }
 
 .text-link {

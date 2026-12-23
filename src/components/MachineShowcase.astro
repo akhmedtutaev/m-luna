@@ -5,14 +5,15 @@
 import { machines, categories } from '../data/machines';
 import { fillers, exosomes } from '../data/products';
 
-const what: Record<string, { img: string; d: string }> = {
-  diodlaser: { img: 'qdtm-32', d: 'Hårborttagning med laserljus, med ett eller två handstycken.' },
-  ipl: { img: 'qitm-13', d: 'Pulserat ljus för hudbehandlingar, golv- och bordsmodeller.' },
-  'co2-laser': { img: 'qchf-03', d: 'Fraktionerad laser med ledad arm, för hudförnyelse.' },
-  '1550-1927-laser': { img: 'qthf-03', d: 'Fraktionerad laser för hudens yta och struktur.' },
-  'nd-yag-laser': { img: 'qnhf-15', d: 'Q-switchad laser för tatueringar och pigment.' },
-  pikosekundlaser: { img: 'qlhf-02', d: 'Mycket korta pulser för tatueringar och pigment.' },
-  'led-pdt': { img: 'qlxy-10', d: 'Ljusterapi med LED-paneler.' },
+// w = fotots bredd när höjden är 3840 px (för att ritningen ska ligga exakt över fotot)
+const what: Record<string, { img: string; d: string; w?: number }> = {
+  diodlaser: { img: 'qdtm-32', w: 1658, d: 'Hårborttagning med laserljus, med ett eller två handstycken.' },
+  ipl: { img: 'qitm-13', w: 1556, d: 'Pulserat ljus för hudbehandlingar, golv- och bordsmodeller.' },
+  'co2-laser': { img: 'qchf-03', w: 1312, d: 'Fraktionerad laser med ledad arm, för hudförnyelse.' },
+  '1550-1927-laser': { img: 'qthf-03', w: 1146, d: 'Fraktionerad laser för hudens yta och struktur.' },
+  'nd-yag-laser': { img: 'qnhf-15', w: 1708, d: 'Q-switchad laser för tatueringar och pigment.' },
+  pikosekundlaser: { img: 'qlhf-02', w: 1792, d: 'Mycket korta pulser för tatueringar och pigment.' },
+  'led-pdt': { img: 'qlxy-10', w: 2912, d: 'Ljusterapi med LED-paneler.' },
 };
 
 type Frame = {
@@ -24,6 +25,8 @@ type Frame = {
   link: string;
   count: number;
   img?: string;
+  bp?: string;
+  ar?: number;
   imgs?: string[];
 };
 
@@ -38,6 +41,8 @@ const techFrames: Frame[] = categories.map((c) => {
     link: `Se ${n} ${n === 1 ? 'modell' : 'modeller'}`,
     count: n,
     img: `/images/m/${what[c.slug].img}/main.webp`,
+    bp: `/images/m/${what[c.slug].img}/blueprint.webp`,
+    ar: (what[c.slug].w ?? 1600) / 3840,
   };
 });
 
@@ -89,7 +94,16 @@ const frames: Frame[] = [
             f.imgs!.map((src, k) => (
               <img src={src} alt="" loading="lazy" style={`--k:${k};--n:${f.imgs!.length}`} />
             ))}
-          {f.kind === 'machine' && <img src={f.img} alt={f.title} loading="lazy" />}
+          {f.kind === 'machine' && (
+            <div class="asm" style={`--ar:${f.ar};--bp:url(${f.bp})`}>
+              {/* Ritningen byggs ihop del för del nerifrån, sedan tonar fotot fram bakom en skanningslinje */}
+              {[0, 1, 2, 3].map((k) => (
+                <span class="bp part" style={`--k:${k}`} aria-hidden="true"></span>
+              ))}
+              <img class="photo" src={f.img} alt={f.title} loading="lazy" />
+              <span class="scan" aria-hidden="true"></span>
+            </div>
+          )}
           {f.kind === 'product' &&
             f.imgs!.map((src, k) => <img src={src} alt={k === 0 ? f.title : ''} loading="lazy" style={`--k:${k}`} />)}
         </div>
@@ -108,7 +122,7 @@ const frames: Frame[] = [
             <sup>({f.count})</sup>
           </h2>
           <p class="t-text">{f.text}</p>
-          <a class="t-link" href={f.href} tabindex={i === 0 ? undefined : -1}>
+          <a class="t-link glass-btn" href={f.href} tabindex={i === 0 ? undefined : -1}>
             {f.link} <span aria-hidden="true">→</span>
           </a>
         </div>
@@ -164,6 +178,26 @@ const frames: Frame[] = [
     (window as any).lenis?.on('scroll', tick);
     addEventListener('resize', tick);
     tick();
+
+    // Maskinen lutar lite efter musen (3D-känsla). Inte på pekskärm eller med minskad rörelse.
+    const picsBox = sec.querySelector<HTMLElement>('.pics')!;
+    if (matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
+      sec.addEventListener('pointermove', (e) => {
+        const r = picsBox.getBoundingClientRect();
+        const x = (e.clientX - (r.left + r.width / 2)) / r.width;
+        const y = (e.clientY - (r.top + r.height / 2)) / r.height;
+        sec.querySelectorAll<HTMLElement>('.asm').forEach((el) => {
+          el.style.setProperty('--ry', `${Math.max(-1, Math.min(1, x)) * 10}deg`);
+          el.style.setProperty('--rx', `${Math.max(-1, Math.min(1, y)) * -6}deg`);
+        });
+      });
+      sec.addEventListener('pointerleave', () =>
+        sec.querySelectorAll<HTMLElement>('.asm').forEach((el) => {
+          el.style.setProperty('--ry', '0deg');
+          el.style.setProperty('--rx', '0deg');
+        }),
+      );
+    }
 
     dots.forEach((d, i) =>
       d.addEventListener('click', () => {
@@ -278,6 +312,14 @@ const frames: Frame[] = [
       visibility 0s;
   }
   .pic img {
+    filter: drop-shadow(0 30px 40px var(--drop));
+  }
+  /* Skuggan ligger på rutan runt fotot, inte på fotot: annars klipper avslöjningsmasken
+     skuggan vid fotots kant och man ser en ljus/mörk ruta bakom maskinen. */
+  .asm .photo {
+    filter: none;
+  }
+  .asm {
     filter: drop-shadow(0 30px 40px var(--drop));
   }
   .pic-machine img {
@@ -421,17 +463,9 @@ const frames: Frame[] = [
     display: inline-flex;
     gap: 10px;
     align-items: center;
-    padding: 14px 24px;
-    border-radius: 999px;
-    background: var(--red);
-    color: var(--on-red);
-    font-weight: 700;
-    font-size: 15px;
-    text-decoration: none;
-    transition: background 0.2s, gap 0.3s;
+    transition: border-color 0.3s, box-shadow 0.4s, gap 0.3s;
   }
   .t-link:hover {
-    background: var(--red-hover);
     gap: 16px;
   }
 
@@ -562,6 +596,176 @@ const frames: Frame[] = [
     .pic-product img {
       transition: none;
       filter: none;
+    }
+  }
+  /* Maskinerna byggs ihop: ritningen (linjer ur själva fotot) kommer in i fyra delar
+     nerifrån och upp, sedan sveper en skanningslinje uppåt och fotot tonar fram.
+     En svag kopia av ritningen ligger kvar bakom fotot och ger djup när man rör musen. */
+  @property --rev {
+    syntax: '<percentage>';
+    inherits: false;
+    initial-value: -12%;
+  }
+  .pic-machine {
+    perspective: 1400px;
+  }
+  .asm {
+    position: relative;
+    height: 100%;
+    aspect-ratio: var(--ar);
+    max-width: 100%;
+    transform-style: preserve-3d;
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .asm .photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: bottom;
+    --rev: -12%;
+    mask-image: linear-gradient(to top, #000 calc(var(--rev) - 5%), transparent calc(var(--rev) + 5%));
+  }
+  .bp {
+    position: absolute;
+    inset: 0;
+    background: var(--text);
+    mask: var(--bp) bottom / contain no-repeat;
+    pointer-events: none;
+    opacity: 0;
+  }
+  .part {
+    --dx: 0px;
+    --dy: 60px;
+    --rot: 0deg;
+    clip-path: var(--clip);
+  }
+  .part[style*='--k:0'] {
+    --clip: inset(78% 0 0 0);
+    --dy: 90px;
+  }
+  .part[style*='--k:1'] {
+    --clip: inset(50% 0 20% 0);
+    --dx: -90px;
+    --dy: 30px;
+    --rot: -4deg;
+  }
+  .part[style*='--k:2'] {
+    --clip: inset(24% 0 48% 0);
+    --dx: 90px;
+    --dy: -20px;
+    --rot: 4deg;
+  }
+  .part[style*='--k:3'] {
+    --clip: inset(0 0 74% 0);
+    --dy: -90px;
+  }
+  .ghost {
+    transform: translate3d(18px, -12px, -90px) scale(1.02);
+  }
+  /* Rutnät som på en teknisk ritning, syns medan maskinen byggs */
+  .asm::before {
+    content: '';
+    position: absolute;
+    inset: -8% -14%;
+    background-image:
+      linear-gradient(color-mix(in srgb, var(--text) 9%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--text) 9%, transparent) 1px, transparent 1px),
+      linear-gradient(color-mix(in srgb, var(--text) 4%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--text) 4%, transparent) 1px, transparent 1px);
+    background-size: 80px 80px, 80px 80px, 16px 16px, 16px 16px;
+    background-position: center bottom;
+    mask: radial-gradient(closest-side, #000 55%, transparent);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .pic.on .asm::before {
+    animation: grid 3.6s ease forwards;
+  }
+  @keyframes grid {
+    0% {
+      opacity: 0;
+    }
+    15%,
+    60% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0.25;
+    }
+  }
+  .scan {
+    position: absolute;
+    left: -6%;
+    right: -6%;
+    bottom: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--red), transparent);
+    box-shadow: 0 0 22px 2px color-mix(in srgb, var(--red) 70%, transparent);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .pic.on .part {
+    animation:
+      part-in 0.9s calc(0.15s + var(--k) * 0.22s) cubic-bezier(0.2, 0.8, 0.2, 1) both,
+      part-out 0.8s 2.7s ease forwards;
+  }
+  .pic.on .photo {
+    animation: reveal 1.3s 1.25s cubic-bezier(0.6, 0, 0.2, 1) forwards;
+  }
+  .pic.on .scan {
+    animation: scan 1.3s 1.25s cubic-bezier(0.6, 0, 0.2, 1) forwards;
+  }
+  @keyframes part-in {
+    from {
+      opacity: 0;
+      transform: translate(var(--dx), var(--dy)) rotate(var(--rot));
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes part-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes reveal {
+    to {
+      --rev: 115%;
+    }
+  }
+  @keyframes scan {
+    0% {
+      bottom: 0;
+      opacity: 0;
+    }
+    12%,
+    88% {
+      opacity: 1;
+    }
+    100% {
+      bottom: 100%;
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .asm .photo {
+      mask-image: none;
+    }
+    .pic.on .part,
+    .pic.on .photo,
+    .pic.on .scan,
+    .pic.on .ghost,
+    .pic.on .asm::before {
+      animation: none;
+    }
+    .asm {
+      transform: none;
     }
   }
 </style>

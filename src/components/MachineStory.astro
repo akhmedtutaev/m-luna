@@ -1,0 +1,691 @@
+---
+// Maskinens berättelse: maskinen står still medan man scrollar, zoomar in på en del i taget
+// (skärm eller handstycke) och texten för den delen kommer fram bredvid, med en tunn linje
+// som pekar på delen. Bara text som redan finns: katalogens funktioner och teknikens steg (tech.ts).
+import type { Machine } from '../data/machines';
+import { categoryOf } from '../data/machines';
+import { tech } from '../data/tech';
+import { focus } from '../data/machine-focus';
+
+interface Props {
+  machine: Machine;
+}
+const { machine } = Astro.props;
+const f = focus[machine.slug];
+const cat = categoryOf(machine.category);
+const t = tech[machine.category];
+const hasAI = machine.features.some((x) => /AI/.test(x));
+const partName = machine.category === 'led-pdt' ? 'Behandlingspanel' : 'Handstycke';
+
+type V = 'all' | 's' | 'p' | 'k' | 'g';
+type Ch = { v: V; tag: string; title: string; text?: string; list?: string[] };
+// Vilka delar en text passar bäst till, i ordning. Två kapitel i rad visar aldrig samma del,
+// så att man får se olika delar av maskinen.
+const prefs = (s: string): V[] => {
+  const o: V[] = [];
+  if (/inställ|läge|välj|skärm|Android|program/i.test(s)) o.push('s');
+  if (/handstyck|spets|huvud|skanner|panel|ljus|puls|nm|arm/i.test(s)) o.push('p');
+  if (/kyl|energi|effekt|\bW\b|vatten|ström/i.test(s)) o.push('k');
+  for (const v of ['p', 's', 'k', 'g'] as V[]) if (!o.includes(v)) o.push(v);
+  return o;
+};
+const raw: (Omit<Ch, 'v'> & { v?: V; key: string })[] = [
+  { v: 'all', key: '', tag: cat.name, title: machine.model, text: cat.intro },
+  ...(t?.steps ?? [])
+    .filter((s) => hasAI || !/\bAI\b/.test(s.t + s.d))
+    .map((s) => ({ key: s.t + ' ' + s.d, tag: 'Tekniken', title: s.t, text: s.d })),
+  ...(machine.features.length ? [{ key: machine.features.join(' '), tag: 'Ur katalogen', title: 'Utrustning', list: machine.features }] : []),
+  {
+    v: 'all',
+    key: '',
+    tag: 'Ingår',
+    title: 'Utbildning ingår',
+    text: 'Utbildning ingår när du köper maskinen. Installation och introduktion kan planeras i samband med leveransen.',
+  },
+];
+const used: V[] = [];
+const chapters: Ch[] = raw.map((c) => {
+  let v = c.v;
+  if (!v) {
+    const last = used[used.length - 1];
+    const ok = prefs(c.key).filter((x) => x !== last);
+    // en del som inte visats än går före en som redan visats
+    v = ok.find((x) => !used.includes(x)) ?? ok[0];
+    // ...men bara om den passar texten lika bra som förstahandsvalet (de två första i listan)
+    if (prefs(c.key).indexOf(v) > 1 && ok[0] !== undefined) v = ok[0];
+  }
+  used.push(v);
+  return { v, tag: c.tag, title: c.title, text: c.text, list: c.list };
+});
+const ar = f ? f.w / f.h : 0.4;
+const label = (v: V) => ({ s: 'Skärm', p: partName, k: 'Maskinkropp', g: 'Bas', all: '' })[v];
+---
+
+{f && (
+  <section class="story" data-story style={`--n:${chapters.length}`} aria-label={`${machine.model} steg för steg`}>
+    <div class="pin">
+      <div class="view">
+        <div class="grid-bg" aria-hidden="true"></div>
+        <div
+          class="mbox"
+          data-mbox
+          style={`--ar:${ar};--bp:url(/images/m/${machine.slug}/blueprint.webp);--sx:${f.s[0]};--sy:${f.s[1]};--px:${f.p[0]};--py:${f.p[1]};--kx:${f.k[0]};--ky:${f.k[1]};--gx:${f.g[0]};--gy:${f.g[1]}`}
+        >
+          <span class="bp" aria-hidden="true"></span>
+          <img src={`/images/m/${machine.slug}/main.webp`} alt={machine.model} loading="lazy" />
+          <canvas class="cubes" data-cubes aria-hidden="true"></canvas>
+          <span class="mk" data-mk aria-hidden="true"><i></i></span>
+        </div>
+        <span class="scan" data-scan aria-hidden="true"></span>
+      </div>
+
+      <svg class="wire" aria-hidden="true"><path data-wire d="" /><circle data-dot r="3.5" /></svg>
+
+      <div class="texts">
+        {chapters.map((c, i) => (
+          <article class:list={['ch', { on: i === 0 }]} data-ch={i} data-v={c.v} data-label={label(c.v)}>
+            <p class="ch-tag">
+              <b>{String(i + 1).padStart(2, '0')}</b> / {String(chapters.length).padStart(2, '0')} · ({c.tag})
+            </p>
+            <h2 class="ch-title">{c.title}</h2>
+            {c.text && <p class="ch-text">{c.text}</p>}
+            {c.list && (
+              <ul class="ch-list">
+                {c.list.map((x) => <li>{x}</li>)}
+              </ul>
+            )}
+            {c.v !== 'all' && <p class="ch-part" data-anchor>{label(c.v)}</p>}
+          </article>
+        ))}
+        <div class="ticks" aria-hidden="true">
+          {chapters.map((_, i) => <i class:list={{ on: i === 0 }} data-tick={i}></i>)}
+        </div>
+      </div>
+    </div>
+  </section>
+)}
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-story]').forEach((sec) => {
+    const box = sec.querySelector<HTMLElement>('[data-mbox]')!;
+    const mk = sec.querySelector<HTMLElement>('[data-mk]')!;
+    const scan = sec.querySelector<HTMLElement>('[data-scan]')!;
+    const chs = [...sec.querySelectorAll<HTMLElement>('[data-ch]')];
+    const ticks = [...sec.querySelectorAll<HTMLElement>('[data-tick]')];
+    const wire = sec.querySelector<SVGPathElement>('[data-wire]')!;
+    const dot = sec.querySelector<SVGCircleElement>('[data-dot]')!;
+    const svg = wire.ownerSVGElement!;
+    const css = getComputedStyle(box);
+    const pt = (k: string) => [Number(css.getPropertyValue(`--${k}x`)), Number(css.getPropertyValue(`--${k}y`))];
+    const spots: Record<string, number[]> = { s: pt('s'), p: pt('p'), k: pt('k'), g: pt('g') };
+    const phone = matchMedia('(max-width: 900px)');
+    let cur = -1;
+
+    // Den valda delen blir små kuber (samma uttryck som M-LUNA-ordet i startbilden):
+    // fotots egna färger, kuberna poppar upp inifrån och ut och en röd våg går genom dem.
+    const cubes = (() => {
+      const cv = sec.querySelector<HTMLCanvasElement>('[data-cubes]')!;
+      const img = box.querySelector<HTMLImageElement>('img')!;
+      const ctx = cv.getContext('2d')!;
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      type C = { x: number; y: number; d: number; r: number; g: number; b: number; j: number };
+      let list: C[] = [];
+      let W = 0,
+        H = 0,
+        k = 1,
+        cell = 4,
+        R = 40,
+        on = false,
+        t0 = 0,
+        off = 0,
+        px: Uint8ClampedArray | null = null,
+        red = '#ff4b3a';
+      const api = {
+        ready: false,
+        prep() {
+          if (!img.complete || !img.naturalWidth || !box.offsetWidth) return;
+          W = box.offsetWidth;
+          H = box.offsetHeight;
+          k = Math.min(2, devicePixelRatio || 1) * 2.3;
+          cv.width = W * k;
+          cv.height = H * k;
+          const o = document.createElement('canvas');
+          o.width = Math.round(W);
+          o.height = Math.round(H);
+          const oc = o.getContext('2d', { willReadFrequently: true })!;
+          oc.drawImage(img, 0, 0, o.width, o.height);
+          px = oc.getImageData(0, 0, o.width, o.height).data;
+          R = Math.max(30, H * 0.07);
+          cell = Math.max(1.6, R / 17);
+          red = getComputedStyle(sec).getPropertyValue('--red').trim() || red;
+          api.ready = true;
+          if (on) build(last!);
+        },
+        go(f: number[] | null) {
+          if (!api.ready) api.prep();
+          if (!f) {
+            if (on) off = performance.now();
+            on = false;
+            return;
+          }
+          last = f;
+          on = true;
+          off = 0;
+          t0 = performance.now();
+          build(f);
+        },
+        frame() {
+          if (!api.ready) return;
+          const now = performance.now();
+          ctx.setTransform(k, 0, 0, k, 0, 0);
+          ctx.clearRect(0, 0, W, H);
+          if (!list.length) return;
+          const out = off ? Math.min(1, (now - off) / 450) : 0;
+          if (!on && out >= 1) {
+            list = [];
+            return;
+          }
+          const t = (now - t0) / 1000;
+          // Kuberna spelar hela tiden tills man scrollar vidare:
+          // - de andas (växer och krymper lite, var och en i egen takt) och svävar en aning,
+          // - en röd ring går utåt från mitten om och om igen,
+          // - en ljus skanningslinje sveper uppifrån och ner,
+          // - var femte sekund lossnar kuberna, sprids ut och faller tillbaka på plats.
+          const wave = (t % 2.4) / 2.4;
+          const sweep = ((t * 0.45) % 1.4) - 0.2;
+          const cyc = (t - 1.2) % 5;
+          const burst = reduce || t < 1.2 ? 0 : cyc < 1.4 ? Math.sin((cyc / 1.4) * Math.PI) ** 2 : 0;
+          for (const c of list) {
+            const grow = reduce ? 1 : Math.min(1, Math.max(0, (t - 0.25 - c.d * 0.55) / 0.35));
+            const a = grow * (1 - out) * (c.d > 0.72 ? 1 - (c.d - 0.72) / 0.28 : 1);
+            if (a <= 0.01) continue;
+            const ph = c.j * 6.283;
+            const breathe = reduce ? 1 : 0.78 + 0.22 * Math.sin(t * (2 + c.j * 2.5) + ph);
+            const s = cell * (0.5 + 0.38 * grow) * breathe;
+            const fly = burst * cell * (2 + c.d * 7);
+            const ang = ph + c.d * 2;
+            const drift = reduce ? 0 : Math.sin(t * 1.3 + ph) * cell * 0.25;
+            const lift = (1 - grow) * cell * 2.2 + out * cell * 1.5 * c.j;
+            const x = c.x - s / 2 + Math.cos(ang) * fly;
+            const y = c.y - s / 2 - lift + Math.sin(ang) * fly + drift;
+            const hit = reduce ? 0 : Math.max(0, 1 - Math.abs(c.d - wave * 1.3) * 6);
+            const scan = reduce ? 0 : Math.max(0, 1 - Math.abs(c.y / H - (cy0 / H - R / H) - sweep * ((2 * R) / H)) * (H / R) * 3);
+            ctx.globalAlpha = a * (1 - burst * 0.35);
+            ctx.fillStyle = `rgb(${c.r},${c.g},${c.b})`;
+            ctx.fillRect(x, y, s, s);
+            if (hit > 0 || burst > 0.05) {
+              ctx.globalAlpha = a * Math.min(1, hit * 0.85 + burst * c.j * 0.8);
+              ctx.fillStyle = red;
+              ctx.fillRect(x, y, s, s);
+            }
+            if (scan > 0) {
+              ctx.globalAlpha = a * scan * 0.7;
+              ctx.fillStyle = '#fff';
+              ctx.fillRect(x, y, s, s);
+            }
+          }
+          ctx.globalAlpha = 1;
+        },
+      };
+      let last: number[] | null = null;
+      let cy0 = 0;
+      const build = (f: number[]) => {
+        list = [];
+        if (!px) return;
+        const cx = (f[0] / 100) * W,
+          cy = (f[1] / 100) * H;
+        cy0 = cy;
+        const ow = Math.round(W);
+        let seed = 5;
+        const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+        for (let y = cy - R; y <= cy + R; y += cell)
+          for (let x = cx - R; x <= cx + R; x += cell) {
+            const d = Math.hypot(x - cx, y - cy) / R;
+            if (d > 1) continue;
+            const ix = Math.round(x),
+              iy = Math.round(y);
+            if (ix < 0 || iy < 0 || ix >= ow || iy >= Math.round(H)) continue;
+            const i = (iy * ow + ix) * 4;
+            if (px[i + 3] < 120) continue; // bara själva maskinen, inte luften runt
+            if (d > 0.72 && rnd() > 1 - (d - 0.72) * 2.4) continue; // trasig kant av kuber
+            // ljusare än fotot, så även en svart skärm syns som kuber
+            const lift = (v: number) => Math.round(v + (255 - v) * 0.28);
+            list.push({
+              x,
+              y,
+              d,
+              r: lift(px[i]),
+              g: lift(px[i + 1]),
+              b: lift(px[i + 2]),
+              j: rnd(),
+            });
+          }
+      };
+      addEventListener('resize', () => {
+        api.ready = false;
+      });
+      new MutationObserver(() => {
+        red = getComputedStyle(sec).getPropertyValue('--red').trim() || red;
+      }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      return api;
+    })();
+
+    const set = (i: number) => {
+      if (i === cur) return;
+      cur = i;
+      chs.forEach((c, k) => {
+        c.classList.toggle('on', k === i);
+        c.classList.toggle('past', k < i);
+      });
+      ticks.forEach((t, k) => t.classList.toggle('on', k <= i));
+      const v = chs[i].dataset.v;
+      const [x, y] = spots[v!] ?? [50, 50];
+      const z = v === 'all' ? 1 : phone.matches ? 2 : 2.3;
+      box.style.setProperty('--fx', String(x));
+      box.style.setProperty('--fy', String(y));
+      box.style.setProperty('--z', String(z));
+      box.style.setProperty('--tilt', `${v === 'all' ? (i === 0 ? -8 : 8) : 0}deg`);
+      mk.style.setProperty('--fx', String(x));
+      mk.style.setProperty('--fy', String(y));
+      sec.classList.toggle('pointing', v !== 'all');
+      cubes.go(v === 'all' ? null : [x, y]);
+      // skanningslinje och ritningen blinkar till vid varje byte
+      scan.classList.remove('go');
+      box.classList.remove('flash');
+      void scan.offsetWidth;
+      scan.classList.add('go');
+      box.classList.add('flash');
+    };
+
+    // Linjen från texten till delen följer med medan maskinen zoomar
+    const draw = () => {
+      const a = sec.querySelector<HTMLElement>('.ch.on [data-anchor]');
+      if (!a || !sec.classList.contains('pointing')) {
+        wire.setAttribute('d', '');
+        dot.setAttribute('r', '0');
+      } else {
+        const o = svg.getBoundingClientRect();
+        const m = mk.getBoundingClientRect();
+        const r = a.getBoundingClientRect();
+        const mx = m.left + m.width / 2 - o.left,
+          my = m.top + m.height / 2 - o.top;
+        let d: string;
+        if (phone.matches) {
+          const ax = r.left + 6 - o.left,
+            ay = r.top - 6 - o.top;
+          d = `M${ax} ${ay} V${(ay + my) / 2} H${mx} V${my}`;
+        } else {
+          const ax = r.left - 14 - o.left,
+            ay = r.top + r.height / 2 - o.top;
+          const kx = ax - 60;
+          d = `M${ax} ${ay} H${kx} L${mx} ${my}`;
+        }
+        wire.setAttribute('d', d);
+        dot.setAttribute('cx', String(mx));
+        dot.setAttribute('cy', String(my));
+        dot.setAttribute('r', '3.5');
+      }
+    };
+
+    const tick = () => {
+      if (!cubes.ready) cubes.prep();
+      const r = sec.getBoundingClientRect();
+      const total = sec.offsetHeight - innerHeight;
+      const p = Math.max(0, Math.min(1, -r.top / total));
+      set(Math.min(chs.length - 1, Math.floor(p * chs.length * 0.999)));
+    };
+    let raf = 0;
+    const loop = () => {
+      draw();
+      cubes.frame();
+      raf = requestAnimationFrame(loop);
+    };
+    new IntersectionObserver(([e]) => {
+      cancelAnimationFrame(raf);
+      if (e.isIntersecting) loop();
+    }).observe(sec);
+    addEventListener('scroll', tick, { passive: true });
+    (window as any).lenis?.on('scroll', tick);
+    addEventListener('resize', tick);
+    tick();
+  });
+</script>
+
+<style>
+  .story {
+    position: relative;
+    height: calc(100vh + var(--n) * 80vh);
+    margin: 40px 0 0;
+  }
+  .pin {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    align-items: center;
+    gap: clamp(24px, 4vw, 64px);
+    padding: 80px clamp(20px, 4vw, 48px) 40px;
+    max-width: var(--wrap);
+    margin: 0 auto;
+  }
+
+  /* Maskinen */
+  .view {
+    position: relative;
+    height: min(80vh, 780px);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 18px;
+    perspective: 1400px;
+  }
+  .grid-bg {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(color-mix(in srgb, var(--text) 8%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--text) 8%, transparent) 1px, transparent 1px),
+      linear-gradient(color-mix(in srgb, var(--text) 3.5%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--text) 3.5%, transparent) 1px, transparent 1px);
+    background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+    background-position: center;
+    mask: radial-gradient(closest-side, #000 50%, transparent);
+  }
+  .mbox {
+    --fx: 50;
+    --fy: 50;
+    --z: 1;
+    position: relative;
+    width: min(100%, calc(min(80vh, 780px) * 0.9 * var(--ar)));
+    aspect-ratio: var(--ar);
+    transform-origin: calc(var(--fx) * 1%) calc(var(--fy) * 1%);
+    transform: translate(calc((50 - var(--fx)) * 1%), calc((50 - var(--fy)) * 1%)) scale(var(--z))
+      rotateY(var(--tilt, -8deg));
+    transform-style: preserve-3d;
+    transition: transform 1.25s cubic-bezier(0.65, 0, 0.2, 1), transform-origin 1.25s cubic-bezier(0.65, 0, 0.2, 1);
+  }
+  .mbox img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 30px 40px var(--drop));
+  }
+  .bp {
+    position: absolute;
+    inset: 0;
+    background: var(--text);
+    mask: var(--bp) center / contain no-repeat;
+    opacity: 0;
+    transform: translate3d(14px, -10px, -80px);
+    transition: opacity 0.6s;
+  }
+  .mbox.flash .bp {
+    animation: flash 1.2s ease;
+  }
+  @keyframes flash {
+    30% {
+      opacity: 0.55;
+    }
+  }
+
+  /* Markering på delen */
+  .cubes {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .mk {
+    position: absolute;
+    left: calc(var(--fx, 50) * 1%);
+    top: calc(var(--fy, 50) * 1%);
+    width: 0;
+    height: 0;
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .pointing .mk {
+    opacity: 1;
+    transition-delay: 0.9s;
+  }
+  .mk i {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 46px;
+    height: 46px;
+    translate: -50% -50%;
+    scale: calc(1 / var(--z, 1));
+    border: 1px solid var(--red);
+    border-radius: 50%;
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--red) 12%, transparent);
+  }
+  .mk i::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: 50%;
+    border: 1px solid var(--red);
+    animation: ping 2s infinite;
+  }
+  @keyframes ping {
+    to {
+      transform: scale(2);
+      opacity: 0;
+    }
+  }
+  .scan {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--red), transparent);
+    box-shadow: 0 0 18px 1px color-mix(in srgb, var(--red) 60%, transparent);
+    opacity: 0;
+  }
+  .scan.go {
+    animation: sweep 1.2s cubic-bezier(0.6, 0, 0.2, 1);
+  }
+  @keyframes sweep {
+    0% {
+      top: 100%;
+      opacity: 0;
+    }
+    15%,
+    85% {
+      opacity: 1;
+    }
+    100% {
+      top: 0%;
+      opacity: 0;
+    }
+  }
+
+  /* Linjen */
+  .wire {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .wire path {
+    fill: none;
+    stroke: var(--red);
+    stroke-width: 1;
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .pointing .wire path {
+    opacity: 0.85;
+    transition-delay: 1s;
+  }
+  .wire circle {
+    fill: var(--red);
+  }
+
+  /* Texterna */
+  .texts {
+    position: relative;
+    height: min(60vh, 520px);
+  }
+  .ch {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 18px;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(40px);
+    filter: blur(8px);
+    transition:
+      opacity 0.6s,
+      transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1),
+      filter 0.6s,
+      visibility 0s 0.6s;
+  }
+  .ch.past {
+    transform: translateY(-40px);
+  }
+  .ch.on {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    filter: none;
+    transition-delay: 0.25s, 0.25s, 0.25s, 0s;
+  }
+  .ch-tag {
+    font: 500 12px/1 ui-monospace, 'SF Mono', Menlo, monospace;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .ch-tag b {
+    color: var(--red);
+    font-weight: 500;
+  }
+  .ch-title {
+    font-family: var(--mega);
+    font-weight: var(--mega-w);
+    text-transform: var(--mega-tt);
+    letter-spacing: var(--mega-ls);
+    line-height: 1.05;
+    font-size: clamp(28px, 3.4vw, 52px);
+    color: var(--text);
+    max-width: 14ch;
+  }
+  .ch-text {
+    font-size: clamp(17px, 1.35vw, 20px);
+    line-height: 1.55;
+    color: var(--text-2);
+    max-width: 38ch;
+  }
+  .ch-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 10px;
+    max-width: 38ch;
+  }
+  .ch-list li {
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+    color: var(--text-2);
+    font-size: 17px;
+  }
+  .ch-part {
+    align-self: flex-start;
+    font: 500 11px/1 ui-monospace, 'SF Mono', Menlo, monospace;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--red);
+    padding: 7px 10px;
+    border: 1px solid color-mix(in srgb, var(--red) 45%, transparent);
+    border-radius: 6px;
+  }
+  .ticks {
+    position: absolute;
+    left: 0;
+    bottom: -28px;
+    display: flex;
+    gap: 6px;
+  }
+  .ticks i {
+    width: 22px;
+    height: 2px;
+    background: var(--line);
+    transition: background 0.4s;
+  }
+  .ticks i.on {
+    background: var(--red);
+  }
+
+  @media (max-width: 900px) {
+    .story {
+      height: calc(100vh + var(--n) * 70vh);
+    }
+    .pin {
+      grid-template-columns: 1fr;
+      grid-template-rows: 56vh auto;
+      align-content: start;
+      gap: 8px;
+      padding: 70px 16px 24px;
+    }
+    .view {
+      height: 56vh;
+    }
+    .mbox {
+      width: min(100%, calc(56vh * 0.9 * var(--ar)));
+    }
+    .texts {
+      height: 30vh;
+    }
+    .ch {
+      justify-content: flex-start;
+      gap: 10px;
+      padding-top: 18px;
+    }
+    .ch-title {
+      font-size: 26px;
+    }
+    .ch-text,
+    .ch-list li {
+      font-size: 15px;
+    }
+    .ch-list {
+      gap: 0;
+    }
+    .ch-list li {
+      padding: 6px 0;
+    }
+    .ticks {
+      top: 0;
+      bottom: auto;
+    }
+    .ch-part {
+      order: -1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mbox,
+    .ch {
+      transition: none;
+    }
+    .mk i::after,
+    .scan.go,
+    .mbox.flash .bp {
+      animation: none;
+    }
+  }
+</style>

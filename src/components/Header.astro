@@ -18,7 +18,6 @@ const menu = [
 <header class="top" data-top>
   <a class="logo" href="/" aria-label="M-Luna Sverige, startsida">M-LUNA<sup>®</sup></a>
   <div class="actions">
-    <a class="pill" href="/begar-offert">BEGÄR OFFERT</a>
     <button class="round search" type="button" data-cmd-open aria-label="Sök (Ctrl K)" title="Sök  ⌘K">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
     </button>
@@ -28,6 +27,23 @@ const menu = [
     </button>
     <button class="round burger" type="button" aria-label="Öppna menyn" aria-expanded="false" aria-controls="meny" data-menu-btn><i></i><i></i></button>
   </div>
+  {path !== '/begar-offert' && (
+    <a class="ticker" href="/begar-offert" data-ticker aria-label="Begär offert">
+      <span class="tk-line" aria-hidden="true"><i class="tk-comet"></i><i class="tk-fill" data-tk-fill></i></span>
+      <span class="tk-run" aria-hidden="true">
+        {[0, 1].map(() => (
+          <span class="tk-set">
+            {[0, 1, 2].map(() => (
+              <>
+                <b>Begär offert</b><em>→</em><span>Utbildning ingår vid köp</span><em>·</em><span>Leasing finns</span><em>·</em><span>Leverans i hela Sverige</span><em>·</em>
+              </>
+            ))}
+          </span>
+        ))}
+      </span>
+      <span class="tk-cta" aria-hidden="true">Begär offert <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></svg></span>
+    </a>
+  )}
 </header>
 
 <nav id="meny" class="menu" aria-label="Meny" data-menu hidden>
@@ -106,38 +122,168 @@ const menu = [
     display: flex;
     gap: 6px;
   }
-  .pill {
-    display: inline-flex;
-    align-items: center;
-    height: 44px;
-    padding: 0 20px;
-    border-radius: 999px;
-    background: var(--card);
-    border: 1px solid var(--line);
-    color: var(--text);
-    font-size: 14px;
-    font-weight: 600;
-    text-decoration: none;
-    transition: background 0.25s, color 0.25s;
-  }
-  .pill:hover {
-    background: var(--text);
-    color: var(--bg);
-  }
+  /* Ikoner utan ring runt */
   .round {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    border: 1px solid var(--line);
-    background: var(--card);
+    width: 40px;
+    height: 40px;
+    border: 0;
+    background: none;
     color: var(--text);
     display: grid;
     place-content: center;
     cursor: pointer;
     padding: 0;
+    border-radius: 8px;
+    transition: color 0.25s, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   .round:hover {
-    border-color: var(--muted);
+    color: var(--red);
+    transform: translateY(-1px);
+  }
+  .round:focus-visible {
+    outline: 2px solid var(--red);
+    outline-offset: 2px;
+  }
+
+  /* Begär offert: en tunn accentlinje under menyraden, med en text som rinner längs den.
+     En ljuspunkt far längs linjen; linjen fylls också i takt med hur långt man scrollat.
+     Vid hover stannar texten, linjen lyser upp och "Begär offert →" glider fram till höger. */
+  .ticker {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 24px;
+    display: block;
+    overflow: hidden;
+    text-decoration: none;
+    color: var(--red);
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    -webkit-mask: linear-gradient(90deg, transparent, #000 6%, #000 80%, transparent 96%);
+    mask: linear-gradient(90deg, transparent, #000 6%, #000 80%, transparent 96%);
+  }
+  .tk-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 1px;
+    background: color-mix(in srgb, var(--red) 28%, transparent);
+  }
+  .tk-fill {
+    position: absolute;
+    inset: 0;
+    background: var(--red);
+    transform-origin: left;
+    transform: scaleX(var(--p, 0));
+  }
+  .tk-comet {
+    position: absolute;
+    top: -1px;
+    left: 0;
+    width: 140px;
+    height: 3px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, transparent, var(--red));
+    box-shadow: 0 0 12px 1px color-mix(in srgb, var(--red) 70%, transparent);
+    animation: comet 5.5s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+  }
+  @keyframes comet {
+    from {
+      transform: translateX(-160px);
+    }
+    to {
+      transform: translateX(100vw);
+    }
+  }
+  .tk-run {
+    position: absolute;
+    left: 0;
+    top: 6px;
+    display: flex;
+    width: max-content;
+    font: 500 10.5px/1 ui-monospace, 'SF Mono', Menlo, monospace;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    animation: run 48s linear infinite;
+  }
+  .tk-set {
+    display: flex;
+    gap: 14px;
+    padding-right: 14px;
+  }
+  .tk-run b {
+    font-weight: 600;
+  }
+  .tk-run span {
+    color: var(--text-2);
+  }
+  .tk-run em {
+    font-style: normal;
+    opacity: 0.6;
+  }
+  @keyframes run {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  .tk-cta {
+    position: absolute;
+    right: clamp(20px, 4vw, 48px);
+    top: 5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font: 600 11px/1 var(--sans);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 0 0 0 40px;
+    background: linear-gradient(90deg, transparent, var(--bg) 36px);
+    opacity: 0;
+    transform: translateX(12px);
+    transition: opacity 0.35s, transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .tk-cta svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .ticker:hover,
+  .ticker:focus-visible {
+    -webkit-mask: none;
+    mask: none;
+    outline: none;
+  }
+  .ticker:hover .tk-run,
+  .ticker:focus-visible .tk-run {
+    animation-play-state: paused;
+    opacity: 0.35;
+  }
+  .ticker:hover .tk-line,
+  .ticker:focus-visible .tk-line {
+    height: 2px;
+    background: var(--red);
+  }
+  .ticker:hover .tk-cta,
+  .ticker:focus-visible .tk-cta {
+    opacity: 1;
+    transform: none;
+  }
+  .ticker:focus-visible .tk-cta {
+    text-decoration: underline;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tk-comet,
+    .tk-run {
+      animation: none;
+    }
   }
   .search svg {
     width: 19px;
@@ -290,11 +436,13 @@ const menu = [
     align-items: center;
     gap: 12px;
     padding: 10px 18px 10px 10px;
-    border-radius: 999px 0 0 999px;
-    background: var(--red);
-    color: var(--on-red);
+    border-radius: 14px 0 0 14px;
+    border: 1px solid var(--glass-line);
+    border-right: 0;
+    background: var(--bg-2);
+    color: var(--text);
     text-decoration: none;
-    box-shadow: 0 12px 34px var(--glow);
+    box-shadow: 0 10px 30px -12px var(--drop);
     transform: translate(calc(100% - 58px), -50%);
     animation: edu-in 0.9s 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
     transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.2s;
@@ -302,7 +450,8 @@ const menu = [
   .edu:hover,
   .edu:focus-visible {
     transform: translate(0, -50%);
-    background: var(--red-hover);
+    border-color: var(--glass-line-hover);
+    box-shadow: var(--glass-shadow), var(--glass-glow);
   }
   .edu-icon {
     position: relative;
@@ -312,7 +461,8 @@ const menu = [
     border-radius: 50%;
     display: grid;
     place-items: center;
-    background: rgba(255, 255, 255, 0.18);
+    background: color-mix(in srgb, var(--red) 16%, transparent);
+    color: var(--red);
   }
   .edu-icon::after {
     content: '';
@@ -399,7 +549,8 @@ const menu = [
       top: auto;
       bottom: 16px;
       right: 12px;
-      border-radius: 999px;
+      border-radius: 14px;
+      border-right: 1px solid var(--glass-line);
       padding: 6px 14px 6px 6px;
       transform: none;
       animation: edu-up 0.7s 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
@@ -450,11 +601,6 @@ const menu = [
     .logo {
       font-size: calc(34px * var(--mega-scale));
     }
-    .pill {
-      height: 40px;
-      padding: 0 14px;
-      font-size: 13px;
-    }
     .round {
       width: 40px;
       height: 40px;
@@ -465,9 +611,19 @@ const menu = [
       padding-top: 96px;
     }
   }
-  .logo,
-  .pill {
+  .logo {
     white-space: nowrap;
+  }
+  /* Telefon (ingen hover): "Begär offert →" syns alltid till höger på linjen */
+  @media (hover: none) {
+    .tk-cta {
+      opacity: 1;
+      transform: none;
+    }
+    .ticker {
+      -webkit-mask: linear-gradient(90deg, transparent, #000 6%);
+      mask: linear-gradient(90deg, transparent, #000 6%);
+    }
   }
   @media (max-width: 420px) {
     .top {
@@ -477,11 +633,6 @@ const menu = [
     }
     .logo {
       font-size: calc(28px * var(--mega-scale));
-    }
-    .pill {
-      height: 38px;
-      padding: 0 11px;
-      font-size: 11px;
     }
     .round {
       width: 38px;
@@ -498,4 +649,20 @@ const menu = [
   const eduSize = () => document.documentElement.classList.toggle('edu-small', window.scrollY > window.innerHeight * 0.6);
   addEventListener('scroll', eduSize, { passive: true });
   eduSize();
+
+  // Linjen under menyraden fylls i takt med hur långt man har läst sidan.
+  const tk = document.querySelector<HTMLElement>('[data-tk-fill]');
+  if (tk) {
+    let q = 0;
+    const fill = () => {
+      cancelAnimationFrame(q);
+      q = requestAnimationFrame(() => {
+        const max = document.documentElement.scrollHeight - innerHeight;
+        tk.style.setProperty('--p', String(max > 0 ? Math.min(1, scrollY / max) : 0));
+      });
+    };
+    addEventListener('scroll', fill, { passive: true });
+    addEventListener('resize', fill);
+    fill();
+  }
 </script>

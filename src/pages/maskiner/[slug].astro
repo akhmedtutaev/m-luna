@@ -4,6 +4,8 @@ import MachineCard from '../../components/MachineCard.astro';
 import CtaBand from '../../components/CtaBand.astro';
 import TechDetail from '../../components/TechDetail.astro';
 import Certificates from '../../components/Certificates.astro';
+import MachineStory from '../../components/MachineStory.astro';
+import TechFilm from '../../components/TechFilm.astro';
 import { machines, categoryOf, machinesIn, imagesOf, type Machine } from '../../data/machines';
 
 export function getStaticPaths() {
@@ -81,6 +83,8 @@ const service = [
     </div>
   </section>
 
+  <MachineStory machine={machine} />
+
   {imgs.photos.length > 0 && (
     <section class="wrap photos">
       <span class="tag">(I DETALJ)</span>
@@ -95,6 +99,7 @@ const service = [
   )}
 
   <TechDetail category={machine.category} />
+  <TechFilm category={machine.category} />
   <Certificates category={machine.category} model={machine.model} />
 
   {related.length > 0 && (

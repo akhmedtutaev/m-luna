@@ -6,6 +6,7 @@ import Footer from '../components/Footer.astro';
 import Lightbox from '../components/Lightbox.astro';
 import CommandPalette from '../components/CommandPalette.astro';
 import ScrollIndex from '../components/ScrollIndex.astro';
+import QuoteNudge from '../components/QuoteNudge.astro';
 
 interface Props {
   title: string;
@@ -56,6 +57,7 @@ const ogImage = new URL(image, Astro.site);
       <slot />
     </main>
     <Footer />
+    <QuoteNudge />
 
     <script>
       import Lenis from 'lenis';

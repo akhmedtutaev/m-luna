@@ -1,82 +1,152 @@
-// Maskinen i startbilden byggs ihop när man scrollar, efter idén på animejs.com.
-// Anime.js (https://animejs.com, MIT).
-// 1. När sidan öppnas ritas en ritning av QDTM-36 upp, med pilar till delarna, och bitarna svävar isär.
-// 2. När man scrollar flyger bitarna på plats nerifrån och upp, ritningen tonar bort
-//    och en ljuslinje sveper över maskinen när den "slås på".
+// Maskinen i startbilden byggs av partiklar i luften när man scrollar.
+// 1. När sidan öppnas svävar tusentals små kuber (samma uttryck som M-LUNA-ordet) i luften.
+// 2. När man scrollar dras de mjukt på plats, nerifrån och upp, och bildar maskinen (QDTM-36)
+//    med fotots egna färger. När de har landat tonar det riktiga fotot fram och pilarna till delarna ritas.
 // 3. När maskinen är klar släpper startbilden och sidan scrollar vidare.
-import { animate, createTimeline, onScroll, stagger, svg, utils } from 'animejs';
 
 export function initMachineBuild() {
   const pin = document.querySelector<HTMLElement>('[data-build-pin]');
   const build = pin?.querySelector<HTMLElement>('[data-build]');
-  if (!pin || !build) return;
+  const cv = pin?.querySelector<HTMLCanvasElement>('[data-dust]');
+  if (!pin || !build || !cv) return;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  const slices = [...build.querySelectorAll<HTMLElement>('.slices i')];
-  const n = slices.length;
-  const rand = utils.createSeededRandom(7);
-  // Var bit börjar isärdragen: åt sidan, uppåt eller nedåt, lite vriden
-  const spread = slices.map((_, i) => {
-    const side = i % 2 ? 1 : -1;
-    return {
-      x: side * (8 + rand(0, 18)),
-      y: (i - (n - 1) / 2) * 7 + rand(-6, 6),
-      r: side * rand(1, 5),
-    };
-  });
-  slices.forEach((el, i) =>
-    utils.set(el, {
-      translateX: `${spread[i].x}%`,
-      translateY: `${spread[i].y}px`,
-      rotate: spread[i].r,
-      opacity: 0.2,
-    }),
-  );
-
-  const bp = build.querySelector<HTMLElement>('.bp')!;
-  const grid = build.querySelector<HTMLElement>('.bp-grid')!;
+  const hero = cv.parentElement!;
+  const final = build.querySelector<HTMLImageElement>('.final')!;
+  const scan = build.querySelector<HTMLElement>('.scan')!;
   const callouts = build.querySelector<SVGElement>('.callouts')!;
   const labels = build.querySelector<HTMLElement>('.labels')!;
   const hint = pin.querySelector<HTMLElement>('.build-hint');
-  const lines = svg.createDrawable(build.querySelectorAll('.callouts path'));
+  const ctx = cv.getContext('2d')!;
 
-  // 1. Intro när laddningsskärmen har gått undan
-  Promise.resolve((window as any).__mlunaReady).then(() => {
-    const intro = createTimeline({ defaults: { ease: 'outExpo' } });
-    intro
-      .add(grid, { opacity: [0, 1], duration: 1200 }, 0)
-      .add(bp, { clipPath: ['inset(0% 0% 100% 0%)', 'inset(0% 0% 0% 0%)'], duration: 1600, ease: 'inOutQuad' }, 0)
-      .add(build.querySelector('.slices')!, { opacity: [0, 1], duration: 900 }, 500)
-      .add(lines, { draw: ['0 0', '0 1'], duration: 900, delay: stagger(140) }, 900)
-      .add(build.querySelectorAll('.callouts circle'), { opacity: [0, 1], scale: [0, 1], duration: 400, delay: stagger(140) }, 900)
-      .add(labels.children, { opacity: [0, 1], translateX: [-8, 0], duration: 600, delay: stagger(140) }, 1300);
-    if (hint) intro.add(hint.firstElementChild!, { opacity: [0, 1], duration: 800 }, 1700);
+  // Partiklar: mål (tx, ty) i maskinens ruta, start (sx, sy) i luften, färg, fördröjning
+  type P = { tx: number; ty: number; sx: number; sy: number; c: string; d: number; ph: number; sp: number };
+  let parts: P[] = [];
+  let W = 0,
+    H = 0,
+    dpr = 1,
+    cell = 4;
 
-    // Bitarna svävar lugnt medan de väntar
-    animate(build.querySelector('.slices')!, { translateY: [-5, 5], duration: 2600, ease: 'inOutSine', loop: true, alternate: true });
+  // fast slump så att det ser likadant ut varje gång
+  let seed = 11;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+  const img = new Image();
+  img.src = final.currentSrc || final.src;
+
+  const layout = () => {
+    dpr = Math.min(2, devicePixelRatio || 1);
+    W = hero.clientWidth;
+    H = hero.clientHeight;
+    cv.width = W * dpr;
+    cv.height = H * dpr;
+    const hr = hero.getBoundingClientRect();
+    const br = build.getBoundingClientRect();
+    const box = { x: br.left - hr.left, y: br.top - hr.top, w: br.width, h: br.height };
+    cell = W < 700 ? 4 : 5;
+    if (!img.complete || !img.naturalWidth) return;
+    // läs av fotot i maskinens storlek och gör en partikel per ruta som inte är genomskinlig
+    const cols = Math.floor(box.w / cell),
+      rows = Math.floor(box.h / cell);
+    const off = document.createElement('canvas');
+    off.width = cols;
+    off.height = rows;
+    const o = off.getContext('2d', { willReadFrequently: true })!;
+    o.drawImage(img, 0, 0, cols, rows);
+    const px = o.getImageData(0, 0, cols, rows).data;
+    seed = 11;
+    parts = [];
+    for (let y = 0; y < rows; y++)
+      for (let x = 0; x < cols; x++) {
+        const i = (y * cols + x) * 4;
+        if (px[i + 3] < 140) continue;
+        const ang = rnd() * Math.PI * 2;
+        const rad = 0.25 + rnd() * 0.75;
+        parts.push({
+          tx: box.x + x * cell,
+          ty: box.y + y * cell,
+          sx: W / 2 + Math.cos(ang) * rad * W * 0.62,
+          sy: H * 0.45 + Math.sin(ang) * rad * H * 0.55,
+          c: `rgb(${px[i]},${px[i + 1]},${px[i + 2]})`,
+          // nerifrån och upp, med lite slump
+          d: (1 - y / rows) * 0.55 + rnd() * 0.15,
+          ph: rnd() * Math.PI * 2,
+          sp: 0.4 + rnd() * 0.8,
+        });
+      }
+  };
+
+  const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3));
+  let target = 0,
+    prog = 0,
+    intro = 0,
+    raf = 0,
+    ready = false;
+  const t0 = performance.now();
+
+  const progress = () => {
+    const r = pin.getBoundingClientRect();
+    const total = pin.offsetHeight - innerHeight;
+    target = Math.max(0, Math.min(1, -r.top / (total * 0.8)));
+  };
+
+  const frame = (now: number) => {
+    const t = (now - t0) / 1000;
+    prog += (target - prog) * 0.09;
+    intro = Math.min(1, intro + 0.012);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    const done = ease((prog - 0.78) / 0.18); // fotot tar över
+    const pa = (1 - done) * intro;
+    if (pa > 0.01) {
+      for (const p of parts) {
+        const k = ease((prog - p.d * 0.6) / 0.42);
+        // svävar i luften, lugnar sig när den närmar sig sin plats
+        const drift = (1 - k) * 14;
+        const fx = p.sx + Math.sin(t * p.sp + p.ph) * drift;
+        const fy = p.sy + Math.cos(t * p.sp * 0.8 + p.ph) * drift;
+        const x = fx + (p.tx - fx) * k;
+        const y = fy + (p.ty - fy) * k;
+        const s = cell * (0.35 + 0.6 * k);
+        ctx.globalAlpha = pa * (0.25 + 0.75 * k);
+        ctx.fillStyle = p.c;
+        ctx.fillRect(x, y, s, s);
+      }
+      ctx.globalAlpha = 1;
+    }
+    final.style.opacity = String(done);
+    final.style.filter = `drop-shadow(0 40px 40px var(--drop)) blur(${(1 - done) * 6}px)`;
+    const lab = ease((prog - 0.9) / 0.1);
+    callouts.style.opacity = String(lab);
+    labels.style.opacity = String(lab);
+    [...labels.children].forEach((l) => ((l as HTMLElement).style.opacity = String(lab)));
+    // ljuslinje som sveper över när maskinen "slås på"
+    const sc = (prog - 0.8) / 0.16;
+    scan.style.opacity = sc > 0 && sc < 1 ? '1' : '0';
+    scan.style.top = `${Math.max(0, Math.min(1, sc)) * 100}%`;
+    if (hint) hint.style.opacity = String(1 - ease(prog / 0.1));
+    raf = requestAnimationFrame(frame);
+  };
+
+  const start = () => {
+    if (ready) return;
+    ready = true;
+    layout();
+    progress();
+    if (hint?.firstElementChild) (hint.firstElementChild as HTMLElement).style.opacity = '1';
+    new IntersectionObserver(([e]) => {
+      cancelAnimationFrame(raf);
+      if (e.isIntersecting) raf = requestAnimationFrame(frame);
+    }).observe(pin);
+  };
+  callouts.style.opacity = '0';
+  labels.style.opacity = '0';
+  const go = () => Promise.resolve((window as any).__mlunaReady).then(start);
+  img.complete && img.naturalWidth ? go() : img.addEventListener('load', go, { once: true });
+
+  addEventListener('scroll', progress, { passive: true });
+  (window as any).lenis?.on('scroll', progress);
+  addEventListener('resize', () => {
+    if (ready) layout();
   });
-
-  // 2. Bygget, styrt av scrollen
-  const tl = createTimeline({
-    defaults: { ease: 'inOutCubic' },
-    autoplay: onScroll({ target: pin, enter: 'top top', leave: 'bottom bottom', sync: 0.35 }),
-  });
-  tl.add(
-    slices,
-    {
-      translateX: '0%',
-      translateY: '0px',
-      rotate: 0,
-      opacity: 1,
-      duration: 600,
-      delay: stagger(40, { from: 'last' }),
-    },
-    0,
-  )
-    .add([callouts, labels], { opacity: [1, 0], duration: 250 }, 350)
-    .add(bp, { opacity: [1, 0.12], duration: 300 }, 550)
-    .add(grid, { filter: ['opacity(1)', 'opacity(0)'], duration: 300 }, 650)
-    .add(build.querySelector('.scan')!, { top: ['0%', '100%'], opacity: [{ to: 1, duration: 60 }, { to: 1, duration: 180 }, { to: 0, duration: 60 }], duration: 300, ease: 'inOutSine' }, 900)
-    .add(bp, { opacity: 0, duration: 150 }, 1150);
-  if (hint) tl.add(hint, { opacity: 0, duration: 120 }, 0);
 }

@@ -10,9 +10,9 @@
     <img alt="" data-lb-img />
     <figcaption data-lb-cap></figcaption>
   </figure>
-  <button type="button" class="lb-x" aria-label="Stäng" data-lb-close>×</button>
-  <button type="button" class="lb-nav prev" aria-label="Föregående bild" data-lb-step="-1">←</button>
-  <button type="button" class="lb-nav next" aria-label="Nästa bild" data-lb-step="1">→</button>
+  <button type="button" class="btn lb-x" aria-label="Stäng" data-lb-close>×</button>
+  <button type="button" class="btn lb-nav prev" aria-label="Föregående bild" data-lb-step="-1">←</button>
+  <button type="button" class="btn lb-nav next" aria-label="Nästa bild" data-lb-step="1">→</button>
 </dialog>
 
 <script>
@@ -141,22 +141,12 @@
   .lb-x,
   .lb-nav {
     position: absolute;
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    border: 1px solid var(--line);
-    background: var(--bg);
-    color: var(--text);
+    width: 48px;
+    min-height: 48px;
+    padding: 0;
+    background-color: var(--bg);
     font-size: 20px;
-    cursor: pointer;
-    transition: border-color 0.2s, color 0.2s;
-  }
-  .lb-x:hover,
-  .lb-nav:hover {
-    border-color: var(--red);
-    color: var(--red);
+    letter-spacing: 0;
   }
   .lb-x {
     top: 12px;

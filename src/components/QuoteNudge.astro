@@ -1,0 +1,245 @@
+---
+// "Begär offert"-kortet som dyker upp av sig själv:
+// - på en maskinsida när man har scrollat igenom maskinens berättelse,
+// - på andra sidor när man har läst nästan hela sidan,
+// - på datorn även när musen lämnar fönstret uppåt (man är på väg att gå).
+// Visas en gång per besök och aldrig på offert- eller kontaktsidan. Stängs med krysset eller Esc.
+import { machines } from '../data/machines';
+
+const path = Astro.url.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
+const skip = path === '/begar-offert' || path === '/kontakt';
+const slug = path.startsWith('/maskiner/') ? path.split('/')[2] : '';
+const m = machines.find((x) => x.slug === slug);
+const href = m ? `/begar-offert?maskin=${encodeURIComponent(m.model)}` : '/begar-offert';
+---
+
+{!skip && (
+  <aside class="nudge" data-nudge data-machine={m ? '' : undefined} aria-label="Begär offert" hidden>
+    <button type="button" class="x" data-nudge-x aria-label="Stäng">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+    </button>
+    {m && (
+      <div class="pic" aria-hidden="true">
+        <img src={`/images/m/${m.slug}/main.webp`} alt="" loading="lazy" />
+      </div>
+    )}
+    <div class="body">
+      <p class="kick"><i aria-hidden="true"></i>{m ? m.model : 'M-Luna Sverige'}</p>
+      <p class="h">{m ? 'Vill du ha ett pris på den här?' : 'Hittade du det du letade efter?'}</p>
+      <p class="d">Skicka en förfrågan, så återkommer vi med pris och leveranstid. Utbildning ingår vid köp.</p>
+      <a class="btn go" href={href}>{m ? `Begär offert på ${m.model}` : 'Begär offert'}</a>
+    </div>
+    <span class="line" aria-hidden="true"></span>
+  </aside>
+)}
+
+<script>
+  const box = document.querySelector<HTMLElement>('[data-nudge]');
+  const KEY = 'mluna-nudge';
+  if (box && !sessionStorage.getItem(KEY)) {
+    let shown = false;
+    const show = () => {
+      if (shown || document.documentElement.classList.contains('menu-open')) return;
+      shown = true;
+      sessionStorage.setItem(KEY, '1');
+      box.hidden = false;
+      requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('on')));
+      off();
+    };
+    const hide = () => {
+      box.classList.remove('on');
+      setTimeout(() => (box.hidden = true), 500);
+    };
+    const story = document.querySelector<HTMLElement>('[data-story]');
+    const check = () => {
+      if (story && box.dataset.machine !== undefined) {
+        // maskinens berättelse är genomscrollad
+        if (story.getBoundingClientRect().bottom < innerHeight * 0.5) show();
+        return;
+      }
+      const max = document.documentElement.scrollHeight - innerHeight;
+      if (max > 400 && scrollY / max > 0.82) show();
+    };
+    const leave = (e: MouseEvent) => {
+      if (e.clientY <= 0 && !e.relatedTarget && scrollY > 600) show();
+    };
+    const off = () => {
+      removeEventListener('scroll', check);
+      document.removeEventListener('mouseout', leave);
+    };
+    // inte direkt när sidan öppnas
+    setTimeout(() => {
+      addEventListener('scroll', check, { passive: true });
+      if (matchMedia('(hover: hover)').matches) document.addEventListener('mouseout', leave);
+    }, 4000);
+    box.querySelector('[data-nudge-x]')!.addEventListener('click', hide);
+    addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && box.classList.contains('on')) hide();
+    });
+  }
+</script>
+
+<style>
+  .nudge {
+    position: fixed;
+    right: clamp(16px, 3vw, 32px);
+    bottom: clamp(16px, 3vw, 32px);
+    z-index: 60;
+    width: min(400px, calc(100vw - 32px));
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 18px;
+    padding: 22px 22px 24px;
+    border-radius: 6px;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    box-shadow: 0 30px 80px -24px var(--drop), 0 0 0 1px color-mix(in srgb, var(--text) 4%, transparent);
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(40px) scale(0.92);
+    transform-origin: bottom right;
+    transition:
+      opacity 0.35s,
+      transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .nudge:not([data-machine]) {
+    grid-template-columns: 1fr;
+  }
+  .nudge.on {
+    opacity: 1;
+    transform: none;
+  }
+  /* accentlinjen ritas längs överkanten när kortet poppar upp */
+  .line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 2px;
+    background: var(--red);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 1s 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .nudge.on .line {
+    transform: none;
+  }
+  .pic {
+    width: 84px;
+    height: 120px;
+    display: grid;
+    place-items: center;
+    border-radius: 4px;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--text) 8%, transparent), transparent);
+  }
+  .pic img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 10px 12px var(--drop));
+    transform: translateY(14px);
+    opacity: 0;
+    transition: transform 0.8s 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.5s 0.3s;
+  }
+  .nudge.on .pic img {
+    transform: none;
+    opacity: 1;
+  }
+  .body {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    padding-right: 18px;
+  }
+  .kick {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 500 11px/1 ui-monospace, 'SF Mono', Menlo, monospace;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--red);
+  }
+  .kick i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--red);
+    animation: blink 1.6s infinite;
+  }
+  @keyframes blink {
+    50% {
+      opacity: 0.25;
+    }
+  }
+  .h {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--text);
+  }
+  .d {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-2);
+  }
+  .go {
+    margin-top: 8px;
+    min-height: 46px;
+    padding: 12px 18px;
+    justify-self: start;
+  }
+  .x {
+    position: absolute;
+    right: 10px;
+    top: 10px;
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+    border-radius: 4px;
+    transition: color 0.2s, transform 0.3s;
+  }
+  .x:hover {
+    color: var(--text);
+    transform: rotate(90deg);
+  }
+  .x svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+  }
+  @media (max-width: 600px) {
+    .nudge {
+      left: 12px;
+      right: 12px;
+      bottom: calc(76px + env(safe-area-inset-bottom));
+      width: auto;
+      transform-origin: bottom center;
+    }
+    .pic {
+      width: 64px;
+      height: 96px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nudge,
+    .line,
+    .pic img {
+      transition: opacity 0.2s;
+    }
+    .kick i {
+      animation: none;
+    }
+  }
+</style>

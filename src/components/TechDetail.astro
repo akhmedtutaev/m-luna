@@ -24,7 +24,27 @@ const gfxLabels: Record<Graphic, string[]> = {
 const tabs = t
   ? ['Så fungerar det', ...gfxLabels[t.graphic], `Delar · ${t.parts.length}`, ...(t.specs ? ['Tekniska data'] : [])]
   : [];
+// Delarnas bilder: storlek och om bilden har egen bakgrund (då visas den som ett fotokort,
+// annars som en friställd del på en scen). Läses från filerna när sidan byggs.
+import sharp from 'sharp';
+type PartInfo = { w: number; h: number; photo: boolean };
+const info: PartInfo[] = await Promise.all(
+  (t?.parts ?? []).map(async (p) => {
+    try {
+      const f = sharp(`public${p.src}`);
+      const m = await f.metadata();
+      const { data } = await f.ensureAlpha().resize(24, 24, { fit: 'fill' }).raw().toBuffer({ resolveWithObject: true });
+      let clear = 0;
+      for (let i = 3; i < data.length; i += 4) if (data[i] < 40) clear++;
+      return { w: m.width ?? 800, h: m.height ?? 800, photo: clear / 576 < 0.05 };
+    } catch {
+      return { w: 800, h: 800, photo: false };
+    }
+  }),
+);
 const first = t?.parts[0];
+const firstInfo = info[0];
+const pad = (n: number) => String(n).padStart(2, '0');
 ---
 
 {t && (
@@ -82,45 +102,56 @@ const first = t?.parts[0];
 
         <div class="panel" data-panel>
           <div class="viewer" data-parts>
-            <div class="stage">
-              <button
-                type="button"
-                class:list={['stage-btn', { plate: first?.plate }]}
-                data-lb
-                data-lb-of={`delar-${g}`}
-                data-lb-at="0"
-                data-stage
-                aria-label="Visa delen större"
-              >
-                <img src={first?.src} alt={first?.alt} data-stage-img />
-                <span class="zoom" aria-hidden="true">
-                  <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5M11 8v6M8 11h6" /></svg>
-                </span>
-              </button>
-              <div class="stage-bar">
-                <p class="stage-cap" data-stage-cap aria-live="polite">{first?.cap || first?.alt}</p>
-                <span class="count"><b data-stage-n>1</b> / {t.parts.length}</span>
-                <button type="button" class="step" aria-label="Föregående del" data-step="-1">←</button>
-                <button type="button" class="step" aria-label="Nästa del" data-step="1">→</button>
+            <button
+              type="button"
+              class:list={['stage', { photo: firstInfo?.photo || first?.plate }]}
+              data-lb
+              data-lb-of={`delar-${g}`}
+              data-lb-at="0"
+              data-stage
+              aria-label="Visa delen större"
+              style={`--nw:${firstInfo?.w};--nh:${firstInfo?.h}`}
+            >
+              <span class="floor" aria-hidden="true"></span>
+              <img src={first?.src} alt={first?.alt} data-stage-img />
+              <span class="zoom" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5M11 8v6M8 11h6" /></svg>
+              </span>
+            </button>
+            <div class="stage-bar">
+              <div class="pnum" aria-hidden="true"><b data-stage-n>01</b><span>/ {pad(t.parts.length)}</span></div>
+              <p class="stage-cap" data-stage-cap aria-live="polite">{first?.cap || first?.alt}</p>
+              <div class="steps-nav">
+                <button type="button" class="btn step" aria-label="Föregående del" data-step="-1">
+                  <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg>
+                </button>
+                <button type="button" class="btn step" aria-label="Nästa del" data-step="1">
+                  <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg>
+                </button>
               </div>
             </div>
-            <div class="thumbs" role="group" aria-label="Välj del">
-              {t.parts.map((p, i) => (
-                <button
-                  type="button"
-                  class:list={['th', { plate: p.plate }]}
-                  aria-pressed={i === 0 ? 'true' : 'false'}
-                  aria-label={p.alt}
-                  data-lb-group={`delar-${g}`}
-                  data-lb-src={p.src}
-                  data-lb-alt={p.alt}
-                  data-lb-cap={p.cap}
-                  data-lb-plate={p.plate ? '' : undefined}
-                >
-                  <img src={p.src} alt="" loading="lazy" />
-                </button>
-              ))}
-            </div>
+            {(
+              <div class="thumbs" role="group" aria-label="Välj del" hidden={t.parts.length < 2}>
+                {t.parts.map((p, i) => (
+                  <button
+                    type="button"
+                    class:list={['th', { photo: info[i]?.photo || p.plate }]}
+                    aria-pressed={i === 0 ? 'true' : 'false'}
+                    aria-label={p.alt}
+                    data-lb-group={`delar-${g}`}
+                    data-lb-src={p.src}
+                    data-lb-alt={p.alt}
+                    data-lb-cap={p.cap}
+                    data-lb-plate={p.plate ? '' : undefined}
+                    data-photo={info[i]?.photo || p.plate ? '' : undefined}
+                    data-w={info[i]?.w}
+                    data-h={info[i]?.h}
+                  >
+                    <img src={p.src} alt="" loading="lazy" />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
@@ -146,7 +177,7 @@ const first = t?.parts[0];
 
     {t.results.length > 0 && (
       <details class="results">
-        <summary>
+        <summary class="btn">
           <span>Visa före- och efterbilder</span><sup>({t.results.length})</sup>
           <span class="plus" aria-hidden="true"></span>
         </summary>
@@ -261,25 +292,43 @@ const first = t?.parts[0];
       ths.forEach((t, k) => t.setAttribute('aria-pressed', String(k === i)));
       ths[i].scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: still() ? 'auto' : 'smooth' });
       stage.dataset.lbAt = String(i);
-      stage.classList.toggle('plate', d.lbPlate !== undefined);
-      img.src = d.lbSrc!;
-      img.alt = d.lbAlt || '';
+      const swap = () => {
+        stage.classList.toggle('photo', d.photo !== undefined);
+        stage.style.setProperty('--nw', d.w || '800');
+        stage.style.setProperty('--nh', d.h || '800');
+        img.src = d.lbSrc!;
+        img.alt = d.lbAlt || '';
+      };
       cap.textContent = d.lbCap || d.lbAlt || '';
-      n.textContent = String(i + 1);
-      if (anim && !still())
-        img.animate(
-          [
-            { opacity: 0, transform: `translateX(${dir * 24}px) scale(.96)` },
-            { opacity: 1, transform: 'none' },
-          ],
-          { duration: 360, easing: 'cubic-bezier(.2,.8,.2,1)' },
-        );
+      n.textContent = String(i + 1).padStart(2, '0');
+      if (anim && !still()) {
+        // den gamla delen glider ut, den nya glider in från andra hållet
+        img
+          .animate([{ opacity: 1, transform: 'none', filter: 'blur(0)' }, { opacity: 0, transform: `translateX(${-dir * 40}px) scale(.97)`, filter: 'blur(6px)' }], {
+            duration: 200,
+            easing: 'ease-in',
+          })
+          .finished.then(() => {
+            swap();
+            img.animate([{ opacity: 0, transform: `translateX(${dir * 40}px) scale(.97)`, filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], {
+              duration: 420,
+              easing: 'cubic-bezier(.2,.8,.2,1)',
+            });
+          });
+        cap.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'ease-out' });
+      } else swap();
     };
     ths.forEach((t, i) => t.addEventListener('click', () => pick(i)));
     v.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) =>
       b.addEventListener('click', () => pick(at + Number(b.dataset.step))),
     );
     stage.addEventListener('lb:show', (e) => pick((e as CustomEvent<number>).detail, false));
+    v.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        pick(at + (e.key === 'ArrowRight' ? 1 : -1));
+      }
+    });
     // Svep på den stora bilden byter del.
     let x0 = 0;
     stage.addEventListener('touchstart', (e) => (x0 = e.touches[0].clientX), { passive: true });
@@ -332,7 +381,7 @@ const first = t?.parts[0];
     overflow-x: auto;
     scrollbar-width: none;
     padding: 4px;
-    border-radius: 999px;
+    border-radius: 14px;
     background: var(--bg-2);
   }
   .tabs::-webkit-scrollbar {
@@ -343,9 +392,9 @@ const first = t?.parts[0];
     left: 0;
     top: 4px;
     bottom: 4px;
-    border-radius: 999px;
-    background: var(--red);
-    box-shadow: 0 4px 14px color-mix(in srgb, var(--red) 35%, transparent);
+    border-radius: 10px;
+    border: 1px solid var(--glass-line);
+    background: var(--glass-solid);
     transition:
       transform 0.45s cubic-bezier(0.3, 1.35, 0.5, 1),
       width 0.45s cubic-bezier(0.3, 1.35, 0.5, 1);
@@ -358,7 +407,7 @@ const first = t?.parts[0];
     background: none;
     min-height: 40px;
     padding: 0 18px;
-    border-radius: 999px;
+    border-radius: 10px;
     font: 600 14px/1 var(--sans);
     letter-spacing: -0.01em;
     color: var(--text-2);
@@ -370,7 +419,7 @@ const first = t?.parts[0];
     color: var(--text);
   }
   [role='tab'][aria-selected='true'] {
-    color: var(--on-red);
+    color: var(--glass-text);
   }
   [role='tab']:focus-visible {
     outline: 2px solid var(--text);
@@ -490,38 +539,67 @@ const first = t?.parts[0];
     margin-right: 2px;
   }
 
-  /* Bildvisare för delar */
+  /* Bildvisare för delar: en stor del på en scen, nummer och text under, en smal rad miniatyrer */
   .viewer {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 300px;
-    gap: 20px;
-    align-items: start;
+    gap: 18px;
+    outline: none;
   }
   .stage {
-    display: grid;
-    gap: 12px;
-  }
-  .stage-btn {
     all: unset;
     position: relative;
-    display: block;
-    height: clamp(260px, 32vw, 380px);
-    border-radius: 18px;
-    background: radial-gradient(circle at 50% 40%, var(--stage-1), var(--stage-2));
+    display: grid;
+    place-items: center;
+    height: clamp(300px, 36vw, 460px);
+    border-radius: 20px;
+    background:
+      radial-gradient(60% 55% at 50% 42%, color-mix(in srgb, var(--text) 7%, transparent), transparent 70%),
+      linear-gradient(color-mix(in srgb, var(--text) 3.5%, transparent) 1px, transparent 1px) 0 0 / 28px 28px,
+      linear-gradient(90deg, color-mix(in srgb, var(--text) 3.5%, transparent) 1px, transparent 1px) 0 0 / 28px 28px;
     cursor: zoom-in;
     overflow: hidden;
   }
-  .stage-btn.plate {
-    background: #fff;
-  }
-  .stage-btn img {
+  /* skugga på golvet under en friställd del */
+  .floor {
     position: absolute;
-    inset: 24px;
-    width: calc(100% - 48px);
-    height: calc(100% - 48px);
-    object-fit: contain;
+    left: 50%;
+    bottom: 9%;
+    width: 46%;
+    height: 7%;
+    translate: -50% 0;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, var(--drop), transparent);
+    filter: blur(6px);
   }
-  .stage-btn:focus-visible {
+  .stage img {
+    position: relative;
+    display: block;
+    /* aldrig större än bilden själv (×1,6), så små bilder inte blir suddiga */
+    max-width: min(78%, calc(var(--nw) * 1.6px));
+    max-height: min(82%, calc(var(--nh) * 1.6px));
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    filter: drop-shadow(0 18px 24px var(--drop));
+    transition: scale 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .stage:hover img {
+    scale: 1.03;
+  }
+  /* bild med egen bakgrund: ett rent fotokort */
+  .stage.photo .floor {
+    display: none;
+  }
+  .stage.photo img {
+    max-width: min(86%, calc(var(--nw) * 1.4px));
+    max-height: 86%;
+    border-radius: 14px;
+    filter: none;
+    box-shadow:
+      0 0 0 1px var(--line),
+      0 24px 48px -16px var(--drop);
+  }
+  .stage:focus-visible {
     outline: 2px solid var(--red);
     outline-offset: 2px;
   }
@@ -533,9 +611,9 @@ const first = t?.parts[0];
     place-items: center;
     width: 40px;
     height: 40px;
-    border-radius: 50%;
-    background: var(--bg);
-    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--glass-solid);
+    border: 1px solid var(--glass-line);
     opacity: 0;
     transform: scale(0.85);
     transition: opacity 0.2s, transform 0.25s;
@@ -544,73 +622,81 @@ const first = t?.parts[0];
     width: 18px;
     height: 18px;
     fill: none;
-    stroke: var(--text);
+    stroke: var(--glass-text);
     stroke-width: 1.8;
     stroke-linecap: round;
   }
-  .stage-btn:hover .zoom,
-  .stage-btn:focus-visible .zoom {
+  .stage:hover .zoom,
+  .stage:focus-visible .zoom {
     opacity: 1;
     transform: none;
   }
   .stage-bar {
     display: grid;
-    grid-template-columns: 1fr auto auto auto;
+    grid-template-columns: auto 1fr auto;
     align-items: center;
-    gap: 8px;
+    gap: 20px;
+  }
+  .pnum {
+    margin: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font: 500 12px/1 ui-monospace, 'SF Mono', Menlo, monospace;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .pnum b {
+    font-size: 28px;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--text);
   }
   .stage-cap {
     margin: 0;
     color: var(--text-2);
-    font-size: 14px;
+    font-size: 15px;
     line-height: 1.45;
+    max-width: 60ch;
   }
-  .count {
-    color: var(--muted);
-    font-size: 13px;
-    font-variant-numeric: tabular-nums;
-    margin-right: 6px;
-  }
-  .count b {
-    color: var(--text);
+  .steps-nav {
+    display: flex;
+    gap: 8px;
   }
   .step {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    border: 1px solid var(--line);
-    background: none;
-    color: var(--text);
-    cursor: pointer;
-    transition: border-color 0.2s, color 0.2s;
+    width: 48px;
+    min-height: 48px;
+    padding: 0;
   }
-  .step:hover {
-    border-color: var(--red);
-    color: var(--red);
+  .step svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
   .thumbs {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    max-height: clamp(260px, 32vw, 380px);
-    overflow-y: auto;
-    scrollbar-width: thin;
-    padding: 2px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px 2px 6px;
+  }
+  .thumbs::-webkit-scrollbar {
+    display: none;
   }
   .th {
     all: unset;
     position: relative;
-    aspect-ratio: 1;
+    flex: 0 0 64px;
+    height: 64px;
     border-radius: 12px;
-    border: 1px solid var(--line);
-    background: radial-gradient(circle at 50% 40%, var(--stage-1), var(--stage-2));
+    background: color-mix(in srgb, var(--text) 4%, transparent);
     cursor: pointer;
-    transition: border-color 0.2s, transform 0.25s;
-  }
-  .th.plate {
-    background: #fff;
+    transition: background 0.2s, transform 0.25s;
   }
   .th img {
     position: absolute;
@@ -618,19 +704,43 @@ const first = t?.parts[0];
     width: calc(100% - 16px);
     height: calc(100% - 16px);
     object-fit: contain;
-    opacity: 0.75;
-    transition: opacity 0.2s;
+    opacity: 0.45;
+    filter: grayscale(1);
+    transition: opacity 0.25s, filter 0.25s;
+  }
+  .th.photo img {
+    inset: 6px;
+    width: calc(100% - 12px);
+    height: calc(100% - 12px);
+    object-fit: cover;
+    border-radius: 7px;
+  }
+  /* tunn röd linje under den valda */
+  .th::after {
+    content: '';
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: -5px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--red);
+    transform: scaleX(0);
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   .th:hover img,
   .th[aria-pressed='true'] img {
     opacity: 1;
+    filter: none;
   }
   .th:hover {
     transform: translateY(-2px);
   }
   .th[aria-pressed='true'] {
-    border-color: var(--red);
-    box-shadow: 0 0 0 1px var(--red);
+    background: color-mix(in srgb, var(--text) 8%, transparent);
+  }
+  .th[aria-pressed='true']::after {
+    transform: none;
   }
   .th:focus-visible {
     outline: 2px solid var(--red);
@@ -682,29 +792,33 @@ const first = t?.parts[0];
   /* Före och efter */
   .results {
     margin-top: 24px;
-    border: 1px solid var(--line);
-    border-radius: 24px;
-    padding: 0 clamp(20px, 3vw, 36px);
   }
   summary {
     list-style: none;
     display: flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 44px;
-    padding: 20px 0;
-    cursor: pointer;
-    font-size: 18px;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    color: var(--text);
+    width: 100%;
+    justify-content: flex-start;
+    gap: 8px;
+    min-height: 60px;
+  }
+  .results[open] summary {
+    margin-bottom: 20px;
   }
   summary::-webkit-details-marker {
     display: none;
   }
   summary sup {
     color: var(--red);
-    font-size: 0.6em;
+    font-size: 0.75em;
+  }
+  summary:hover sup,
+  summary:hover .plus::before,
+  summary:hover .plus::after {
+    color: inherit;
+    background: currentColor;
+  }
+  summary:hover sup {
+    background: none;
   }
   summary:focus-visible {
     outline: 2px solid var(--red);
@@ -781,22 +895,16 @@ const first = t?.parts[0];
       grid-template-columns: 1fr;
       gap: 18px;
     }
-    .thumbs {
-      display: flex;
-      overflow-x: auto;
-      max-height: none;
-    }
-    .th {
-      flex: 0 0 72px;
+    .stage {
+      height: 300px;
     }
     .stage-bar {
-      grid-template-columns: 1fr auto auto;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
     }
     .stage-cap {
       grid-column: 1 / -1;
-    }
-    .count {
-      justify-self: start;
+      grid-row: 2;
     }
     .fig-labels {
       font-size: 12px;
