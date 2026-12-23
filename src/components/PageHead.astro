@@ -1,7 +1,7 @@
 ---
 // Lugn sidtopp för de enklare sidorna (Kontakt, Om M-Luna, Produkter, Integritetspolicy, Fillers, Exosomer):
 // liten etikett eller brödsmulor, tydlig rubrik, en rad text och snabblänkar till sidans delar.
-// Bakgrunden är ett svagt punktrutnät och ett mjukt sken i accentfärgen som tonar ut nedåt.
+// Bakgrunden: flytande ljustrådar, samma som på Begär offert (src/scripts/threads.ts).
 interface Link {
   t: string;
   h: string;
@@ -18,7 +18,7 @@ const { label, crumbs, title, count, lead, jumps } = Astro.props;
 ---
 
 <section class="ph">
-  <div class="ph-bg" aria-hidden="true"></div>
+  <canvas class="ph-threads" data-threads aria-hidden="true"></canvas>
   <div class="wrap ph-in">
     {crumbs ? (
       <nav class="ph-crumbs" aria-label="Brödsmulor">
@@ -49,22 +49,28 @@ const { label, crumbs, title, count, lead, jumps } = Astro.props;
   </div>
 </section>
 
+<script>
+  import { initThreads } from '../scripts/threads';
+  initThreads();
+</script>
+
 <style>
   .ph {
     position: relative;
     isolation: isolate;
     padding: 40px 0 64px;
   }
-  .ph-bg {
+  .ph-threads {
+    /* lite högre än sidtoppen, så vågorna får samma luft som på Begär offert */
     position: absolute;
-    inset: -120px 0 0;
+    left: 0;
+    top: -72px;
+    width: 100%;
+    height: calc(100% + 96px);
     z-index: -1;
-    background:
-      radial-gradient(50% 70% at 78% 10%, color-mix(in srgb, var(--red) 14%, transparent), transparent 70%),
-      radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--text) 14%, transparent) 1px, transparent 1.5px) 0 0 / 22px 22px;
-    -webkit-mask: linear-gradient(#000 30%, transparent);
-    mask: linear-gradient(#000 30%, transparent);
     pointer-events: none;
+    -webkit-mask: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent);
+    mask: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent);
   }
   .ph-in {
     display: grid;
