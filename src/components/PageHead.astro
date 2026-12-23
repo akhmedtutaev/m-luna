@@ -1,0 +1,161 @@
+---
+// Lugn sidtopp för de enklare sidorna (Kontakt, Om M-Luna, Produkter, Integritetspolicy, Fillers, Exosomer):
+// liten etikett eller brödsmulor, tydlig rubrik, en rad text och snabblänkar till sidans delar.
+// Bakgrunden är ett svagt punktrutnät och ett mjukt sken i accentfärgen som tonar ut nedåt.
+interface Link {
+  t: string;
+  h: string;
+}
+interface Props {
+  label?: string;
+  crumbs?: Link[];
+  title: string;
+  count?: number;
+  lead?: string;
+  jumps?: Link[];
+}
+const { label, crumbs, title, count, lead, jumps } = Astro.props;
+---
+
+<section class="ph">
+  <div class="ph-bg" aria-hidden="true"></div>
+  <div class="wrap ph-in">
+    {crumbs ? (
+      <nav class="ph-crumbs" aria-label="Brödsmulor">
+        {crumbs.map((c) => (
+          <>
+            <a href={c.h}>{c.t}</a>
+            <span aria-hidden="true">/</span>
+          </>
+        ))}
+        <span class="ph-here">{title}</span>
+      </nav>
+    ) : (
+      label && <span class="ph-label">{label}</span>
+    )}
+    <h1 class="ph-title" data-slide>
+      {title}
+      {count != null && <sup>{count}</sup>}
+    </h1>
+    {lead && <p class="ph-lead">{lead}</p>}
+    {jumps && (
+      <nav class="ph-jumps one-line" aria-label="På den här sidan">
+        {jumps.map((j) => (
+          <a href={j.h}>{j.t}</a>
+        ))}
+      </nav>
+    )}
+    <slot />
+  </div>
+</section>
+
+<style>
+  .ph {
+    position: relative;
+    isolation: isolate;
+    padding: 40px 0 64px;
+  }
+  .ph-bg {
+    position: absolute;
+    inset: -120px 0 0;
+    z-index: -1;
+    background:
+      radial-gradient(50% 70% at 78% 10%, color-mix(in srgb, var(--red) 14%, transparent), transparent 70%),
+      radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--text) 14%, transparent) 1px, transparent 1.5px) 0 0 / 22px 22px;
+    -webkit-mask: linear-gradient(#000 30%, transparent);
+    mask: linear-gradient(#000 30%, transparent);
+    pointer-events: none;
+  }
+  .ph-in {
+    display: grid;
+    justify-items: start;
+    gap: 18px;
+  }
+  .ph-label,
+  .ph-crumbs {
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .ph-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .ph-label::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--red);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--red) 18%, transparent);
+  }
+  .ph-crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .ph-crumbs a {
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .ph-crumbs a:hover {
+    color: var(--red);
+  }
+  .ph-here {
+    color: var(--text);
+  }
+  .ph-title {
+    margin: 0;
+    font-family: var(--mega);
+    font-weight: var(--mega-w);
+    font-stretch: var(--mega-stretch);
+    text-transform: var(--mega-tt);
+    letter-spacing: var(--mega-ls);
+    color: var(--mega-c);
+    font-size: calc(clamp(40px, 6.4vw, 92px) * var(--mega-scale));
+    line-height: 1.02;
+    max-width: 16ch;
+  }
+  .ph-title sup {
+    font-family: var(--sans);
+    font-size: 15px;
+    letter-spacing: 0;
+    color: var(--muted);
+    vertical-align: top;
+    margin-left: 10px;
+  }
+  .ph-lead {
+    margin: 0;
+    max-width: 44ch;
+    font-size: clamp(17px, 1.4vw, 20px);
+    line-height: 1.5;
+    color: var(--text-2);
+  }
+  .ph-jumps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .ph-jumps a {
+    font-size: 13px;
+    padding: 8px 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--text);
+    text-decoration: none;
+    background: var(--card);
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .ph-jumps a:hover {
+    border-color: var(--red);
+    color: var(--red);
+  }
+  @media (max-width: 700px) {
+    .ph {
+      padding: 24px 0 40px;
+    }
+  }
+</style>

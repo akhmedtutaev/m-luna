@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import ProductCard from './ProductCard.astro';
 import CtaBand from './CtaBand.astro';
+import PageHead from './PageHead.astro';
 import { family, type Product } from '../data/products';
 
 interface Props {
@@ -18,17 +19,12 @@ const groups = [...new Set(items.map(family))];
 ---
 
 <Base title={metaTitle} description={intro} image={items[0]?.image}>
-  <section class="wrap head">
-    <nav class="breadcrumb" aria-label="Brödsmulor">
-      <a href="/produkter">Produkter</a> <span aria-hidden="true">/</span> <span>{crumb}</span>
-    </nav>
-    <h1 class="mega" data-slide>{crumb}<sup>({items.length})</sup></h1>
-    <p class="lead" data-words>{intro}</p>
+  <PageHead crumbs={[{ t: 'Produkter', h: '/produkter' }]} title={crumb} count={items.length} lead={intro}>
     {groups.length > 1 && (
       <p class="groups">{groups.map((g) => `${g} (${items.filter((i) => family(i) === g).length})`).join(' · ')}</p>
     )}
-    <span class="sr">{title}</span>
-  </section>
+  </PageHead>
+  <span class="sr">{title}</span>
   <section class="wrap">
     <div class="grid">{items.map((p) => <ProductCard product={p} />)}</div>
   </section>
@@ -36,17 +32,8 @@ const groups = [...new Set(items.map(family))];
 </Base>
 
 <style>
-  .head {
-    padding-top: 24px;
-    padding-bottom: 48px;
-    overflow: hidden;
-  }
-  .head .lead {
-    font-weight: 600;
-    letter-spacing: -0.02em;
-  }
   .groups {
-    margin-top: 14px;
+    margin: 0;
     font-size: 14px;
     color: var(--muted);
   }

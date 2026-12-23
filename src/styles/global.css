@@ -186,13 +186,27 @@ p {
 /* "(OM OSS)"-etiketter */
 .tag,
 .eyebrow {
-  display: block;
-  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--text);
+  color: var(--muted);
   margin-bottom: 16px;
+}
+/* samma lilla punkt som sidtopparna (PageHead) */
+.tag::before,
+.eyebrow::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--red) 18%, transparent);
 }
 
 .lead {
@@ -254,8 +268,8 @@ p {
   text-align: center;
   text-decoration: none;
   border: 1.5px solid var(--red);
-  background: color-mix(in srgb, var(--red) 8%, transparent);
-  box-shadow: 0 0 0 0 transparent, 0 0 18px -6px color-mix(in srgb, var(--red) 55%, transparent);
+  background: transparent;
+  box-shadow: none;
   color: var(--text);
   cursor: pointer;
   transition: color 0.35s, box-shadow 0.4s, border-color 0.3s, transform 0.15s;
@@ -278,7 +292,7 @@ p {
 .glass-btn:hover {
   color: #fff;
   border-color: var(--btn-fill);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--red) 14%, transparent), 0 10px 30px -10px color-mix(in srgb, var(--red) 70%, transparent);
+  box-shadow: none;
 }
 
 .btn:hover::before,
@@ -467,3 +481,62 @@ p {
   text-decoration: none;
 }
 
+
+/* ---------- Enkla brickor (förr runda glaspiller) ----------
+   Platt: tunn kant, rak bakgrund, små hörn. På telefon ligger en rad brickor alltid på EN linje
+   som man drar i sidled, i stället för att bryta till ojämna rader. */
+@media (max-width: 700px) {
+  .one-line {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    contain: inline-size; /* raden får aldrig göra sidan bredare */
+    justify-self: stretch;
+    min-width: 0;
+    max-width: none;
+    margin-right: calc(-1 * clamp(20px, 4vw, 48px));
+    padding-right: clamp(20px, 4vw, 48px);
+    -webkit-mask: linear-gradient(90deg, #000 88%, transparent);
+    mask: linear-gradient(90deg, #000 88%, transparent);
+  }
+  .one-line::-webkit-scrollbar {
+    display: none;
+  }
+  .one-line > * {
+    flex: none !important;
+    white-space: nowrap;
+  }
+}
+
+/* Liten rubrik över en lista eller ett rutnät (ersätter de gamla etiketterna) */
+.mini-h {
+  margin: 0 0 16px;
+  font-family: var(--sans);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+/* Dag/natt-bytet: sidan tonar över som en enda bild (View Transitions) */
+html.theme-swap *,
+html.theme-swap *::before,
+html.theme-swap *::after {
+  transition: none !important;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.6s;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* menyns måne: bara den levande bilden, ingen frusen kopia som tonar ovanpå */
+::view-transition-old(moon-btn),
+::view-transition-old(moon-logo) {
+  display: none;
+}
+::view-transition-new(moon-btn),
+::view-transition-new(moon-logo) {
+  animation: none;
+}

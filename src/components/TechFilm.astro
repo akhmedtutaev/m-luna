@@ -15,7 +15,6 @@ const steps = t?.steps.slice(0, 3) ?? [];
 {t && (
   <section class="wrap film" aria-label={t.title}>
     <div class="head">
-      <span class="tag">(SIMULERING)</span>
       <h2 class="mega" data-slide>Se det hända</h2>
     </div>
     <figure class="screen" data-film={t.graphic}>
@@ -38,6 +37,7 @@ const steps = t?.steps.slice(0, 3) ?? [];
 )}
 
 <script>
+  const EN = document.documentElement.lang === 'en';
   type Mode = 'diod' | 'ipl' | 'co2' | 'thulium' | 'qswitch' | 'piko' | 'led';
   const SEG = 5200; // ms per steg
 
@@ -242,7 +242,7 @@ const steps = t?.steps.slice(0, 3) ?? [];
           ctx.beginPath();
           ctx.ellipse(vx, vy, W * 0.06, H * 0.03, 0, 0, Math.PI * 2);
           ctx.fill();
-          label(vx + W * 0.06, vy, 'KÄRL', vx + W * 0.12, vy + H * 0.08, h);
+          label(vx + W * 0.06, vy, (EN ? 'VESSELS' : 'KÄRL'), vx + W * 0.12, vy + H * 0.08, h);
         }
         if (mode === 'diod') {
           // kylning vid ytan
@@ -254,7 +254,7 @@ const steps = t?.steps.slice(0, 3) ?? [];
             ctx.lineTo(hx + hw * 0.7, yy);
             ctx.stroke();
           }
-          label(hx - hw * 0.7, y0 + 6, 'KYLNING', hx - hw * 2.2, y0 - H * 0.1, on);
+          label(hx - hw * 0.7, y0 + 6, (EN ? 'COOLING' : 'KYLNING'), hx - hw * 2.2, y0 - H * 0.1, on);
           if (step === 0) label(hx, y0 - H * 0.04, '755 · 808 · 940 · 1064 nm', hx + hw * 1.8, y0 - H * 0.2, ease(p * 2));
           if (step === 1) label(xs[2], yD - H * 0.02 + 8, 'MELANIN', xs[2] + W * 0.12, yD + H * 0.12, ease(p * 2));
           if (step === 2) {
@@ -268,7 +268,7 @@ const steps = t?.steps.slice(0, 3) ?? [];
               ctx.lineTo(hx - hw * 1.2 + (k * hw * 2.4) / 6, y0 + H * 0.08);
               ctx.stroke();
             }
-            label(hx + hw * 1.2, y0, 'AI-KAMERA', hx + hw * 2.6, y0 - H * 0.14, a);
+            label(hx + hw * 1.2, y0, (EN ? 'AI CAMERA' : 'AI-KAMERA'), hx + hw * 2.6, y0 - H * 0.14, a);
           }
         }
       } else if (mode === 'co2' || mode === 'thulium') {
@@ -310,7 +310,7 @@ const steps = t?.steps.slice(0, 3) ?? [];
           ctx.arc(bx, by, 4, 0, Math.PI * 2);
           ctx.fill();
           ctx.shadowBlur = 0;
-          if (mode === 'co2') label(pts[2][0], pts[2][1], 'LEDAD ARM · 7 LEDER', pts[2][0] + W * 0.1, H * 0.04, ease(p * 2));
+          if (mode === 'co2') label(pts[2][0], pts[2][1], (EN ? 'ARTICULATED ARM · 7 JOINTS' : 'LEDAD ARM · 7 LEDER'), pts[2][0] + W * 0.1, H * 0.04, ease(p * 2));
           else label(cx, y0 - H * 0.04, '1927 nm + 1550 nm', cx + W * 0.12, y0 - H * 0.2, ease(p * 2));
         }
         for (let i = 0; i < cols; i++) {
@@ -334,7 +334,7 @@ const steps = t?.steps.slice(0, 3) ?? [];
             if (step === 1 && Math.abs(i - drawn) < 1) beam(x, y0 - H * 0.04, y0 + dd, 10, 1);
           }
         }
-        if (step === 1) label(px0, y0 + depth * 0.5, mode === 'co2' ? '< 0,1 mm' : 'ICKE-ABLATIV', px0 - W * 0.1, y0 + depth + H * 0.08, ease(p * 2));
+        if (step === 1) label(px0, y0 + depth * 0.5, mode === 'co2' ? (EN ? '< 0.1 mm' : '< 0,1 mm') : (EN ? 'NON-ABLATIVE' : 'ICKE-ABLATIV'), px0 - W * 0.1, y0 + depth + H * 0.08, ease(p * 2));
         if (step === 1 && mode === 'thulium') {
           // mönstren
           const shapes = ['HALVCIRKEL', 'KVADRAT', 'TRIANGEL', 'CIRKEL', 'OVAL', 'HEXAGON'];
@@ -357,7 +357,7 @@ const steps = t?.steps.slice(0, 3) ?? [];
             ctx.lineTo(x + spot / 2 - 4, y0 + H * 0.06);
             ctx.stroke();
           }
-          label(px0 + spot * 3.5, y0 + H * 0.06, mode === 'co2' ? 'ORÖRD HUD HJÄLPER LÄKNINGEN' : '< 24 H ÅTERHÄMTNING', px0 + spot * 6, y0 + H * 0.5, a);
+          label(px0 + spot * 3.5, y0 + H * 0.06, mode === 'co2' ? (EN ? 'UNTOUCHED SKIN AIDS HEALING' : 'ORÖRD HUD HJÄLPER LÄKNINGEN') : (EN ? '< 24 H RECOVERY' : '< 24 H ÅTERHÄMTNING'), px0 + spot * 6, y0 + H * 0.5, a);
         }
       } else if (mode === 'qswitch' || mode === 'piko') {
         const px = cx,
@@ -380,7 +380,7 @@ const steps = t?.steps.slice(0, 3) ?? [];
           ctx.arc(x, y, size, 0, Math.PI * 2);
           ctx.fill();
         });
-        if (step === 0) label(px, y0 - H * 0.04, mode === 'piko' ? '1064 · 532 nm (+ 585 · 650 nm TILLVAL)' : '1064 nm · 532 nm', px + W * 0.12, y0 - H * 0.2, ease(p * 2));
+        if (step === 0) label(px, y0 - H * 0.04, mode === 'piko' ? (EN ? '1064 · 532 nm (+ 585 · 650 nm OPTIONAL)' : '1064 · 532 nm (+ 585 · 650 nm TILLVAL)') : '1064 nm · 532 nm', px + W * 0.12, y0 - H * 0.2, ease(p * 2));
         if (step === 0) label(px + 20, py, 'PIGMENT', px + W * 0.18, py + H * 0.12, ease(p * 2));
         if (mode === 'piko' && step >= 1) {
           // steg 2: en mycket kort och hög puls, steg 3: platt (top hat) strålprofil
@@ -416,11 +416,11 @@ const steps = t?.steps.slice(0, 3) ?? [];
           ctx.fillText(step === 1 ? '600 mJ / 350 ps = 1,7 GW' : 'TOP HAT-PROFIL', gx, gy - gh - 10);
           ctx.globalAlpha = 1;
         }
-        if (step === 2 && mode === 'qswitch') label(px, py, 'TRANSPORTERAS BORT', px - W * 0.2, py + H * 0.2, ease(p * 2));
+        if (step === 2 && mode === 'qswitch') label(px, py, (EN ? 'CARRIED AWAY' : 'TRANSPORTERAS BORT'), px - W * 0.2, py + H * 0.2, ease(p * 2));
       } else if (mode === 'led') {
         // panel med lysdioder som byter färg
         const colors = ['#9b5cff', '#2a7bff', '#25d3d0', '#ffd23a', '#ff8a2a', col.red, '#ffffff'];
-        const names = ['LILA', 'BLÅ', 'CYAN', 'GUL', 'ORANGE', 'RÖD', 'VITT'];
+        const names = EN ? ['VIOLET', 'BLUE', 'CYAN', 'YELLOW', 'ORANGE', 'RED', 'WHITE'] : ['LILA', 'BLÅ', 'CYAN', 'GUL', 'ORANGE', 'RÖD', 'VITT'];
         const ci = step === 0 ? Math.floor(p * 7) % 7 : 5;
         const c = colors[ci];
         const bend = step === 2 ? ease(p) : 0;
@@ -450,7 +450,7 @@ const steps = t?.steps.slice(0, 3) ?? [];
           ctx.strokeRect(cx - pw / 2 - 12, H * 0.1, pw + 24, 36);
         }
         if (step === 0) label(cx + pw / 2, H * 0.12, names[ci], cx + pw / 2 + W * 0.06, H * 0.24, 1);
-        if (step === 1) label(cx + pw / 2, H * 0.12, p > 0.5 ? 'PULSERAT' : 'KONTINUERLIGT', cx + pw / 2 + W * 0.06, H * 0.24, 1);
+        if (step === 1) label(cx + pw / 2, H * 0.12, p > 0.5 ? (EN ? 'PULSED' : 'PULSERAT') : (EN ? 'CONTINUOUS' : 'KONTINUERLIGT'), cx + pw / 2 + W * 0.06, H * 0.24, 1);
       }
       scanline(t);
     };

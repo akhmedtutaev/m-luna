@@ -33,7 +33,7 @@ const types = [
   {isOffert && (
     <ol class="prog" aria-hidden="true" data-prog>
       <li data-p="1"><b>1</b><span>Maskin</span></li>
-      <li data-p="2"><b>2</b><span>Dina uppgifter</span></li>
+      <li data-p="2"><b>2</b><span>Uppgifter</span></li>
       <li data-p="3"><b>3</b><span>Detaljer</span></li>
       <i class="prog-fill" data-prog-fill></i>
     </ol>
@@ -41,7 +41,7 @@ const types = [
   {mode === 'kontakt' && (
     <fieldset class="field" data-field="typ">
       <legend class="label">Vad gäller förfrågan? <span aria-hidden="true">*</span></legend>
-      <div class="chips">
+      <div class="chips one-line">
         {types.map((t) => (
           <label class="chip"><input type="radio" name="typ" value={t.value} /> <span>{t.label}</span></label>
         ))}
@@ -130,14 +130,14 @@ const types = [
     <div class="row">
       <fieldset class="field">
         <legend class="label">Driver du klinik idag?</legend>
-        <div class="chips">
+        <div class="chips one-line">
           <label class="chip"><input type="radio" name="klinik" value="yes" /> <span>Ja</span></label>
           <label class="chip"><input type="radio" name="klinik" value="planning" /> <span>Nej, planerar att starta</span></label>
         </div>
       </fieldset>
       <fieldset class="field">
         <legend class="label">Hur vill du finansiera?</legend>
-        <div class="chips">
+        <div class="chips one-line">
           <label class="chip"><input type="radio" name="finansiering" value="purchase" /> <span>Köp</span></label>
           <label class="chip"><input type="radio" name="finansiering" value="leasing" /> <span>Leasing</span></label>
           <label class="chip"><input type="radio" name="finansiering" value="discuss" /> <span>Vill diskutera</span></label>
@@ -405,7 +405,7 @@ const types = [
     sending = true;
     const btn = form.querySelector('button[type="submit"]');
     btn.disabled = true;
-    btn.textContent = 'Skickar…';
+    btn.textContent = document.documentElement.lang === 'en' ? 'Sending…' : 'Skickar…';
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 20000);
     try {
@@ -445,7 +445,7 @@ const types = [
       clearTimeout(timer);
       sending = false;
       btn.disabled = false;
-      btn.textContent = 'Skicka förfrågan';
+      btn.textContent = document.documentElement.lang === 'en' ? 'Send request' : 'Skicka förfrågan';
     }
   });
 </script>
@@ -528,7 +528,7 @@ const types = [
     min-height: 44px;
     padding: 8px 14px;
     border: 1px solid var(--line);
-    border-radius: 999px;
+    border-radius: 8px;
     cursor: pointer;
     background: var(--card);
     font-size: 15px;
@@ -608,9 +608,7 @@ const types = [
     padding: 12px 16px 16px;
     border: 1px solid var(--line);
     border-radius: 14px;
-    background: color-mix(in srgb, var(--bg) 82%, transparent);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: var(--bg);
   }
   .prog li {
     display: flex;
@@ -719,7 +717,7 @@ const types = [
     flex: none;
     min-height: 36px;
     padding: 6px 14px;
-    border-radius: 999px;
+    border-radius: 8px;
     border: 1px solid var(--line);
     background: transparent;
     color: var(--muted);
@@ -855,6 +853,13 @@ const types = [
     }
     .prog li {
       gap: 6px;
+      font-size: 12px;
+      white-space: nowrap;
+      min-width: 0;
+    }
+    .prog li span {
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .tiles {
       grid-auto-columns: 112px;

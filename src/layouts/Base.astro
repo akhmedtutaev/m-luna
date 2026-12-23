@@ -24,13 +24,15 @@ const ogImage = new URL(image, Astro.site);
 ---
 
 <!doctype html>
-<html lang="sv">
+<html lang="sv" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="sv" href={canonical} />
+    <link rel="alternate" hreflang="en" href={new URL('/en' + (canonical.pathname === '/' ? '' : canonical.pathname), Astro.site)} />
     {noindex && <meta name="robots" content="noindex" />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:type" content="website" />
@@ -40,11 +42,12 @@ const ogImage = new URL(image, Astro.site);
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
-    <meta name="theme-color" content="#0b0b0c" />
-    <!-- Dag eller natt: valet sparas i webbläsaren och sätts innan sidan ritas, så den inte blinkar. -->
+    <meta name="theme-color" content="#f3f3f1" />
+    <!-- Dag eller natt: ljust är standard. Den som har valt mörkt får mörkt; valet sparas i
+         webbläsaren och sätts innan sidan ritas, så den inte blinkar. -->
     <script is:inline>
       try {
-        if (localStorage.getItem('mluna-theme') === 'light') document.documentElement.dataset.theme = 'light';
+        if (localStorage.getItem('mluna-theme') === 'dark') delete document.documentElement.dataset.theme;
       } catch (e) {}
     </script>
     <slot name="head" />
@@ -64,6 +67,7 @@ const ogImage = new URL(image, Astro.site);
       import { initFx } from '../scripts/fx';
       import { initTechText } from '../scripts/tech-text';
     import { initMotionFx } from '../scripts/motion-fx';
+    import { tr } from '../scripts/lang';
 
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const clamp = (v: number) => Math.max(0, Math.min(1, v));
@@ -78,16 +82,51 @@ const ogImage = new URL(image, Astro.site);
       const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
       const paintTheme = () => {
         const light = root.dataset.theme === 'light';
-        themeBtn?.setAttribute('aria-label', light ? 'Byt till mörkt läge' : 'Byt till ljust läge');
+        themeBtn?.setAttribute('aria-label', light ? tr('Byt till mörkt läge', 'Switch to dark mode') : tr('Byt till ljust läge', 'Switch to light mode'));
         meta?.setAttribute('content', light ? '#f3f3f1' : '#0b0b0c');
       };
       paintTheme();
+      // Månen glider genom riktiga faser: skära (ljust) ⇄ nästan full (mörkt). Temat byts mitt i.
+      const lit = document.querySelector<SVGPathElement>('[data-moon-lit]');
+      const moonPath = (window as any).__moonPath as (t: number) => string;
+      let anim = 0;
       themeBtn?.addEventListener('click', () => {
-        const light = root.dataset.theme !== 'light';
-        if (light) root.dataset.theme = 'light';
-        else delete root.dataset.theme;
-        try { localStorage.setItem('mluna-theme', light ? 'light' : 'dark'); } catch (e) {}
-        paintTheme();
+        const toLight = root.dataset.theme !== 'light';
+        const from: number = (window as any).__moonT ?? (toLight ? 1 : 0.374);
+        const to = toLight ? 0.374 : 1;
+        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const dur = reduce ? 1 : 1100;
+        // 1) Färgerna byts direkt: hela sidan tonar över i ett svep (en enda bild som tonar).
+        //    Menyns måne har en egen bild i övertoningen och glider vidare live, utan att frysas eller flimra.
+        const apply = () => {
+          if (toLight) root.dataset.theme = 'light';
+          else delete root.dataset.theme;
+          try { localStorage.setItem('mluna-theme', toLight ? 'light' : 'dark'); } catch (e) {}
+          paintTheme();
+        };
+        const doc = document as any;
+        let ready: Promise<unknown> = Promise.resolve();
+        if (doc.startViewTransition && !reduce) {
+          root.classList.add('theme-swap');
+          const vt = doc.startViewTransition(apply);
+          ready = vt.ready.catch(() => {});
+          vt.finished.finally(() => root.classList.remove('theme-swap'));
+        } else apply();
+        // 2) Månen glider genom riktiga faser: skära (ljust) ⇄ full med eldring (mörkt)
+        cancelAnimationFrame(anim);
+        ready.then(() => {
+          const t0 = performance.now();
+          const step = (now: number) => {
+            const p = Math.min(1, (now - t0) / dur);
+            const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; // mjuk in och ut
+            const t = from + (to - from) * e;
+            (window as any).__moonT = t;
+            if (lit && moonPath) lit.setAttribute('d', moonPath(t));
+            dispatchEvent(new CustomEvent('mluna-moon', { detail: t })); // ringen och månen i stora loggan längst ner följer med
+            if (p < 1) anim = requestAnimationFrame(step);
+          };
+          anim = requestAnimationFrame(step);
+        });
       });
 
       // Helskärmsmenyn
@@ -95,7 +134,7 @@ const ogImage = new URL(image, Astro.site);
       const menu = document.querySelector<HTMLElement>('[data-menu]')!;
       const toggleMenu = (open: boolean) => {
         btn.setAttribute('aria-expanded', String(open));
-        btn.setAttribute('aria-label', open ? 'Stäng menyn' : 'Öppna menyn');
+        btn.setAttribute('aria-label', open ? tr('Stäng menyn', 'Close menu') : tr('Öppna menyn', 'Open menu'));
         document.body.classList.toggle('menu-open', open);
         if (open) {
           menu.hidden = false;

@@ -60,10 +60,9 @@ const service = [
     </div>
 
     <div class="info">
-      <span class="tag">({cat.name})</span>
       <p class="big">{cat.intro}</p>
       {machine.features.length > 0 && (
-        <ul class="feat">
+        <ul class="feat one-line">
           {machine.features.map((f) => <li>{f}</li>)}
         </ul>
       )}
@@ -87,7 +86,7 @@ const service = [
 
   {imgs.photos.length > 0 && (
     <section class="wrap photos">
-      <span class="tag">(I DETALJ)</span>
+      <h2 class="mini-h">I detalj</h2>
       <div class="photo-grid">
         {imgs.photos.map((src, i) => (
           <figure class:list={['photo', { wide: i === 0 }]} data-reveal>
@@ -269,7 +268,7 @@ const service = [
   .feat li {
     padding: 8px 14px;
     border: 1px solid var(--line);
-    border-radius: 999px;
+    border-radius: 8px;
     font-size: 14px;
     color: var(--text);
   }

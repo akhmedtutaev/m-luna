@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import CtaBand from '../components/CtaBand.astro';
+import PageHead from '../components/PageHead.astro';
 import { machines, categories } from '../data/machines';
 import { fillers, exosomes } from '../data/products';
 
@@ -13,14 +14,18 @@ const steps = ['Du utforskar sortimentet.', 'Du skickar en förfrågan.', 'Vi st
 ---
 
 <Base title="Om M-Luna Sverige" description="M-Luna Sverige AB levererar maskiner, fillers och regenerativa produkter till professionella kliniker i Sverige.">
-  <section class="wrap head">
-    <span class="tag">(OM OSS)</span>
-    <h1 class="mega" data-slide>Om M-Luna</h1>
-    <p class="big-text" data-words>M-Luna Sverige AB levererar maskiner, fillers och regenerativa produkter till professionella kliniker i Sverige.</p>
-  </section>
+  <PageHead
+    title="Om M-Luna"
+    lead="Vi levererar maskiner, fillers och regenerativa produkter till professionella kliniker, i Sverige och utomlands."
+    jumps={[
+      { t: 'Sortiment', h: '#sortiment' },
+      { t: 'Så arbetar vi', h: '#sa-arbetar-vi' },
+      { t: 'Företagsuppgifter', h: '#foretaget' },
+    ]}
+  />
 
-  <section class="wrap block">
-    <span class="tag">(VAD VI LEVERERAR)</span>
+  <section class="wrap block" id="sortiment">
+    <h2 class="sec">Det här levererar vi</h2>
     <ul class="offer">
       {offer.map((o) => (
         <li data-reveal>
@@ -37,22 +42,23 @@ const steps = ['Du utforskar sortimentet.', 'Du skickar en förfrågan.', 'Vi st
 
   <section class="wrap block two">
     <div>
-      <span class="tag">(SÅ ARBETAR VI)</span>
+      <h2 class="sec" id="sa-arbetar-vi">Så arbetar vi</h2>
       <ol class="steps">
-        {steps.map((s, i) => <li data-reveal><span>STEG {i + 1}.</span>{s}</li>)}
+        {steps.map((s, i) => <li data-reveal><span>{String(i + 1).padStart(2, '0')}</span>{s}</li>)}
       </ol>
     </div>
     <div>
-      <span class="tag">(SERVICE VID MASKINKÖP)</span>
+      <h2 class="sec">Ingår när du köper en maskin</h2>
       <ul class="service-list big">
         <li>Utbildning ingår vid köp av maskin.</li>
         <li>Installation och introduktion kan planeras i samband med leverans.</li>
         <li>Leasing finns som finansieringsalternativ.</li>
       </ul>
-      <span class="tag co">(FÖRETAGSUPPGIFTER)</span>
+      <h2 class="sec co" id="foretaget">Företagsuppgifter</h2>
       <address>
         M-Luna Sverige AB<br />
-        Org.nr 559525-4870 · VAT SE559525487001<br />
+        Org.nr 559525-4870<br />
+        Momsnr SE559525487001<br />
         Medborgaregatan 2, 431 30 Mölndal<br />
         <a href="mailto:info@m-lunasverige.se">info@m-lunasverige.se</a>
       </address>
@@ -63,10 +69,13 @@ const steps = ['Du utforskar sortimentet.', 'Du skickar en förfrågan.', 'Vi st
 </Base>
 
 <style>
-  .head {
-    padding-top: 24px;
-    padding-bottom: 96px;
-    overflow: hidden;
+  .sec {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 20px;
   }
   .block {
     padding-bottom: 96px;
@@ -129,19 +138,21 @@ const steps = ['Du utforskar sortimentet.', 'Du skickar en förfrågan.', 'Vi st
     background: var(--card);
     border: 1px solid var(--line);
     border-radius: 18px;
-    padding: 24px;
-    font-size: 20px;
-    font-weight: 600;
-    letter-spacing: -0.02em;
+    padding: 20px 24px;
+    font-size: 17px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
     color: var(--text);
     display: grid;
-    gap: 24px;
+    grid-template-columns: 36px 1fr;
+    align-items: baseline;
+    gap: 12px;
   }
   .steps span {
     font-size: 13px;
     font-weight: 600;
-    letter-spacing: 0;
-    color: var(--muted);
+    color: var(--red);
+    font-variant-numeric: tabular-nums;
   }
   .service-list.big li {
     font-size: 19px;
@@ -152,6 +163,14 @@ const steps = ['Du utforskar sortimentet.', 'Du skickar en förfrågan.', 'Vi st
   address {
     font-style: normal;
     line-height: 1.8;
+    padding: 20px 24px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--card);
+  }
+  address a {
+    color: var(--red);
+    text-decoration: none;
   }
   @media (max-width: 860px) {
     .offer a {

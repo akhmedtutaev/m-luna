@@ -1,0 +1,24 @@
+---
+// M-LUNA-loggan som text, med månen från dag/natt-ikonen i menyn i stället för U:et.
+// Ärver typsnitt, storlek och färg från sin förälder.
+import { MOON_D, MOON_VIEWBOX } from '../scripts/moon-mark';
+---
+
+<span class="wm" role="img" aria-label="M-LUNA">
+  <span aria-hidden="true">M-L</span><svg class="wm-moon" viewBox={MOON_VIEWBOX} aria-hidden="true"><path d={MOON_D} /></svg><span aria-hidden="true">NA</span>
+</span>
+
+<style>
+  .wm {
+    white-space: nowrap;
+  }
+  .wm-moon {
+    /* versalhöjd i Krona One ≈ 0.763 em; samma luft runt som ett U */
+    display: inline-block;
+    height: 0.763em;
+    width: 0.763em;
+    margin: 0 0.08em;
+    vertical-align: baseline;
+    fill: currentColor;
+  }
+</style>

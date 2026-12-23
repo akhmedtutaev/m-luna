@@ -37,7 +37,7 @@ import TrainingMotion from '../components/TrainingMotion.astro';
   <section class="hero" aria-label="M-Luna Sverige">
     <div class="spot" aria-hidden="true"></div>
     <ParticleRays class="hero-rays" />
-    <div class="brand"><ParticleWord /></div>
+    <div class="brand"><ParticleWord moon morph /></div>
     <div class="hero-fade" aria-hidden="true"></div>
     <canvas class="dust" data-dust aria-hidden="true"></canvas>
     <link rel="preload" as="image" href="/images/m/qdtm-36/main.webp" fetchpriority="high" />
@@ -62,7 +62,7 @@ import TrainingMotion from '../components/TrainingMotion.astro';
       <span>Byggda för kliniker.</span>
     </h1>
     <p class="hero-sub" data-words>
-      Vi levererar lasrar, IPL och injektionsprodukter till kliniker i Sverige, med utbildning vid köp.
+      Vi levererar lasrar, IPL och injektionsprodukter till kliniker i Sverige och utomlands, med utbildning vid köp.
     </p>
     <div class="tech-row">
       <span class="tech-label">TEKNIKER:</span>
@@ -82,7 +82,6 @@ import TrainingMotion from '../components/TrainingMotion.astro';
 
   <!-- 2. Om oss -->
   <section class="about wrap">
-    <span class="tag">(OM OSS)</span>
     <p class="big-text" data-words>
       M-Luna Sverige levererar maskiner, fillers och regenerativa produkter till professionella kliniker. Du väljer maskin, vi levererar, installerar och utbildar.
     </p>
@@ -93,9 +92,8 @@ import TrainingMotion from '../components/TrainingMotion.astro';
 
   <!-- 4. Siffror (alla stämmer med sortimentet) -->
   <section class="numbers wrap">
-    <span class="tag">(SORTIMENT)</span>
     <h2 class="mega" data-slide>Ett komplett sortiment</h2>
-    <p class="lead" data-reveal>Maskiner och injektionsprodukter från samma leverantör, för kliniker i hela Sverige.</p>
+    <p class="lead" data-reveal>Maskiner och injektionsprodukter från samma leverantör, för kliniker i Sverige och utomlands.</p>
     <div class="stat-grid">
       {stats.map((s) => (
         <div class="stat" data-reveal>
@@ -120,7 +118,6 @@ import TrainingMotion from '../components/TrainingMotion.astro';
 
   <!-- 6. Så kan vi hjälpa -->
   <section class="services wrap">
-    <span class="tag">(TJÄNSTER)</span>
     <h2 class="mega" data-slide>Så kan vi hjälpa</h2>
     <ul class="acc">
       {help.map((h, i) => (
@@ -181,7 +178,8 @@ import TrainingMotion from '../components/TrainingMotion.astro';
   }
   /* Maskinbygget i startbilden */
   .hero-pin {
-    height: 230svh;
+    /* bygget (ca 1 skärm) + kort efterspel där M-LUNA kliver fram och maskinen tonar bort; sedan scrollar sidan vidare */
+    height: 270svh;
   }
   .hero-pin .hero {
     position: sticky;
@@ -290,6 +288,8 @@ import TrainingMotion from '../components/TrainingMotion.astro';
   .brand {
     position: absolute;
     z-index: 0;
+    transform-origin: 50% 30%;
+    will-change: transform;
     left: clamp(12px, 2vw, 32px);
     right: clamp(12px, 2vw, 32px);
     top: 84px;
@@ -381,8 +381,11 @@ import TrainingMotion from '../components/TrainingMotion.astro';
     padding-top: 22vh;
     padding-bottom: 22vh;
     display: grid;
-    grid-template-columns: 140px 1fr;
-    gap: 24px;
+    justify-items: center;
+    text-align: center;
+  }
+  .about .big-text {
+    max-width: 26ch;
   }
 
   /* Siffror */

@@ -31,7 +31,6 @@ const prose = product.sections.filter((s) => !facts.includes(s));
         <a href={listHref}>{listName}</a> <span aria-hidden="true">/</span>
         <span>{product.name}</span>
       </nav>
-      <span class="tag">({product.brand})</span>
       <h1>{product.name}</h1>
       <p class="lead">{product.summary}</p>
       <dl class="attrs">
@@ -55,7 +54,7 @@ const prose = product.sections.filter((s) => !facts.includes(s));
     </div>
     {facts.length > 0 && (
       <aside class="facts" data-reveal>
-        <span class="tag">(PRODUKTFAKTA)</span>
+        <h2 class="mini-h">Produktfakta</h2>
         <dl>
           {facts.map((s) => (
             <div><dt>{s.heading}</dt><dd>{s.text[0]}</dd></div>

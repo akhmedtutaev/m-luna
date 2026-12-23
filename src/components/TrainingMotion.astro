@@ -1,16 +1,16 @@
 ---
 // Rörlig grafik till "Utbildning ingår när du köper en maskin": en ljuspunkt reser längs en väg
 // genom tre stationer (leverans, installation och introduktion, utbildning) och landar i "Igång".
-// Bara det som stämmer: leverans i hela Sverige, installation och introduktion vid leverans,
+// Bara det som stämmer: leverans i Sverige och utomlands, installation och introduktion vid leverans,
 // utbildning ingår vid köp, leasing finns.
 const stations = [
-  { t: 'Leverans', d: 'i hela Sverige', c: 'var(--red)', icon: 'M2.5 7.5h11v8.5h-11z M13.5 10.5h4.2l3.3 3.3v2.2h-7.5 M6.5 18.5a1.6 1.6 0 1 0 0-.1 M17 18.5a1.6 1.6 0 1 0 0-.1' },
+  { t: 'Leverans', d: 'i Sverige och utomlands', c: 'var(--red)', icon: 'M2.5 7.5h11v8.5h-11z M13.5 10.5h4.2l3.3 3.3v2.2h-7.5 M6.5 18.5a1.6 1.6 0 1 0 0-.1 M17 18.5a1.6 1.6 0 1 0 0-.1' },
   { t: 'Installation', d: 'och introduktion vid leverans', c: 'var(--red)', icon: 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3.5 17.5l3 3 5.8-5.8a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.4-.6-.6-2.4z' },
   { t: 'Utbildning', d: 'ingår vid köp', c: 'var(--red)', icon: 'M2 9.5 12 4.5l10 5-10 5z M6 11.5v4.5c3.3 2.2 8.7 2.2 12 0v-4.5 M22 9.5v5' },
 ];
 ---
 
-<div class="tm" data-tm aria-label="Leverans i hela Sverige, installation och introduktion vid leverans, utbildning ingår vid köp." role="img">
+<div class="tm" data-tm aria-label="Leverans i Sverige och utomlands, installation och introduktion vid leverans, utbildning ingår vid köp." role="img">
   <svg class="tm-svg" viewBox="0 0 480 600" aria-hidden="true">
     <defs>
       <linearGradient id="tm-g" x1="0" y1="0" x2="0" y2="1">

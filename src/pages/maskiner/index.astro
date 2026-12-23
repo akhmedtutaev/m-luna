@@ -10,10 +10,9 @@ import { categories, machines, machinesIn } from '../../data/machines';
   description={`${machines.length} maskiner för kliniker: diodlaser, IPL, fraktionerad CO₂, pikosekundlaser, Nd:YAG, 1550/1927 nm och LED/PDT. Begär offert hos M-Luna Sverige.`}
 >
   <section class="wrap head">
-    <span class="tag">(SORTIMENT)</span>
     <h1 class="mega" data-slide>Våra maskiner<sup>({machines.length})</sup></h1>
     <p class="lead" data-words>{machines.length} maskiner för estetiska kliniker i {categories.length} tekniker. Välj typ eller bläddra i hela sortimentet.</p>
-    <nav class="jump" aria-label="Maskintyper">
+    <nav class="jump one-line" aria-label="Maskintyper">
       {categories.map((c) => (
         <a href={`#${c.slug}`}>{c.name} <span>{machinesIn(c.slug).length}</span></a>
       ))}
@@ -62,7 +61,7 @@ import { categories, machines, machinesIn } from '../../data/machines';
     min-height: 44px;
     padding: 8px 16px;
     border: 1px solid var(--line);
-    border-radius: 999px;
+    border-radius: 8px;
     color: var(--text);
     text-decoration: none;
     font-size: 14px;

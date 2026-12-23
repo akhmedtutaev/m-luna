@@ -37,8 +37,8 @@ const others = categories.filter((c) => c.slug !== category.slug);
   <Certificates category={category.slug} count={list.length} />
 
   <section class="wrap more">
-    <span class="tag">(ANDRA TEKNIKER)</span>
-    <nav class="jump" aria-label="Andra maskintyper">
+    <h2 class="mini-h">Andra tekniker</h2>
+    <nav class="jump one-line" aria-label="Andra maskintyper">
       {others.map((c) => <a href={`/kategori/${c.slug}`}>{c.name} <span>{machinesIn(c.slug).length}</span></a>)}
       <a class="cmp-link" href="/teknik">Jämför alla tekniker →</a>
     </nav>
@@ -80,7 +80,7 @@ const others = categories.filter((c) => c.slug !== category.slug);
     min-height: 44px;
     padding: 8px 16px;
     border: 1px solid var(--line);
-    border-radius: 999px;
+    border-radius: 8px;
     color: var(--text);
     text-decoration: none;
     font-size: 14px;

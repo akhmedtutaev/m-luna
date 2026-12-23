@@ -1,71 +1,165 @@
 ---
 import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
 import QuoteForm from '../components/QuoteForm.astro';
+
+const ways = [
+  {
+    t: 'Mejla oss',
+    d: 'info@m-lunasverige.se',
+    h: 'mailto:info@m-lunasverige.se',
+    icon: 'M3.5 6.5h17v11h-17z M3.5 6.5l8.5 6.5 8.5-6.5',
+  },
+  {
+    t: 'Besök oss',
+    d: 'Medborgaregatan 2, 431 30 Mölndal',
+    h: 'https://www.google.com/maps/search/?api=1&query=Medborgaregatan+2,+431+30+M%C3%B6lndal',
+    icon: 'M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z M12 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z',
+  },
+  {
+    t: 'Begär offert',
+    d: 'Pris och leveranstid på en maskin',
+    h: '/begar-offert',
+    icon: 'M6 3.5h8l4 4v13H6z M14 3.5v4h4 M9 12.5h6 M9 16h6',
+  },
+];
 ---
 
-<Base title="Kontakta M-Luna Sverige" description="Frågor om maskiner, fillers eller regenerativa produkter? Kontakta M-Luna Sverige i Mölndal.">
-  <section class="wrap head">
-    <span class="tag">(KONTAKT)</span>
-    <h1 class="mega" data-slide>Kontakta oss</h1>
-    <p class="lead" data-words>Har du frågor om maskiner, fillers eller regenerativa produkter? Välj vad det gäller och lämna dina uppgifter.</p>
+<Base title="Kontakta M-Luna Sverige" description="Frågor om maskiner, fillers eller exosomer? Kontakta M-Luna Sverige i Mölndal.">
+  <PageHead
+    title="Kontakta oss"
+    lead="Frågor om maskiner, fillers eller exosomer? Skriv till oss, så återkommer vi."
+  />
+
+  <section class="wrap ways" aria-label="Sätt att nå oss">
+    {ways.map((w) => (
+      <a class="way" href={w.h} target={w.h.startsWith('http') ? '_blank' : undefined} rel={w.h.startsWith('http') ? 'noopener' : undefined} data-reveal>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d={w.icon} /></svg>
+        <span class="w-t">{w.t}</span>
+        <span class="w-d">{w.d}</span>
+        <span class="w-go" aria-hidden="true">→</span>
+      </a>
+    ))}
   </section>
-  <section class="wrap layout">
-    <div class="form"><QuoteForm mode="kontakt" /></div>
-    <aside class="side">
-      <span class="tag">(M-LUNA SVERIGE AB)</span>
-      <address>
-        Medborgaregatan 2<br />
-        431 30 Mölndal
-      </address>
-      <p><a class="mail" href="mailto:info@m-lunasverige.se">info@m-lunasverige.se</a></p>
-      <p class="small">Org.nr 559525-4870 · VAT SE559525487001</p>
+
+  <section class="wrap layout" id="formular">
+    <div class="form card">
+      <h2>Skriv till oss</h2>
+      <QuoteForm mode="kontakt" />
+    </div>
+    <aside class="side card">
+      <h2>M-Luna Sverige AB</h2>
+      <dl>
+        <div><dt>Adress</dt><dd>Medborgaregatan 2<br />431 30 Mölndal</dd></div>
+        <div><dt>E-post</dt><dd><a href="mailto:info@m-lunasverige.se">info@m-lunasverige.se</a></dd></div>
+        <div><dt>Org.nr</dt><dd>559525-4870</dd></div>
+        <div><dt>Momsnr</dt><dd>SE559525487001</dd></div>
+        <div><dt>Leverans</dt><dd>I Sverige och utomlands</dd></div>
+      </dl>
     </aside>
   </section>
 </Base>
 
 <style>
-  .head {
-    padding-top: 24px;
-    padding-bottom: 48px;
-    overflow: hidden;
+  .ways {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    padding-bottom: 56px;
   }
-  .head .lead {
+  .way {
+    position: relative;
+    display: grid;
+    gap: 6px;
+    padding: 24px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--card);
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 0.25s, transform 0.25s;
+  }
+  .way:hover {
+    border-color: var(--red);
+    transform: translateY(-2px);
+  }
+  .way svg {
+    width: 26px;
+    height: 26px;
+    margin-bottom: 14px;
+    fill: none;
+    stroke: var(--red);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .w-t {
+    font-size: 17px;
     font-weight: 600;
-    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  .w-d {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .w-go {
+    position: absolute;
+    top: 22px;
+    right: 24px;
+    color: var(--muted);
+    transition: color 0.2s, transform 0.25s;
+  }
+  .way:hover .w-go {
+    color: var(--red);
+    transform: translateX(3px);
   }
   .layout {
     display: grid;
     grid-template-columns: 1.6fr 1fr;
-    gap: 56px;
+    gap: 16px;
     align-items: start;
     padding-bottom: 120px;
   }
+  .card {
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--card);
+    padding: clamp(22px, 3vw, 36px);
+  }
+  .card h2 {
+    font-size: 20px;
+    letter-spacing: -0.02em;
+    margin: 0 0 20px;
+  }
   .side {
     position: sticky;
-    top: 110px;
-    border-top: 1px solid var(--line);
-    padding-top: 24px;
+    top: 120px;
+  }
+  dl {
+    margin: 0;
     display: grid;
+  }
+  dl div {
+    display: grid;
+    grid-template-columns: 90px 1fr;
     gap: 12px;
-  }
-  address {
-    font-style: normal;
-    font-size: 24px;
-    line-height: 1.25;
-    letter-spacing: -0.02em;
-    font-weight: 600;
-    color: var(--text);
-  }
-  .mail {
-    font-size: 18px;
-    font-weight: 600;
-    text-decoration: none;
-  }
-  .small {
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
     font-size: 14px;
+  }
+  dt {
     color: var(--muted);
   }
+  dd {
+    margin: 0;
+    color: var(--text);
+  }
+  dd a {
+    color: var(--red);
+    text-decoration: none;
+  }
   @media (max-width: 860px) {
+    .ways,
     .layout {
       grid-template-columns: 1fr;
     }

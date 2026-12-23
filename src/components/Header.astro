@@ -1,4 +1,5 @@
 ---
+import Wordmark from './Wordmark.astro';
 // Fast topprad på varje sida: logga, "Begär offert", dag/natt-knapp och helskärmsmeny,
 // plus en animerad knapp på högra kanten om att utbildning ingår.
 import { categories, machinesIn } from '../data/machines';
@@ -16,14 +17,37 @@ const menu = [
 ---
 
 <header class="top" data-top>
-  <a class="logo" href="/" aria-label="M-Luna Sverige, startsida">M-LUNA<sup>®</sup></a>
+  <a class="logo" href="/" aria-label="M-Luna Sverige, startsida"><Wordmark /><sup>®</sup></a>
+  <!-- Dag/natt: en måne mitt i menyraden. Ljust läge = skära, mörkt läge = nästan fullmåne.
+       Faserna ritas som en riktig måne (belyst halva + elliptisk skuggkant) och glider över i Base.astro. -->
+  <button class="phase" type="button" data-theme-btn aria-label="Byt till mörkt läge" title="Dag eller natt">
+    <svg viewBox="-12 -12 24 24" aria-hidden="true">
+      <g transform="rotate(135)">
+        <circle class="ph-dark" r="9" />
+        <path class="ph-lit" data-moon-lit d="" />
+      </g>
+    </svg>
+    <!-- Eclipse (mörkt läge): samma eldring som runt månen i stora loggan längst ner (src/scripts/eclipse.ts) -->
+    <canvas class="ph-eclipse" data-moon-eclipse aria-hidden="true"></canvas>
+  </button>
+  <script is:inline>
+    // Rätt fas direkt, innan sidan målas (ingen blinkning i mörkt läge)
+    (function () {
+      var t = document.documentElement.dataset.theme === 'light' ? 0.374 : 1;
+      window.__moonPath = function (t) {
+        var R = 9, k = Math.cos(t * Math.PI);
+        return 'M0 -9A9 9 0 0 1 0 9A' + Math.abs(k * R).toFixed(3) + ' 9 0 0 ' + (k > 0 ? 0 : 1) + ' 0 -9Z';
+      };
+      var el = document.querySelector('[data-moon-lit]');
+      if (el) el.setAttribute('d', window.__moonPath(t));
+      window.__moonT = t;
+    })();
+  </script>
   <div class="actions">
+    <!-- Språkbyte: på de engelska sidorna (/en/...) byts länken till SV av scripts/i18n-build.mjs -->
+    <a class="lang" href={path === '/' ? '/en' : '/en' + path} hreflang="en" lang="en" data-lang-switch aria-label="English">EN</a>
     <button class="round search" type="button" data-cmd-open aria-label="Sök (Ctrl K)" title="Sök  ⌘K">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
-    </button>
-    <button class="round theme" type="button" data-theme-btn aria-label="Byt till ljust läge" title="Dag eller natt">
-      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" /><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" /></svg>
-      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" /></svg>
     </button>
     <button class="round burger" type="button" aria-label="Öppna menyn" aria-expanded="false" aria-controls="meny" data-menu-btn><i></i><i></i></button>
   </div>
@@ -35,7 +59,7 @@ const menu = [
           <span class="tk-set">
             {[0, 1, 2].map(() => (
               <>
-                <b>Begär offert</b><em>→</em><span class="c1">Utbildning ingår vid köp</span><em>·</em><span class="c2">Leasing finns</span><em>·</em><span class="c3">Leverans i hela Sverige</span><em>·</em>
+                <b>Begär offert</b><em>→</em><span class="c1">Utbildning ingår vid köp</span><em>·</em><span class="c2">Leasing finns</span><em>·</em><span class="c3">Leverans i Sverige och utomlands</span><em>·</em>
               </>
             ))}
           </span>
@@ -54,14 +78,14 @@ const menu = [
       ))}
     </ul>
     <div class="side">
-      <p class="tag">(MASKINTYPER)</p>
+      <p class="tag">MASKINTYPER</p>
       <ul>
         {categories.map((c) => (
           <li><a href={`/kategori/${c.slug}`}>{c.name} <em>{machinesIn(c.slug).length}</em></a></li>
         ))}
       </ul>
       <a class="btn" href="/begar-offert">Begär offert</a>
-      <p class="where"><b>Mölndal</b> · Leverans i hela Sverige</p>
+      <p class="where"><b>Mölndal</b> · Leverans i Sverige och utomlands</p>
     </div>
   </div>
 </nav>
@@ -81,12 +105,29 @@ const menu = [
 }
 
 <style>
+  .lang {
+    display: grid;
+    place-items: center;
+    min-width: 40px;
+    height: 40px;
+    font: 600 12px/1 var(--sans);
+    letter-spacing: 0.12em;
+    color: var(--text);
+    text-decoration: none;
+    opacity: 0.75;
+    transition: opacity 0.2s, color 0.2s;
+  }
+  .lang:hover,
+  .lang:focus-visible {
+    opacity: 1;
+    color: var(--red);
+  }
   .top {
     position: fixed;
     inset: 0 0 auto 0;
     z-index: 50;
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
     gap: 24px;
     padding: 18px clamp(20px, 4vw, 48px);
@@ -308,29 +349,55 @@ const menu = [
     stroke-width: 1.9;
     stroke-linecap: round;
   }
-  .theme svg {
-    width: 20px;
-    height: 20px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    grid-area: 1 / 1;
-    transition: transform 0.5s, opacity 0.3s;
+  .phase {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    cursor: pointer;
+    border-radius: 50%;
   }
-  .theme .moon {
+  .phase svg {
+    width: 28px;
+    height: 28px;
+    overflow: visible;
+    transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1), filter 0.6s;
+  }
+  .phase:hover svg {
+    transform: scale(1.08);
+  }
+  .ph-dark {
     fill: currentColor;
-    stroke: none;
-    opacity: 0;
-    transform: rotate(-90deg) scale(0.5);
+    opacity: 0.1;
   }
-  :global([data-theme='light']) .theme .sun {
-    opacity: 0;
-    transform: rotate(90deg) scale(0.5);
+  .ph-lit {
+    fill: currentColor;
   }
-  :global([data-theme='light']) .theme .moon {
-    opacity: 1;
-    transform: none;
+  .phase {
+    position: relative;
+    /* egen bild i dag/natt-övertoningen: månen glider vidare live i stället för att frysas */
+    view-transition-name: moon-btn;
+  }
+  .ph-eclipse {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 44px;
+    height: 44px;
+    translate: -50% -50%;
+    pointer-events: none;
+    transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .phase:hover .ph-eclipse {
+    transform: scale(1.08);
+  }
+  .phase:focus-visible {
+    outline: 2px solid var(--red);
+    outline-offset: 2px;
   }
   .burger {
     gap: 6px;
@@ -451,13 +518,12 @@ const menu = [
     align-items: center;
     gap: 12px;
     padding: 10px 18px 10px 10px;
-    border-radius: 14px 0 0 14px;
-    border: 1px solid var(--glass-line);
+    border-radius: 8px 0 0 8px;
+    border: 1px solid var(--line);
     border-right: 0;
     background: var(--bg-2);
     color: var(--text);
     text-decoration: none;
-    box-shadow: 0 10px 30px -12px var(--drop);
     transform: translate(calc(100% - 58px), -50%);
     animation: edu-in 0.9s 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
     transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.2s;
@@ -465,21 +531,27 @@ const menu = [
   .edu:hover,
   .edu:focus-visible {
     transform: translate(0, -50%);
-    border-color: var(--glass-line-hover);
-    box-shadow: var(--glass-shadow), var(--glass-glow);
+    border-color: var(--red);
+  }
+  /* telefon: fliken täckte innehållet; samma budskap står redan i linjen under menyraden */
+  @media (max-width: 700px) {
+    .edu {
+      display: none;
+    }
   }
   .edu-icon {
     position: relative;
     flex: none;
     width: 38px;
     height: 38px;
-    border-radius: 50%;
+    border-radius: 6px;
     display: grid;
     place-items: center;
-    background: color-mix(in srgb, var(--red) 16%, transparent);
+    background: color-mix(in srgb, var(--red) 12%, var(--bg-2));
     color: var(--red);
   }
   .edu-icon::after {
+    display: none;
     content: '';
     position: absolute;
     inset: 0;
@@ -659,6 +731,44 @@ const menu = [
   }
 </style>
 
+<script>
+  // Eldringen runt menyns måne: samma ritning som i stora loggan (src/scripts/eclipse.ts)
+  import { drawEclipse, newRingCache, ringAlpha } from '../scripts/eclipse';
+  {
+    const cv = document.querySelector<HTMLCanvasElement>('[data-moon-eclipse]');
+    const svg = cv?.parentElement?.querySelector('svg');
+    if (cv && svg) {
+      const c = cv.getContext('2d')!;
+      const cache = newRingCache();
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let running = false;
+      const draw = () => {
+        const px = Math.min(devicePixelRatio || 1, 3);
+        const S = Math.round(44 * px);
+        if (cv.width !== S) cv.width = cv.height = S;
+        c.clearRect(0, 0, S, S);
+        const t: number = (window as any).__moonT ?? 0.374;
+        // månen i SVG:n har radie 9 i en ruta på 24, ritad 28 px stor
+        const R = ((9 / 24) * svg.getBoundingClientRect().width || 10.5) * px;
+        drawEclipse(c, S / 2, S / 2, R, t, px, cache);
+        return ringAlpha(t) > 0;
+      };
+      const loop = () => {
+        const on = draw();
+        if (on && !reduce && !document.hidden) requestAnimationFrame(loop);
+        else running = false;
+      };
+      const start = () => {
+        if (running) return;
+        running = true;
+        requestAnimationFrame(loop);
+      };
+      addEventListener('mluna-moon', start);
+      document.addEventListener('visibilitychange', () => !document.hidden && start());
+      start();
+    }
+  }
+</script>
 <script>
   // Telefon: krymp "Utbildning ingår" till en ikon när man har scrollat förbi första skärmen.
   const eduSize = () => document.documentElement.classList.toggle('edu-small', window.scrollY > window.innerHeight * 0.6);

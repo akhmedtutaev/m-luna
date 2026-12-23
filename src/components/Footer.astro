@@ -7,19 +7,19 @@ const year = new Date().getFullYear();
 <footer class="footer">
   <div class="wrap cols">
     <div class="brand">
-      <p>Maskiner, fillers och regenerativa produkter för professionella kliniker.</p>
-      <p class="where"><b>Mölndal</b> · Leverans i hela Sverige</p>
+      <p>Lasrar, IPL, fillers och exosomer för professionella kliniker. Utbildning ingår när du köper en maskin.</p>
+      <p class="where"><b>Mölndal</b> · Leverans i Sverige och utomlands</p>
     </div>
     <div>
-      <p class="head">(FÖRETAG)</p>
+      <p class="head">FÖRETAG</p>
       <p>M-Luna Sverige AB</p>
-      <p>Org.nr 559525-4870</p>
-      <p>VAT: SE559525487001</p>
       <p>Medborgaregatan 2, 431 30 Mölndal</p>
+      <p>Org.nr 559525-4870</p>
+      <p>Momsnr SE559525487001</p>
       <p><a href="mailto:info@m-lunasverige.se">info@m-lunasverige.se</a></p>
     </div>
     <nav aria-label="Produkter">
-      <p class="head">(PRODUKTER)</p>
+      <p class="head">PRODUKTER</p>
       <a href="/maskiner">Maskiner</a>
       <a href="/fillers">Fillers</a>
       <a href="/exosomer">Exosomer</a>
@@ -27,17 +27,17 @@ const year = new Date().getFullYear();
       <a href="/begar-offert">Begär offert</a>
     </nav>
     <nav aria-label="M-Luna">
-      <p class="head">(M-LUNA)</p>
+      <p class="head">M-LUNA</p>
       <a href="/om-m-luna">Om M-Luna</a>
       <a href="/kontakt">Kontakt</a>
       <a href="/integritetspolicy">Integritetspolicy</a>
     </nav>
   </div>
-  <!-- Stor logga av små punkter (samma som överst på startsidan) med lätt damm bakom.
-       Punkterna viker undan för muspekaren. -->
+  <!-- Stor hel logga av mycket små, tätt packade punkter med lätt damm bakom.
+       Där muspekaren är löses den mjukt upp i partiklar och glider sedan tillbaka. -->
   <div class="big" aria-label="M-Luna" role="img">
-    <ParticleRays class="big-dust" particleCount={3500} intensity={0.45} sparkle={0.4} intro={false} />
-    <div class="big-word"><ParticleWord /></div>
+    <ParticleRays class="big-dust" particleCount={2200} intensity={0.35} sparkle={0.25} intro={false} />
+    <div class="big-word"><ParticleWord solid moon still /></div>
   </div>
   <div class="wrap copy">© {year} M-Luna Sverige AB · Mölndal</div>
 </footer>
@@ -46,7 +46,8 @@ const year = new Date().getFullYear();
   .footer {
     color: var(--muted);
     padding: 64px 0 28px;
-    font-size: 15px;
+    font-size: 13px;
+    line-height: 1.6;
   }
   .cols {
     display: grid;
@@ -56,15 +57,17 @@ const year = new Date().getFullYear();
   .big {
     position: relative;
     isolation: isolate;
-    margin: 56px 0 8px;
+    margin: 40px 0 8px;
     padding: 2vw clamp(12px, 2vw, 32px) 0;
-    overflow: hidden;
   }
+  /* dammet sträcker sig upp bakom texten och tonar ut mjukt åt alla håll, utan kant */
   .big :global(.big-dust) {
     z-index: 0;
-    opacity: 0.6;
-    -webkit-mask: radial-gradient(70% 90% at 50% 60%, #000 30%, transparent 75%);
-    mask: radial-gradient(70% 90% at 50% 60%, #000 30%, transparent 75%);
+    inset: -40% 0 0;
+    height: 140%;
+    opacity: 0.5;
+    -webkit-mask: radial-gradient(60% 55% at 50% 62%, #000 20%, transparent 100%);
+    mask: radial-gradient(60% 55% at 50% 62%, #000 20%, transparent 100%);
   }
   .big-word {
     position: relative;
@@ -97,14 +100,14 @@ const year = new Date().getFullYear();
   }
   .head {
     color: var(--text);
-    font-size: 13px;
-    letter-spacing: 0.04em;
+    font-size: 11px;
+    letter-spacing: 0.12em;
     margin-bottom: 12px;
   }
   nav {
     display: grid;
     align-content: start;
-    gap: 6px;
+    gap: 4px;
   }
   a {
     color: var(--muted);
@@ -117,7 +120,7 @@ const year = new Date().getFullYear();
     margin-top: 8px;
     padding-top: 20px;
     border-top: 1px solid var(--line);
-    font-size: 14px;
+    font-size: 12px;
   }
   @media (max-width: 860px) {
     .cols {

@@ -9,10 +9,9 @@ import QuoteForm from '../components/QuoteForm.astro';
   <section class="head">
     <canvas class="threads" data-threads aria-hidden="true"></canvas>
     <div class="wrap head-in">
-      <span class="tag">(OFFERT)</span>
       <h1 class="mega" data-slide>Begär offert</h1>
       <p class="lead">Välj maskin, fyll i dina uppgifter och skicka. Vi återkommer med pris och leveranstid.</p>
-      <ul class="pills" aria-label="Det här ingår">
+      <ul class="pills one-line" aria-label="Det här ingår">
         <li><i aria-hidden="true"></i>Utbildning ingår vid köp</li>
         <li><i aria-hidden="true"></i>Leasing finns</li>
         <li><i aria-hidden="true"></i>Installation vid leverans</li>
@@ -23,7 +22,7 @@ import QuoteForm from '../components/QuoteForm.astro';
   <section class="wrap layout">
     <div class="form"><QuoteForm mode="offert" /></div>
     <aside class="side">
-      <span class="tag">(VAD HÄNDER SEDAN?)</span>
+      <h2 class="mini-h">Vad händer sedan?</h2>
       <ol class="tl" data-tl>
         <li>
           <span class="dot" aria-hidden="true"></span>
@@ -160,11 +159,10 @@ import QuoteForm from '../components/QuoteForm.astro';
     gap: 8px;
     padding: 8px 14px;
     border: 1px solid var(--line);
-    border-radius: 999px;
+    border-radius: 8px;
     font-size: 14px;
     color: var(--text);
-    background: color-mix(in srgb, var(--bg) 70%, transparent);
-    backdrop-filter: blur(6px);
+    background: var(--card);
   }
   .pills i {
     width: 6px;

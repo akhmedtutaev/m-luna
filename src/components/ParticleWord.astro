@@ -3,16 +3,26 @@
 // Muspekaren (eller fingret) knuffar punkterna åt sidan, och de glider tillbaka när den lämnar.
 interface Props {
   text?: string;
+  /** solid: små tätt packade punkter så att ordet ser helt ut; det löses upp i partiklar bara där muspekaren är, lugnt och mjukt */
+  solid?: boolean;
+  /** moon: U:et ritas som en smal månskära, lutad som månen i menyn */
+  moon?: boolean;
+  /** morph: punkterna glider över i de släta bokstäverna när maskinen i startbilden är byggd (händelsen 'mluna-build') */
+  morph?: boolean;
+  /** still: ingen knuff vid hovring; ett klick på månen byter mellan ljust och mörkt läge */
+  still?: boolean;
 }
-const { text = 'M-LUNA' } = Astro.props;
+const { text = 'M-LUNA', solid = false, moon = false, morph = false, still = false } = Astro.props;
 ---
 
-<div class="pw" data-particle-word aria-hidden="true">
+<div class="pw" data-particle-word data-solid={solid ? '' : undefined} data-moon={moon ? '' : undefined} data-morph={morph ? '' : undefined} data-still={still ? '' : undefined} aria-hidden="true">
   <span class="pw-text">{text}</span>
   <canvas class="pw-canvas"></canvas>
 </div>
 
 <script>
+  import { drawEclipse, newRingCache } from '../scripts/eclipse';
+  import { MOON_D, MOON_X, MOON_Y, MOON_W, MOON_H } from '../scripts/moon-mark';
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   document.querySelectorAll<HTMLElement>('[data-particle-word]').forEach((box) => {
@@ -21,6 +31,55 @@ const { text = 'M-LUNA' } = Astro.props;
     const canvas = box.querySelector<HTMLCanvasElement>('.pw-canvas')!;
     const ctx = canvas.getContext('2d')!;
     const word = span.textContent!.trim();
+    const solid = box.hasAttribute('data-solid');
+    const moonU = box.hasAttribute('data-moon');
+    const morph = box.hasAttribute('data-morph');
+    const still = box.hasAttribute('data-still');
+    let ink: HTMLCanvasElement | null = null;
+    // hur mycket av de släta bokstäverna som syns (1 = helt släta, 0 = bara punkter)
+    let blend = solid ? 1 : 0;
+    // månens ruta i CSS-pixlar (för klick på månen)
+    let moonHit = { x: 0, y: 0, w: 0, h: 0 };
+    // still: månen ritas som en riktig månfas (svag hel skiva + belyst del), samma som dag/natt-knappen,
+    // och glider mellan faserna när temat byts (händelsen 'mluna-moon' från Base.astro)
+    let moonGeo = { cx: 0, cy: 0, R: 0 };
+    const phasePath = (t: number) => {
+      const k = Math.cos(t * Math.PI);
+      return new Path2D(`M0 -9A9 9 0 0 1 0 9A${Math.abs(k * 9).toFixed(3)} 9 0 0 ${k > 0 ? 0 : 1} 0 -9Z`);
+    };
+    // 0.374 = samma tjocklek som månen i loggan; 1 = fullmåne (eldringen sluter tätt runt den)
+    const LIGHT_T = 0.374, DARK_T = 1;
+    const moonT = () => (window as any).__moonT ?? (document.documentElement.dataset.theme === 'light' ? LIGHT_T : DARK_T);
+    function paintMoon(c: CanvasRenderingContext2D, t: number, col: string) {
+      const { cx, cy, R } = moonGeo;
+      c.save();
+      c.fillStyle = col;
+      if (t <= LIGHT_T + 0.002) {
+        // i vila i ljust läge: exakt samma måne som i loggan (menyikonen)
+        c.translate(cx - R, cy - R);
+        c.scale((2 * R) / MOON_W, (2 * R) / MOON_H);
+        c.translate(-MOON_X, -MOON_Y);
+        c.fill(MOON);
+        c.restore();
+        return;
+      }
+      c.translate(cx, cy);
+      c.scale(R / 9, R / 9);
+      c.rotate((135 * Math.PI) / 180);
+      // svag hel skiva (skuggsidan) tonar fram medan fasen ändras
+      c.globalAlpha = 0.14 * Math.min(1, (t - LIGHT_T) / 0.2);
+      c.beginPath();
+      c.arc(0, 0, 9, 0, Math.PI * 2);
+      c.fill();
+      c.globalAlpha = 1;
+      c.fill(phasePath(t));
+      c.restore();
+    }
+    const MOON = new Path2D(MOON_D);
+    // solid: mjukare fjäder, mer dämpning, mindre knuff och inget skak
+    const P = solid
+      ? { push: 3, jitter: 0.5, spring: 0.03, damp: 0.9, hot: 1.4 }
+      : { push: 7, jitter: 2, spring: 0.045, damp: 0.86, hot: 2.2 };
 
     let W = 0, H = 0, dpr = 1, dot = 3, radius = 120;
     let hx = new Float32Array(0), hy = hx, x = hx, y = hx, vx = hx, vy = hx;
@@ -40,8 +99,8 @@ const { text = 'M-LUNA' } = Astro.props;
       dpr = Math.min(devicePixelRatio || 1, 2);
       W = canvas.width = Math.round(r.width * dpr);
       H = canvas.height = Math.round(r.height * dpr);
-      dot = Math.max(2, Math.round((r.width / 330) * dpr));
-      radius = Math.max(70, r.width * 0.09) * dpr;
+      dot = solid ? Math.max(2, Math.round(1.6 * dpr)) : Math.max(2, Math.round((r.width / 330) * dpr));
+      radius = (solid ? Math.max(80, r.width * 0.1) : Math.max(70, r.width * 0.09)) * dpr;
 
       // Rita ordet osynligt och läs av var bokstäverna finns
       const cs = getComputedStyle(span);
@@ -58,7 +117,12 @@ const { text = 'M-LUNA' } = Astro.props;
       if ('letterSpacing' in o) (o as any).letterSpacing = cs.letterSpacing === 'normal' ? '0px' : `${(parseFloat(cs.letterSpacing) / parseFloat(cs.fontSize)) * 100}px`;
       const m = o.measureText(t);
       const tall = (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) || 72;
-      const size = Math.min((W * 0.985) / m.width, (H * 0.96) / tall) * 100;
+      let extra = 0;
+      if (moonU && t.includes('U')) {
+        const u = o.measureText('U');
+        extra = (MOON_W / MOON_H) * u.actualBoundingBoxAscent - (u.actualBoundingBoxLeft + u.actualBoundingBoxRight);
+      }
+      const size = Math.min((W * 0.985) / (m.width + extra), (H * 0.96) / tall) * 100;
       o.font = font(size);
       if ('letterSpacing' in o) (o as any).letterSpacing = cs.letterSpacing === 'normal' ? '0px' : `${(parseFloat(cs.letterSpacing) / parseFloat(cs.fontSize)) * size}px`;
       o.textBaseline = 'alphabetic';
@@ -66,10 +130,39 @@ const { text = 'M-LUNA' } = Astro.props;
       const m2 = o.measureText(t);
       const asc = m2.actualBoundingBoxAscent, desc = m2.actualBoundingBoxDescent;
       o.fillStyle = '#000';
-      o.fillText(t, W / 2, H / 2 + (asc - desc) / 2);
+      const base = H / 2 + (asc - desc) / 2;
+      const ui = moonU ? t.indexOf('U') : -1;
+      if (ui < 0) o.fillText(t, W / 2, base);
+      else {
+        // ordet ritas i tre delar: före U, månen, efter U
+        o.textAlign = 'left';
+        const before = t.slice(0, ui), after = t.slice(ui + 1);
+        const mu = o.measureText('U');
+        const capH = mu.actualBoundingBoxAscent;
+        const iw = mu.actualBoundingBoxLeft + mu.actualBoundingBoxRight;
+        const sideB = mu.width - iw; // luft runt U:et
+        const k = capH / MOON_H; // lika hög som bokstäverna
+        const mw = MOON_W * k;
+        let pen = W / 2 - (m2.width - iw + mw) / 2;
+        o.fillText(before, pen, base);
+        pen += o.measureText(before).width;
+        if (still) {
+          moonGeo = { cx: pen + sideB / 2 + mw / 2, cy: base - capH / 2, R: capH / 2 };
+          paintMoon(o, moonT(), '#000');
+        } else {
+          o.save();
+          o.translate(pen + sideB / 2, base - capH);
+          o.scale(k, k);
+          o.translate(-MOON_X, -MOON_Y);
+          o.fill(MOON);
+          o.restore();
+        }
+        moonHit = { x: (pen + sideB / 2) / dpr, y: (base - capH) / dpr, w: mw / dpr, h: capH / dpr };
+        o.fillText(after, pen + sideB + mw, base);
+      }
 
       const data = o.getImageData(0, 0, W, H).data;
-      const step = dot + Math.max(1, Math.round(dot * 0.2));
+      const step = solid ? dot : dot + Math.max(1, Math.round(dot * 0.2));
       const px: number[] = [], py: number[] = [];
       for (let yy = 0; yy < H; yy += step)
         for (let xx = 0; xx < W; xx += step) if (data[(yy * W + xx) * 4 + 3] > 140) px.push(xx), py.push(yy);
@@ -83,38 +176,117 @@ const { text = 'M-LUNA' } = Astro.props;
       vx = new Float32Array(n);
       vy = new Float32Array(n);
       colors();
+      // solid: själva bokstäverna ritas som släta former (inga punktkanter); punkterna syns bara där de flyttat sig
+      if (solid || morph) {
+        // egen snabb (GPU) kopia: 'off' läses med getImageData och är därför långsam att rita varje bildruta
+        ink = document.createElement('canvas');
+        ink.width = W;
+        ink.height = H;
+        const ic = ink.getContext('2d')!;
+        ic.drawImage(off, 0, 0);
+        ic.globalCompositeOperation = 'source-in';
+        ic.fillStyle = calm;
+        ic.fillRect(0, 0, W, H);
+      }
       box.classList.add('ready');
+      moonDirty = true;
+      settled = false;
       kick();
     }
 
+    // Eclipse (mörkt läge): orange förmörkelsering runt månen, tonar fram när månen blir full
+    let ringT = moonU && still ? moonT() : 0;
+    let moonDirty = false; // månen i loggan behöver ritas om (ny fas)
+    let settled = false; // alla punkter vilar på plats: hoppa över fysiken
+    function repaintMoon() {
+      if (!ink || !moonGeo.R) return;
+      const ic = ink.getContext('2d')!;
+      const { cx, cy, R } = moonGeo;
+      ic.globalCompositeOperation = 'source-over';
+      ic.clearRect(cx - R - 3, cy - R - 3, R * 2 + 6, R * 2 + 6);
+      paintMoon(ic, ringT, calm);
+    }
+    const ringCache = newRingCache();
+    function drawRing() {
+      const { cx, cy, R } = moonGeo;
+      drawEclipse(ctx, cx, cy, R, ringT, dpr, ringCache);
+    }
     function frame() {
       ctx.clearRect(0, 0, W, H);
       let moving = false;
       const r2 = radius * radius;
       const fast: number[] = [];
+      const moved: number[] = [];
+      const smooth = ink && blend >= 0.999;
+      if (moonDirty && still && moonU) {
+        repaintMoon();
+        moonDirty = false;
+      }
+      // vilar allt och ingen pekare i närheten: rita bara bokstäverna (och eldringen), ingen fysik
+      if (smooth && settled && mx < -1e5) {
+        ctx.drawImage(ink!, 0, 0);
+        if (still && moonU) drawRing();
+        if (still && moonU && ringT > 0.56 && inView) requestAnimationFrame(frame);
+        else running = false;
+        return;
+      }
+      if (ink && blend > 0.001) {
+        ctx.globalAlpha = blend;
+        ctx.drawImage(ink, 0, 0);
+        ctx.globalAlpha = 1;
+      }
+      if (still && moonU) drawRing();
+      if (!smooth) ctx.globalAlpha = 1 - blend;
       ctx.fillStyle = calm;
       for (let i = 0; i < n; i++) {
         const dx = x[i] - mx, dy = y[i] - my, d2 = dx * dx + dy * dy;
         if (d2 < r2) {
           const d = Math.sqrt(d2) || 1;
-          const f = (1 - d / radius) * 7 * dpr;
-          vx[i] += (dx / d) * f + (Math.random() - 0.5) * 2 * dpr;
-          vy[i] += (dy / d) * f + (Math.random() - 0.5) * 2 * dpr;
+          const k = 1 - d / radius;
+          const f = k * k * P.push * dpr;
+          vx[i] += (dx / d) * f + (Math.random() - 0.5) * P.jitter * dpr;
+          vy[i] += (dy / d) * f + (Math.random() - 0.5) * P.jitter * dpr;
         }
-        vx[i] = (vx[i] + (hx[i] - x[i]) * 0.045) * 0.86;
-        vy[i] = (vy[i] + (hy[i] - y[i]) * 0.045) * 0.86;
+        vx[i] = (vx[i] + (hx[i] - x[i]) * P.spring) * P.damp;
+        vy[i] = (vy[i] + (hy[i] - y[i]) * P.spring) * P.damp;
         x[i] += vx[i];
         y[i] += vy[i];
         const sp = Math.abs(vx[i]) + Math.abs(vy[i]);
         if (sp > 0.05 || Math.abs(hx[i] - x[i]) > 0.5 || Math.abs(hy[i] - y[i]) > 0.5) moving = true;
-        if (sp > 2.2 * dpr) fast.push(i);
+        if (smooth) {
+          // på plats: syns redan i de släta bokstäverna
+          if (Math.abs(hx[i] - x[i]) > 0.6 || Math.abs(hy[i] - y[i]) > 0.6) moved.push(i);
+          continue;
+        }
+        if (sp > P.hot * dpr) fast.push(i);
         else ctx.fillRect(x[i], y[i], dot, dot);
+      }
+      if (smooth) {
+        // hål i bokstäverna där punkterna lämnat, sedan punkterna där de är nu
+        for (const i of moved) ctx.clearRect(hx[i] - dot * 2, hy[i] - dot * 2, dot * 5, dot * 5);
+        for (const i of moved) {
+          const sp = Math.abs(vx[i]) + Math.abs(vy[i]);
+          if (sp > P.hot * dpr) fast.push(i);
+          else ctx.fillRect(x[i], y[i], dot, dot);
+        }
       }
       ctx.fillStyle = hot;
       for (const i of fast) ctx.fillRect(x[i], y[i], dot, dot);
-      if (moving || mx > -1e5) requestAnimationFrame(frame);
+      ctx.globalAlpha = 1;
+      settled = !moving;
+      const ringLive = still && moonU && ringT > 0.56 && inView;
+      if (moving || mx > -1e5 || ringLive) requestAnimationFrame(frame);
       else running = false;
     }
+    // elden lever bara när loggan syns på skärmen
+    let inView = false;
+    // egen bild i dag/natt-övertoningen: månen och eldringen glider vidare live
+    if (still && moonU) box.style.setProperty('view-transition-name', 'moon-logo');
+    if (still && moonU)
+      new IntersectionObserver(([e]) => {
+        inView = e.isIntersecting;
+        if (inView) kick();
+      }).observe(box);
     function kick() {
       if (!running) {
         running = true;
@@ -126,15 +298,45 @@ const { text = 'M-LUNA' } = Astro.props;
       const r = canvas.getBoundingClientRect();
       const inside = cx > r.left - 40 && cx < r.right + 40 && cy > r.top - 40 && cy < r.bottom + 40;
       if (inside) {
-        mx = (cx - r.left) * dpr;
-        my = (cy - r.top) * dpr;
+        settled = false;
+        mx = ((cx - r.left) / r.width) * W; // rätt även när loggan är förstorad
+        my = ((cy - r.top) / r.height) * H;
         kick();
       } else mx = my = -1e6;
     }
-    addEventListener('pointermove', (e) => point(e.clientX, e.clientY), { passive: true });
-    addEventListener('touchmove', (e) => point(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
-    addEventListener('touchend', () => (mx = my = -1e6), { passive: true });
-    document.addEventListener('pointerleave', () => (mx = my = -1e6));
+    if (!still) {
+      addEventListener('pointermove', (e) => point(e.clientX, e.clientY), { passive: true });
+      addEventListener('touchmove', (e) => point(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+      addEventListener('touchend', () => (mx = my = -1e6), { passive: true });
+      document.addEventListener('pointerleave', () => (mx = my = -1e6));
+    } else if (moonU) {
+      // Klick på månen = samma som dag/natt-knappen i menyraden (med månfaserna)
+      const onMoon = (e: MouseEvent) => {
+        const r = canvas.getBoundingClientRect();
+        const ex = e.clientX - r.left, ey = e.clientY - r.top, pad = 6;
+        return ex > moonHit.x - pad && ex < moonHit.x + moonHit.w + pad && ey > moonHit.y - pad && ey < moonHit.y + moonHit.h + pad;
+      };
+      box.addEventListener('pointermove', (e) => (box.style.cursor = onMoon(e) ? 'pointer' : ''));
+      box.addEventListener('click', (e) => {
+        if (onMoon(e)) document.querySelector<HTMLButtonElement>('[data-theme-btn]')?.click();
+      });
+    }
+    if (still && moonU) {
+      addEventListener('mluna-moon', (e) => {
+        ringT = (e as CustomEvent<number>).detail;
+        moonDirty = true;
+        if (inView) kick(); // utanför skärmen ritas månen om först när loggan syns
+      });
+    }
+    if (morph) {
+      addEventListener('mluna-build', (e) => {
+        const v = (e as CustomEvent<number>).detail;
+        if (Math.abs(v - blend) > 0.002) {
+          blend = v;
+          kick();
+        }
+      });
+    }
 
     // Bygg om vid ny storlek, dag/natt eller nytt typsnitt
     let t: number | undefined;

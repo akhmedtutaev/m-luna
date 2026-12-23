@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import CtaBand from '../components/CtaBand.astro';
+import PageHead from '../components/PageHead.astro';
 import { machines } from '../data/machines';
 import { fillers, exosomes } from '../data/products';
 
@@ -12,11 +13,11 @@ const areas = [
 ---
 
 <Base title="Produkter för kliniker" description="Maskiner, fillers och regenerativa produkter för professionella kliniker från M-Luna Sverige.">
-  <section class="wrap head">
-    <span class="tag">(PRODUKTER)</span>
-    <h1 class="mega" data-slide>Produkter för kliniker</h1>
-    <p class="lead" data-words>Maskiner, fillers och regenerativa produkter för professionella kliniker. Välj område för att se hela sortimentet.</p>
-  </section>
+  <PageHead
+    title="Produkter för kliniker"
+    lead="Tre områden. Välj ett för att se hela sortimentet."
+    jumps={areas.map((a) => ({ t: `${a.title} (${a.n})`, h: a.href }))}
+  />
   <section class="wrap areas">
     {areas.map((a, i) => (
       <a class="area" href={a.href} data-reveal>
@@ -36,15 +37,6 @@ const areas = [
 </Base>
 
 <style>
-  .head {
-    padding-top: 24px;
-    padding-bottom: 56px;
-    overflow: hidden;
-  }
-  .head .lead {
-    font-weight: 600;
-    letter-spacing: -0.02em;
-  }
   .areas {
     display: grid;
     gap: 72px;

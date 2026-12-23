@@ -191,7 +191,7 @@ const led = [
       </figure>
       {kind === 'diod' && (
         <figure class="card" data-panel data-label="Spotstorlekar">
-          <span class="tag">(SPOTSTORLEKAR I SKALA)</span>
+          <span class="tag">SPOTSTORLEKAR I SKALA</span>
           <div class="plate">
             <svg viewBox="0 0 1000 380" role="img" aria-label="Elva spotstorlekar ritade i samma skala, från 6 millimeter rund till 12 gånger 40 och 20 gånger 20 millimeter.">
               <defs>
@@ -236,7 +236,7 @@ const led = [
 {kind === 'ipl' && (
   <div class="gfx two">
     <figure class="card" data-panel data-label="Filter">
-      <span class="tag">(FILTER OCH BEHANDLING)</span>
+      <span class="tag">FILTER OCH BEHANDLING</span>
       <div class="plate">
         <svg viewBox="0 0 1000 470" role="img" aria-label="Filtrens våglängder: 430 till 530 nanometer för akne, 480 till 580 för kärl och rodnad, 530 till 630 för porer och hudton, 560 till 660 för pigment, 640 till 950 och 755 till 950 för hårborttagning.">
           <defs>
@@ -272,7 +272,7 @@ const led = [
       <figcaption>Filtret avgör vilket ljus som når huden. Uppgifter från tillverkarens Dermalux-serie.</figcaption>
     </figure>
     <figure class="card" data-panel data-label="DPL och IPL">
-      <span class="tag">(DPL OCH IPL)</span>
+      <span class="tag">DPL OCH IPL</span>
       <div class="plate">
         <svg viewBox="0 0 1000 440" role="img" aria-label="Två genomskärningar av huden. Med DPL når värmen läderhuden och lite stannar i överhuden. Med IPL stannar mer av värmen i ytan.">
           <defs>
@@ -324,7 +324,7 @@ const led = [
   <div class:list={['gfx', { two: kind === 'thulium' }]}>
     {kind === 'thulium' && (
       <figure class="card" data-panel data-label="1927 nm mot CO₂">
-        <span class="tag">(1927 NM OCH CO₂)</span>
+        <span class="tag">1927 NM OCH CO₂</span>
         <div class="vs">
           {[
             { nm: '1927', sub: 'nm', rows: ['Ytligt, mellan överhud och läderhud', 'Pigment, fina linjer, känsliga områden', 'Under 24 timmar', 'Alla, säkrare för mörkare hud'], depth: 0.3, on: true },
@@ -345,7 +345,7 @@ const led = [
       </figure>
     )}
     <figure class="card" data-panel data-label="Skanningsformer">
-      <span class="tag">({kind === 'co2' ? 'SJU' : 'SEX'} SKANNINGSFORMER)</span>
+      <span class="tag">{kind === 'co2' ? 'SJU' : 'SEX'} SKANNINGSFORMER</span>
       <div class="shapes">
         {(kind === 'co2' ? co2Shapes : thuliumShapes).map((k, i) => (
           <div class="shape" style={`--i:${i}`}>
@@ -368,7 +368,7 @@ const led = [
 {kind === 'piko' && (
   <div class="gfx two">
     <figure class="card" data-panel data-label="Färghjul">
-      <span class="tag">(TATUERINGSFÄRG OCH VÅGLÄNGD)</span>
+      <span class="tag">TATUERINGSFÄRG OCH VÅGLÄNGD</span>
       <div class="plate center">
         <svg viewBox="0 0 320 320" class="wheel" role="img" aria-label="Färghjul: svart 1064 nanometer, rött, orange, gult och rosa 532, grönt 585 eller 650, ljusblått och lila 585, blått 585 eller 1064.">
           <defs>
@@ -394,7 +394,7 @@ const led = [
       <figcaption>Varje färg tar upp ljus bäst vid en viss våglängd.</figcaption>
     </figure>
     <figure class="card" data-panel data-label="Pigment">
-      <span class="tag">(NANOSEKUND OCH PIKOSEKUND)</span>
+      <span class="tag">NANOSEKUND OCH PIKOSEKUND</span>
       <div class="plate">
         <div class="pig">
           {(['fore', 'nano', 'piko'] as const).map((k, i) => (
@@ -416,7 +416,7 @@ const led = [
       <figcaption>Kortare puls splittrar pigmentet i mindre partiklar, som kroppen lättare tar bort.</figcaption>
     </figure>
     <figure class="card" data-panel data-label="Toppeffekt">
-      <span class="tag">(TOPPEFFEKT)</span>
+      <span class="tag">TOPPEFFEKT</span>
       <div class="plate">
         <svg viewBox="0 0 1000 400" role="img" aria-label="Schematiskt diagram: pikosekundpulsen är kort och mycket hög, nanosekundpulsen är längre och lägre.">
           <defs>
@@ -445,7 +445,7 @@ const led = [
       <figcaption>Toppeffekt = energi ÷ pulslängd. Samma energi på kortare tid ger högre toppeffekt (schematisk bild).</figcaption>
     </figure>
     <figure class="card" data-panel data-label="Strålprofil">
-      <span class="tag">(STRÅLPROFIL)</span>
+      <span class="tag">STRÅLPROFIL</span>
       <div class="plate">
         <svg viewBox="0 0 1000 380" role="img" aria-label="Top hat-profilen är platt överst, med jämn energi över hela fläcken. Den gaussiska profilen har mest energi i mitten.">
           <defs>
@@ -476,7 +476,7 @@ const led = [
 {kind === 'led' && (
   <div class="gfx">
     <figure class="card led" data-led data-panel data-label="Sju färger">
-      <span class="tag">(SJU FÄRGER)</span>
+      <span class="tag">SJU FÄRGER</span>
       <div class="led-in">
         <div class="led-stage" style={`--glow:${led[0].c}`} data-led-stage>
           <img src={`/images/teknik/led-pdt/${led[0].f}.webp`} alt={`LED-panel i ${led[0].t.toLowerCase()} färg`} loading="lazy" data-led-img />
@@ -922,7 +922,7 @@ const led = [
     min-height: 44px;
     padding: 8px 14px;
     border: 1px solid var(--line);
-    border-radius: 999px;
+    border-radius: 8px;
     cursor: pointer;
     transition: border-color 0.2s, background 0.2s;
   }
