@@ -1,5 +1,6 @@
 ---
 import Wordmark from './Wordmark.astro';
+import { MOON_D, MOON_X, MOON_Y, MOON_W } from '../scripts/moon-mark';
 // Fast topprad på varje sida: logga, "Begär offert", dag/natt-knapp och helskärmsmeny,
 // plus en animerad knapp på högra kanten om att utbildning ingår.
 import { categories, machinesIn } from '../data/machines';
@@ -22,10 +23,13 @@ const menu = [
        Faserna ritas som en riktig måne (belyst halva + elliptisk skuggkant) och glider över i Base.astro. -->
   <button class="phase" type="button" data-theme-btn aria-label="Byt till mörkt läge" title="Dag eller natt">
     <svg viewBox="-12 -12 24 24" aria-hidden="true">
-      <g transform="rotate(135)">
-        <circle class="ph-dark" r="9" />
+      <g transform="rotate(135)" data-moon-phase>
+        <circle class="ph-dark" data-moon-disc r="9" />
         <path class="ph-lit" data-moon-lit d="" />
       </g>
+      <!-- i vila i ljust läge: exakt samma måne som U:et i loggan -->
+      <path class="ph-lit" data-moon-mark d={MOON_D}
+        transform={`translate(-9 -9) scale(${18 / MOON_W}) translate(${-MOON_X} ${-MOON_Y})`} />
     </svg>
     <!-- Eclipse (mörkt läge): samma eldring som runt månen i stora loggan längst ner (src/scripts/eclipse.ts) -->
     <canvas class="ph-eclipse" data-moon-eclipse aria-hidden="true"></canvas>
@@ -38,9 +42,20 @@ const menu = [
         var R = 9, k = Math.cos(t * Math.PI);
         return 'M0 -9A9 9 0 0 1 0 9A' + Math.abs(k * R).toFixed(3) + ' 9 0 0 ' + (k > 0 ? 0 : 1) + ' 0 -9Z';
       };
-      var el = document.querySelector('[data-moon-lit]');
-      if (el) el.setAttribute('d', window.__moonPath(t));
-      window.__moonT = t;
+      // Visa månen för fas t: i vila i ljust läge loggans måne, annars en riktig månfas (samma som stora loggan)
+      window.__moonSet = function (t) {
+        var lit = document.querySelector('[data-moon-lit]');
+        var ph = document.querySelector('[data-moon-phase]');
+        var mark = document.querySelector('[data-moon-mark]');
+        var disc = document.querySelector('[data-moon-disc]');
+        var rest = t <= 0.376;
+        if (lit) lit.setAttribute('d', window.__moonPath(t));
+        if (ph) ph.style.display = rest ? 'none' : '';
+        if (mark) mark.style.display = rest ? '' : 'none';
+        if (disc) disc.style.opacity = String(0.14 * Math.min(1, (t - 0.374) / 0.2));
+        window.__moonT = t;
+      };
+      window.__moonSet(t);
     })();
   </script>
   <div class="actions">
@@ -372,7 +387,6 @@ const menu = [
   }
   .ph-dark {
     fill: currentColor;
-    opacity: 0.1;
   }
   .ph-lit {
     fill: currentColor;
@@ -395,8 +409,15 @@ const menu = [
   .phase:hover .ph-eclipse {
     transform: scale(1.08);
   }
+  /* ingen färgad ring vid klick/tryck; bara en diskret ring när man går dit med tangentbordet */
+  .phase {
+    -webkit-tap-highlight-color: transparent;
+  }
+  .phase:focus {
+    outline: none;
+  }
   .phase:focus-visible {
-    outline: 2px solid var(--red);
+    outline: 1px solid color-mix(in srgb, var(--text) 35%, transparent);
     outline-offset: 2px;
   }
   .burger {

@@ -87,10 +87,9 @@ const ogImage = new URL(image, Astro.site);
       };
       paintTheme();
       // Månen glider genom riktiga faser: skära (ljust) ⇄ nästan full (mörkt). Temat byts mitt i.
-      const lit = document.querySelector<SVGPathElement>('[data-moon-lit]');
-      const moonPath = (window as any).__moonPath as (t: number) => string;
       let anim = 0;
-      themeBtn?.addEventListener('click', () => {
+      themeBtn?.addEventListener('click', (ev) => {
+        if ((ev as PointerEvent).detail > 0) themeBtn.blur(); // klick med mus/finger: ingen fokusring kvar
         const toLight = root.dataset.theme !== 'light';
         const from: number = (window as any).__moonT ?? (toLight ? 1 : 0.374);
         const to = toLight ? 0.374 : 1;
@@ -121,7 +120,7 @@ const ogImage = new URL(image, Astro.site);
             const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; // mjuk in och ut
             const t = from + (to - from) * e;
             (window as any).__moonT = t;
-            if (lit && moonPath) lit.setAttribute('d', moonPath(t));
+            (window as any).__moonSet?.(t);
             dispatchEvent(new CustomEvent('mluna-moon', { detail: t })); // ringen och månen i stora loggan längst ner följer med
             if (p < 1) anim = requestAnimationFrame(step);
           };
