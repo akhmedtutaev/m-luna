@@ -1,42 +1,181 @@
 ---
 import Base from '../layouts/Base.astro';
 import QuoteForm from '../components/QuoteForm.astro';
+// Offertsidan: tre korta steg (maskin → kontaktuppgifter → detaljer) och vad som händer sedan.
+// Bakom rubriken: flytande ljustrådar (idé från React Bits "Threads", gjort i vanlig canvas).
 ---
 
 <Base title="Begär offert" description="Begär offert på en maskin från M-Luna Sverige. Utbildning ingår vid köp och leasing finns som finansieringsalternativ.">
-  <section class="wrap head">
-    <span class="tag">(OFFERT)</span>
-    <h1 class="mega" data-slide>Begär offert</h1>
-    <p class="lead" data-words>Berätta vilken maskin du är intresserad av, så kontaktar vi dig med pris och leveranstid.</p>
+  <section class="head">
+    <canvas class="threads" data-threads aria-hidden="true"></canvas>
+    <div class="wrap head-in">
+      <span class="tag">(OFFERT)</span>
+      <h1 class="mega" data-slide>Begär offert</h1>
+      <p class="lead">Välj maskin, fyll i dina uppgifter och skicka. Vi återkommer med pris och leveranstid.</p>
+      <ul class="pills" aria-label="Det här ingår">
+        <li><i aria-hidden="true"></i>Utbildning ingår vid köp</li>
+        <li><i aria-hidden="true"></i>Leasing finns</li>
+        <li><i aria-hidden="true"></i>Installation vid leverans</li>
+      </ul>
+    </div>
   </section>
+
   <section class="wrap layout">
     <div class="form"><QuoteForm mode="offert" /></div>
     <aside class="side">
       <span class="tag">(VAD HÄNDER SEDAN?)</span>
-      <p>Vi går igenom din förfrågan och kontaktar dig för att stämma av behandlingar, budget och verksamhet.</p>
-      <ul class="service-list">
-        <li>Utbildning ingår vid köp av maskin.</li>
-        <li>Installation och introduktion kan planeras i samband med leverans.</li>
-        <li>Leasing finns som finansieringsalternativ.</li>
-      </ul>
+      <ol class="tl" data-tl>
+        <li>
+          <span class="dot" aria-hidden="true"></span>
+          <b>Du skickar förfrågan</b>
+          <p>Välj maskin och fyll i dina uppgifter i formuläret.</p>
+        </li>
+        <li>
+          <span class="dot" aria-hidden="true"></span>
+          <b>Vi kontaktar dig</b>
+          <p>Vi stämmer av behandlingar, budget och verksamhet.</p>
+        </li>
+        <li>
+          <span class="dot" aria-hidden="true"></span>
+          <b>Du får pris och leveranstid</b>
+          <p>Installation och introduktion kan planeras i samband med leveransen. Utbildning ingår.</p>
+        </li>
+        <i class="tl-run" aria-hidden="true"></i>
+      </ol>
       <a class="text-link" href="/maskiner">Se alla maskiner →</a>
     </aside>
   </section>
 </Base>
 
+<script>
+  // Flytande ljustrådar bakom rubriken. Följer musen lite. Stannar när den inte syns.
+  const cv = document.querySelector<HTMLCanvasElement>('[data-threads]');
+  if (cv && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const ctx = cv.getContext('2d')!;
+    let W = 0,
+      H = 0,
+      dpr = 1,
+      mx = 0.5,
+      my = 0.5,
+      tx = 0.5,
+      ty = 0.5,
+      run = true,
+      raf = 0;
+    const cols = () => {
+      const st = getComputedStyle(document.documentElement);
+      return [st.getPropertyValue('--red').trim() || '#e0352b'];
+    };
+    let C = cols();
+    const size = () => {
+      dpr = Math.min(2, devicePixelRatio || 1);
+      W = cv.clientWidth;
+      H = cv.clientHeight;
+      cv.width = W * dpr;
+      cv.height = H * dpr;
+    };
+    const N = 22;
+    const draw = (t: number) => {
+      mx += (tx - mx) * 0.04;
+      my += (ty - my) * 0.04;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      ctx.globalCompositeOperation = document.documentElement.dataset.theme === 'light' ? 'multiply' : 'lighter';
+      const time = t / 1000;
+      for (let i = 0; i < N; i++) {
+        const k = i / (N - 1);
+        const col = C[Math.floor(k * C.length * 0.999)];
+        ctx.beginPath();
+        const base = H * (0.35 + k * 0.45);
+        for (let x = 0; x <= W; x += 8) {
+          const u = x / W;
+          const pull = Math.exp(-((u - mx) ** 2) * 14) * (my - 0.5) * H * 0.35;
+          const y =
+            base +
+            Math.sin(u * 5 + time * 0.5 + k * 2.4) * H * 0.07 +
+            Math.sin(u * 11 - time * 0.8 + k * 6) * H * 0.025 +
+            pull * (0.4 + k);
+          x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = col;
+        ctx.globalAlpha = 0.1 + 0.22 * Math.sin(k * Math.PI);
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      if (run) raf = requestAnimationFrame(draw);
+    };
+    size();
+    addEventListener('resize', size);
+    cv.parentElement!.addEventListener('pointermove', (e) => {
+      const r = cv.getBoundingClientRect();
+      tx = (e.clientX - r.left) / r.width;
+      ty = (e.clientY - r.top) / r.height;
+    });
+    new IntersectionObserver(([e]) => {
+      run = e.isIntersecting;
+      cancelAnimationFrame(raf);
+      if (run) raf = requestAnimationFrame(draw);
+    }).observe(cv);
+    new MutationObserver(() => (C = cols())).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  }
+</script>
+
 <style>
   .head {
-    padding-top: 24px;
-    padding-bottom: 48px;
+    position: relative;
     overflow: hidden;
+    padding-top: 24px;
+    padding-bottom: 56px;
   }
-  .head .lead {
+  .threads {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    -webkit-mask: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent);
+    mask: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent);
+  }
+  .head-in {
+    position: relative;
+  }
+  .lead {
+    max-width: 34ch;
+    font-size: clamp(19px, 2vw, 24px);
     font-weight: 600;
     letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 24px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pills li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 14px;
+    color: var(--text);
+    background: color-mix(in srgb, var(--bg) 70%, transparent);
+    backdrop-filter: blur(6px);
+  }
+  .pills i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--red);
+    box-shadow: 0 0 10px var(--red);
   }
   .layout {
     display: grid;
-    grid-template-columns: 1.6fr 1fr;
+    grid-template-columns: 1.7fr 1fr;
     gap: 56px;
     align-items: start;
     padding-bottom: 120px;
@@ -44,17 +183,95 @@ import QuoteForm from '../components/QuoteForm.astro';
   .side {
     position: sticky;
     top: 110px;
-    border-top: 1px solid var(--line);
-    padding-top: 24px;
     display: grid;
-    gap: 18px;
+    gap: 24px;
   }
-  @media (max-width: 860px) {
+  .tl {
+    position: relative;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 28px;
+  }
+  .tl::before {
+    content: '';
+    position: absolute;
+    left: 7px;
+    top: 8px;
+    bottom: 8px;
+    width: 1px;
+    background: var(--line);
+  }
+  .tl-run {
+    position: absolute;
+    left: 5px;
+    top: 0;
+    width: 5px;
+    height: 46px;
+    border-radius: 4px;
+    background: linear-gradient(180deg, transparent, var(--red));
+    box-shadow: 0 0 12px var(--red);
+    animation: tl-run 3.6s cubic-bezier(0.6, 0, 0.4, 1) infinite;
+  }
+  @keyframes tl-run {
+    from {
+      top: 0;
+      opacity: 0;
+    }
+    15% {
+      opacity: 1;
+    }
+    85% {
+      opacity: 1;
+    }
+    to {
+      top: calc(100% - 46px);
+      opacity: 0;
+    }
+  }
+  .tl li {
+    position: relative;
+    padding-left: 34px;
+  }
+  .dot {
+    position: absolute;
+    left: 0;
+    top: 3px;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    border: 1px solid var(--red);
+    background: var(--bg);
+  }
+  .dot::after {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    border-radius: 50%;
+    background: var(--red);
+  }
+  .tl b {
+    display: block;
+    font-size: 16px;
+    color: var(--text);
+  }
+  .tl p {
+    margin-top: 4px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  @media (max-width: 960px) {
     .layout {
       grid-template-columns: 1fr;
     }
     .side {
       position: static;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tl-run {
+      display: none;
     }
   }
 </style>

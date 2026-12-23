@@ -35,7 +35,7 @@ const menu = [
           <span class="tk-set">
             {[0, 1, 2].map(() => (
               <>
-                <b>Begär offert</b><em>→</em><span>Utbildning ingår vid köp</span><em>·</em><span>Leasing finns</span><em>·</em><span>Leverans i hela Sverige</span><em>·</em>
+                <b>Begär offert</b><em>→</em><span class="c1">Utbildning ingår vid köp</span><em>·</em><span class="c2">Leasing finns</span><em>·</em><span class="c3">Leverans i hela Sverige</span><em>·</em>
               </>
             ))}
           </span>
@@ -149,6 +149,8 @@ const menu = [
      En ljuspunkt far längs linjen; linjen fylls också i takt med hur långt man scrollat.
      Vid hover stannar texten, linjen lyser upp och "Begär offert →" glider fram till höger. */
   .ticker {
+    /* färgspektrum som linjen och texten går i */
+    --spec: linear-gradient(90deg, var(--red), color-mix(in srgb, var(--red) 40%, transparent), var(--red));
     position: absolute;
     left: 0;
     right: 0;
@@ -170,12 +172,23 @@ const menu = [
     right: 0;
     top: 0;
     height: 1px;
-    background: color-mix(in srgb, var(--red) 28%, transparent);
+    background: var(--spec);
+    background-size: 200% 100%;
+    opacity: 0.45;
+    animation: spec 8s linear infinite;
+  }
+  @keyframes spec {
+    to {
+      background-position: -200% 0;
+    }
   }
   .tk-fill {
     position: absolute;
     inset: 0;
-    background: var(--red);
+    background: var(--spec);
+    background-size: 200% 100%;
+    animation: spec 8s linear infinite;
+    box-shadow: 0 0 8px color-mix(in srgb, var(--red) 50%, transparent);
     transform-origin: left;
     transform: scaleX(var(--p, 0));
   }
@@ -201,11 +214,11 @@ const menu = [
   .tk-run {
     position: absolute;
     left: 0;
-    top: 6px;
+    top: 3px;
     display: flex;
     width: max-content;
-    font: 500 10.5px/1 ui-monospace, 'SF Mono', Menlo, monospace;
-    letter-spacing: 0.16em;
+    font: 400 9.5px/1.6 var(--mega);
+    letter-spacing: 0.12em;
     text-transform: uppercase;
     white-space: nowrap;
     animation: run 48s linear infinite;
@@ -216,14 +229,16 @@ const menu = [
     padding-right: 14px;
   }
   .tk-run b {
-    font-weight: 600;
+    font-weight: 400;
+    color: var(--red);
   }
   .tk-run span {
     color: var(--text-2);
   }
   .tk-run em {
     font-style: normal;
-    opacity: 0.6;
+    color: var(--red);
+    opacity: 0.8;
   }
   @keyframes run {
     to {
@@ -237,8 +252,8 @@ const menu = [
     display: flex;
     align-items: center;
     gap: 6px;
-    font: 600 11px/1 var(--sans);
-    letter-spacing: 0.14em;
+    font: 400 10px/1 var(--mega);
+    letter-spacing: 0.12em;
     text-transform: uppercase;
     padding: 0 0 0 40px;
     background: linear-gradient(90deg, transparent, var(--bg) 36px);

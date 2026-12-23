@@ -15,11 +15,9 @@ const {
   label = 'Begär offert',
   email = href === '/begar-offert',
 } = Astro.props;
-import ParticleRays from './ParticleRays.astro';
 ---
 
 <section class="cta">
-  <ParticleRays particleCount={9000} intensity={0.8} />
   <h2 class="giant" data-slide>{title}</h2>
   {email ? (
     <form class="mail" action={href} method="get">
@@ -40,7 +38,8 @@ import ParticleRays from './ParticleRays.astro';
     position: relative;
     isolation: isolate;
     overflow: hidden;
-    background: radial-gradient(60% 60% at 50% 100%, var(--glow) 0%, transparent 70%);
+    /* skenet ligger mitt i blocket och tonar ut helt innan kanten, så att övergången till sidfoten flyter */
+    background: radial-gradient(55% 45% at 50% 62%, var(--glow) 0%, transparent 100%);
   }
   .giant {
     font-family: var(--mega);

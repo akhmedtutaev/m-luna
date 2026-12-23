@@ -1,11 +1,12 @@
 ---
+import ParticleWord from './ParticleWord.astro';
+import ParticleRays from './ParticleRays.astro';
 const year = new Date().getFullYear();
 ---
 
 <footer class="footer">
   <div class="wrap cols">
     <div class="brand">
-      <p class="logo">M-LUNA<sup>®</sup></p>
       <p>Maskiner, fillers och regenerativa produkter för professionella kliniker.</p>
       <p class="where"><b>Mölndal</b> · Leverans i hela Sverige</p>
     </div>
@@ -32,12 +33,17 @@ const year = new Date().getFullYear();
       <a href="/integritetspolicy">Integritetspolicy</a>
     </nav>
   </div>
+  <!-- Stor logga av små punkter (samma som överst på startsidan) med lätt damm bakom.
+       Punkterna viker undan för muspekaren. -->
+  <div class="big" aria-label="M-Luna" role="img">
+    <ParticleRays class="big-dust" particleCount={3500} intensity={0.45} sparkle={0.4} intro={false} />
+    <div class="big-word"><ParticleWord /></div>
+  </div>
   <div class="wrap copy">© {year} M-Luna Sverige AB · Mölndal</div>
 </footer>
 
 <style>
   .footer {
-    border-top: 1px solid var(--line);
     color: var(--muted);
     padding: 64px 0 28px;
     font-size: 15px;
@@ -46,6 +52,23 @@ const year = new Date().getFullYear();
     display: grid;
     gap: 32px;
     grid-template-columns: 1.4fr 1.2fr 1fr 1fr;
+  }
+  .big {
+    position: relative;
+    isolation: isolate;
+    margin: 56px 0 8px;
+    padding: 2vw clamp(12px, 2vw, 32px) 0;
+    overflow: hidden;
+  }
+  .big :global(.big-dust) {
+    z-index: 0;
+    opacity: 0.6;
+    -webkit-mask: radial-gradient(70% 90% at 50% 60%, #000 30%, transparent 75%);
+    mask: radial-gradient(70% 90% at 50% 60%, #000 30%, transparent 75%);
+  }
+  .big-word {
+    position: relative;
+    z-index: 1;
   }
   .logo {
     font-family: var(--mega);
@@ -91,7 +114,7 @@ const year = new Date().getFullYear();
     color: var(--text);
   }
   .copy {
-    margin-top: 48px;
+    margin-top: 8px;
     padding-top: 20px;
     border-top: 1px solid var(--line);
     font-size: 14px;

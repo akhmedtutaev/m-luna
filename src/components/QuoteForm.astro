@@ -1,7 +1,7 @@
 ---
 // Formuläret skickar till samma kundregister-tjänst som den gamla Framer-sidan
 // (Cloudflare-funktion → HighLevel). Tjänsten tar bara emot anrop från m-lunasverige.se.
-import { machines } from '../data/machines';
+import { machines, categories } from '../data/machines';
 import { products } from '../data/products';
 
 interface Props {
@@ -10,6 +10,16 @@ interface Props {
 const { mode } = Astro.props;
 const ENDPOINT = 'https://mluna-quote-sandbox.mluna-mission-008.workers.dev/api/mluna/quote';
 const machineNames = machines.map((m) => m.model);
+const short: Record<string, string> = {
+  diodlaser: 'Diodlaser',
+  ipl: 'IPL',
+  'co2-laser': 'CO₂-laser',
+  '1550-1927-laser': '1550/1927 nm',
+  'nd-yag-laser': 'Nd:YAG',
+  pikosekundlaser: 'Pikosekund',
+  'led-pdt': 'LED / PDT',
+};
+const isOffert = mode === 'offert';
 const productList = products.map((p) => ({ slug: p.slug, name: p.name, kind: p.kind === 'filler' ? 'filler' : 'exosome' }));
 const types = [
   { value: 'machine', label: 'Maskin' },
@@ -20,6 +30,14 @@ const types = [
 ---
 
 <form class="qf" novalidate data-mode={mode} data-endpoint={ENDPOINT} aria-label={mode === 'offert' ? 'Begär offert' : 'Kontakta M-Luna'}>
+  {isOffert && (
+    <ol class="prog" aria-hidden="true" data-prog>
+      <li data-p="1"><b>1</b><span>Maskin</span></li>
+      <li data-p="2"><b>2</b><span>Dina uppgifter</span></li>
+      <li data-p="3"><b>3</b><span>Detaljer</span></li>
+      <i class="prog-fill" data-prog-fill></i>
+    </ol>
+  )}
   {mode === 'kontakt' && (
     <fieldset class="field" data-field="typ">
       <legend class="label">Vad gäller förfrågan? <span aria-hidden="true">*</span></legend>
@@ -32,13 +50,36 @@ const types = [
     </fieldset>
   )}
 
+  <section class:list={['grp', { card: isOffert }]} data-grp="1">
+  {isOffert && (
+    <header class="gh"><span class="gn" data-gn>01</span><div><h2>Vilken maskin gäller det?</h2><p>Klicka på en maskin, eller skriv modellnamnet.</p></div></header>
+  )}
   <div class="field" data-field="maskin" data-show={mode === 'kontakt' ? 'machine' : undefined}>
-    <label class="label" for="f-maskin">Maskin <span aria-hidden="true">*</span></label>
-    <input id="f-maskin" name="maskin" list="maskinlista" autocomplete="off" maxlength="60" />
+    <label class:list={['label', { 'visually-hidden': isOffert }]} for="f-maskin">Maskin <span aria-hidden="true">*</span></label>
+    {isOffert && (
+      <div class="picker" data-picker>
+        <div class="cats" role="group" aria-label="Filtrera på teknik">
+          <button type="button" class="cat on" data-cat="">Alla</button>
+          {categories.map((c) => <button type="button" class="cat" data-cat={c.slug}>{short[c.slug]}</button>)}
+        </div>
+        <div class="tiles" data-tiles>
+          {machines.map((m) => (
+            <button type="button" class="tile" data-pick={m.model} data-c={m.category} aria-pressed="false">
+              <span class="tp"><img src={`/images/m/${m.slug}/thumb.webp`} alt="" loading="lazy" /></span>
+              <b>{m.model}</b>
+              <small>{short[m.category]}</small>
+              <i class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></i>
+            </button>
+          ))}
+        </div>
+      </div>
+    )}
+    <input id="f-maskin" name="maskin" list="maskinlista" autocomplete="off" maxlength="60" placeholder={isOffert ? 'Eller skriv modell, t.ex. QDTM-32' : undefined} />
     <datalist id="maskinlista">{machineNames.map((n) => <option value={n} />)}</datalist>
-    <p class="hint">Till exempel QDTM-32 eller QLHF-02.</p>
+    {!isOffert && <p class="hint">Till exempel QDTM-32 eller QLHF-02.</p>}
     <p class="err" hidden></p>
   </div>
+  </section>
 
   {mode === 'kontakt' && (
     <div class="field" data-field="produkt" data-show="filler exosome" hidden>
@@ -49,6 +90,10 @@ const types = [
     </div>
   )}
 
+  <section class:list={['grp', { card: isOffert }]} data-grp="2">
+  {isOffert && (
+    <header class="gh"><span class="gn" data-gn>02</span><div><h2>Vem ska vi kontakta?</h2><p>Vi hör av oss hit med pris och leveranstid.</p></div></header>
+  )}
   <div class="row">
     <div class="field" data-field="namn">
       <label class="label" for="f-namn">Kontaktperson <span aria-hidden="true">*</span></label>
@@ -74,6 +119,12 @@ const types = [
       <p class="err" hidden></p>
     </div>
   </div>
+  </section>
+
+  <section class:list={['grp', { card: isOffert }]} data-grp="3">
+  {isOffert && (
+    <header class="gh"><span class="gn" data-gn>03</span><div><h2>Något mer? <span class="opt">(valfritt)</span></h2><p>Hjälper oss att ge rätt svar direkt.</p></div></header>
+  )}
 
   {mode === 'offert' && (
     <div class="row">
@@ -100,6 +151,7 @@ const types = [
     <textarea id="f-meddelande" name="meddelande" rows="4" maxlength="2000"></textarea>
     <p class="err" hidden></p>
   </div>
+  </section>
 
   <div class="hp" aria-hidden="true">
     <label for="f-hp">Lämna tomt</label>
@@ -120,6 +172,7 @@ const types = [
 </form>
 
 <div class="qf-done" role="status" tabindex="-1" hidden>
+  <svg class="done-ic" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" /><path d="M20 33l8 8 16-17" /></svg>
   <p class="done-title">Tack, din förfrågan är mottagen.</p>
   <p class="done-text"></p>
 </div>
@@ -165,6 +218,77 @@ const types = [
   if (mode === 'kontakt' && ['machine', 'filler', 'exosome', 'general'].includes(qt)) {
     form.querySelector(`input[name="typ"][value="${qt}"]`).checked = true;
   }
+
+  // Maskinväljaren: klick fyller i fältet, skrivande filtrerar, kategoriknapparna filtrerar.
+  const picker = form.querySelector('[data-picker]');
+  const mInput = form.elements.maskin;
+  if (picker) {
+    const tiles = [...picker.querySelectorAll('[data-pick]')];
+    let cat = '';
+    const mark = () => {
+      const v = norm(mInput.value);
+      tiles.forEach((t) => {
+        const on = !!v && norm(t.dataset.pick) === v;
+        t.classList.toggle('on', on);
+        t.setAttribute('aria-pressed', String(on));
+      });
+    };
+    const filter = () => {
+      const v = norm(mInput.value);
+      const exact = tiles.some((t) => norm(t.dataset.pick) === v);
+      tiles.forEach((t) => {
+        const okCat = !cat || t.dataset.c === cat;
+        const okTxt = !v || exact || norm(t.dataset.pick).includes(v);
+        t.hidden = !(okCat && okTxt);
+      });
+    };
+    picker.addEventListener('click', (e) => {
+      const c = e.target.closest('[data-cat]');
+      if (c) {
+        cat = c.dataset.cat;
+        picker.querySelectorAll('[data-cat]').forEach((b) => b.classList.toggle('on', b === c));
+        filter();
+        return;
+      }
+      const t = e.target.closest('[data-pick]');
+      if (!t) return;
+      mInput.value = t.dataset.pick;
+      setErr('maskin', '');
+      mark();
+      filter();
+      t.animate([{ transform: 'scale(.94)' }, { transform: 'scale(1.04)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+      progress();
+    });
+    mInput.addEventListener('input', () => { mark(); filter(); });
+    mark();
+    filter();
+    const sel = picker.querySelector('.tile.on');
+    if (sel) {
+      const strip = picker.querySelector('[data-tiles]');
+      requestAnimationFrame(() => (strip.scrollLeft = sel.offsetLeft - strip.clientWidth / 2 + sel.clientWidth / 2));
+    }
+  }
+
+  // Stegmätaren högst upp: ett steg är klart när dess obligatoriska fält är ifyllda.
+  const prog = form.querySelector('[data-prog]');
+  function progress() {
+    if (!prog) return;
+    const d1 = !!val('maskin');
+    const d2 = !!val('namn') && !!val('foretag') && EMAIL.test(val('epost')) && PHONE_CHARS.test(val('telefon'));
+    const d3 = d1 && d2 && (!!radio('klinik') || !!radio('finansiering') || !!val('meddelande'));
+    const ds = [d1, d2, d3];
+    ds.forEach((d, i) => {
+      const li = prog.querySelector(`[data-p="${i + 1}"]`);
+      const grp = form.querySelector(`[data-grp="${i + 1}"]`);
+      if (d && !li.classList.contains('done')) grp?.querySelector('[data-gn]')?.animate([{ transform: 'scale(.6) rotate(-20deg)' }, { transform: 'scale(1.15)' }, { transform: 'none' }], { duration: 500, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+      li.classList.toggle('done', d);
+      grp?.classList.toggle('done', d);
+    });
+    prog.style.setProperty('--p', String(ds.filter(Boolean).length / 3));
+  }
+  form.addEventListener('input', progress);
+  form.addEventListener('change', progress);
+  progress();
 
   function syncFields() {
     if (mode !== 'kontakt') return;
@@ -471,5 +595,276 @@ const types = [
   }
   .done-text {
     margin-top: 8px;
+  }
+  /* ---------- Offertläget: tre steg ---------- */
+  .prog {
+    position: sticky;
+    top: 92px;
+    z-index: 3;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    list-style: none;
+    margin: 0 0 4px;
+    padding: 12px 16px 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .prog li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    transition: color 0.3s;
+  }
+  .prog b {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    font: 600 12px/1 var(--sans);
+    transition: background 0.35s, color 0.35s, border-color 0.35s;
+  }
+  .prog li.done {
+    color: var(--text);
+  }
+  .prog li.done b {
+    background: var(--red);
+    border-color: var(--red);
+    color: #fff;
+  }
+  .prog-fill {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 0;
+    height: 2px;
+    background: var(--red);
+    transform-origin: left;
+    transform: scaleX(var(--p, 0));
+    transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+    border-radius: 2px;
+  }
+  .grp {
+    display: grid;
+    gap: 20px;
+  }
+  .grp.card {
+    position: relative;
+    padding: clamp(20px, 3vw, 32px);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--card);
+    transition: border-color 0.4s;
+  }
+  .grp.card:focus-within {
+    border-color: color-mix(in srgb, var(--red) 55%, var(--line));
+  }
+  .grp.card.done {
+    border-color: color-mix(in srgb, var(--red) 30%, var(--line));
+  }
+  .gh {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .gh h2 {
+    font: 600 clamp(19px, 2vw, 23px) / 1.2 var(--sans);
+    letter-spacing: -0.02em;
+    margin: 0;
+  }
+  .gh p {
+    margin-top: 4px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .gn {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    font: 600 14px/1 var(--sans);
+    color: var(--red);
+    background: color-mix(in srgb, var(--red) 12%, transparent);
+    transition: background 0.35s, color 0.35s;
+  }
+  .grp.done .gn {
+    background: var(--red);
+    color: #fff;
+  }
+  .picker {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .cats {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .cats::-webkit-scrollbar {
+    display: none;
+  }
+  .cat {
+    flex: none;
+    min-height: 36px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--muted);
+    font: 500 13px/1 var(--sans);
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s, background 0.2s;
+  }
+  .cat:hover {
+    color: var(--text);
+  }
+  .cat.on {
+    color: var(--bg);
+    background: var(--text);
+    border-color: var(--text);
+  }
+  .tiles {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 128px;
+    gap: 10px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding: 4px 2px 10px;
+    scrollbar-width: thin;
+    -webkit-mask: linear-gradient(90deg, #000 88%, transparent);
+    mask: linear-gradient(90deg, #000 88%, transparent);
+  }
+  .tile {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    padding: 10px 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: radial-gradient(120% 80% at 50% 30%, color-mix(in srgb, var(--text) 6%, transparent), transparent 70%);
+    color: var(--text);
+    cursor: pointer;
+    scroll-snap-align: start;
+    transition: border-color 0.25s, transform 0.25s, box-shadow 0.25s;
+  }
+  .tile[hidden] {
+    display: none;
+  }
+  .tile:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in srgb, var(--text) 35%, transparent);
+  }
+  .tp {
+    display: grid;
+    place-items: center;
+    height: 112px;
+    width: 100%;
+  }
+  .tp img {
+    max-height: 104px;
+    max-width: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 10px 12px var(--drop));
+    transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .tile:hover .tp img {
+    transform: translateY(-4px) scale(1.04);
+  }
+  .tile b {
+    font: 600 13px/1.2 var(--sans);
+  }
+  .tile small {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .tick {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--red);
+    transform: scale(0);
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .tick svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .tile.on {
+    border-color: var(--red);
+    box-shadow: 0 0 0 1px var(--red), 0 14px 30px -14px color-mix(in srgb, var(--red) 70%, transparent);
+  }
+  .tile.on .tick {
+    transform: scale(1);
+  }
+  .done-ic {
+    width: 64px;
+    height: 64px;
+    margin-bottom: 16px;
+    fill: none;
+    stroke: var(--red);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .done-ic circle {
+    stroke-dasharray: 176;
+    stroke-dashoffset: 176;
+    animation: draw 0.8s 0.1s cubic-bezier(0.6, 0, 0.2, 1) forwards;
+  }
+  .done-ic path {
+    stroke-dasharray: 40;
+    stroke-dashoffset: 40;
+    animation: draw 0.5s 0.75s cubic-bezier(0.6, 0, 0.2, 1) forwards;
+  }
+  @keyframes draw {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @media (max-width: 640px) {
+    .prog {
+      top: 84px;
+      padding: 10px 12px 14px;
+    }
+    .prog span {
+      font-size: 12px;
+    }
+    .prog li {
+      gap: 6px;
+    }
+    .tiles {
+      grid-auto-columns: 112px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .done-ic circle,
+    .done-ic path {
+      animation: none;
+      stroke-dashoffset: 0;
+    }
   }
 </style>

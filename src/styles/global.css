@@ -222,17 +222,18 @@ p {
   color: var(--text);
 }
 
-/* Knappar: tunn kontur i textfärgen, ingen fyllning. Vid hover fylls knappen nerifrån
-   med textfärgen (texten byter till bakgrundsfärgen) och en tunn accentlinje ligger under.
-   Fungerar likadant i mörkt och ljust läge. Variablerna heter glass-* av historiska skäl. */
+/* Knappar: enkla, med en kontur i accentfärgen och ett svagt sken runt om, så att de syns och
+   lockar till klick. Vid hover fylls knappen med accentfärgen (lite mörkare, så att den vita (kontrast över 4,5:1)
+   texten går att läsa) och skenet växer. Variablerna heter glass-* av historiska skäl. */
 :root {
   --glass-bg: transparent;
   --glass-solid: var(--bg);
-  --glass-line: color-mix(in srgb, var(--text) 26%, transparent);
-  --glass-line-hover: var(--text);
+  --glass-line: var(--red);
+  --glass-line-hover: var(--red);
   --glass-text: var(--text);
   --glass-shadow: none;
   --glass-glow: none;
+  --btn-fill: color-mix(in srgb, var(--red) 80%, #000);
 }
 
 .btn,
@@ -246,28 +247,18 @@ p {
   gap: 10px;
   min-height: 52px;
   padding: 14px 28px;
-  border-radius: 4px;
+  border-radius: 6px;
   font: 600 13px/1.25 var(--sans);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   text-align: center;
   text-decoration: none;
-  border: 1px solid var(--glass-line);
-  /* små hörnmarkeringar i accentfärgen, som på en teknisk ritning */
-  --tick: color-mix(in srgb, var(--red) 85%, transparent);
-  background:
-    linear-gradient(var(--tick), var(--tick)) 0 0 / 7px 1px,
-    linear-gradient(var(--tick), var(--tick)) 0 0 / 1px 7px,
-    linear-gradient(var(--tick), var(--tick)) 100% 0 / 7px 1px,
-    linear-gradient(var(--tick), var(--tick)) 100% 0 / 1px 7px,
-    linear-gradient(var(--tick), var(--tick)) 0 100% / 7px 1px,
-    linear-gradient(var(--tick), var(--tick)) 0 100% / 1px 7px,
-    linear-gradient(var(--tick), var(--tick)) 100% 100% / 7px 1px,
-    linear-gradient(var(--tick), var(--tick)) 100% 100% / 1px 7px;
-  background-repeat: no-repeat;
+  border: 1.5px solid var(--red);
+  background: color-mix(in srgb, var(--red) 8%, transparent);
+  box-shadow: 0 0 0 0 transparent, 0 0 18px -6px color-mix(in srgb, var(--red) 55%, transparent);
   color: var(--text);
   cursor: pointer;
-  transition: color 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.3s, transform 0.15s, background-size 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: color 0.35s, box-shadow 0.4s, border-color 0.3s, transform 0.15s;
 }
 
 /* Fyllningen som stiger upp vid hover */
@@ -277,40 +268,17 @@ p {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: var(--text);
+  background: var(--btn-fill);
   transform: scaleY(0);
   transform-origin: bottom;
-  transition: transform 0.5s cubic-bezier(0.7, 0, 0.2, 1);
-}
-
-/* Tunn accentlinje i underkanten: en kort bit som långsamt glider fram och tillbaka,
-   och som drar ut sig över hela knappen vid hover */
-.btn::after,
-.glass-btn::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 22%;
-  height: 2px;
-  background: var(--red);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--red) 60%, transparent);
-  animation: btn-glide 3.4s cubic-bezier(0.6, 0, 0.4, 1) infinite alternate;
-  transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), left 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-@keyframes btn-glide {
-  from {
-    left: 0;
-  }
-  to {
-    left: 78%;
-  }
+  transition: transform 0.45s cubic-bezier(0.7, 0, 0.2, 1);
 }
 
 .btn:hover,
 .glass-btn:hover {
-  color: var(--bg);
-  border-color: var(--text);
+  color: #fff;
+  border-color: var(--btn-fill);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--red) 14%, transparent), 0 10px 30px -10px color-mix(in srgb, var(--red) 70%, transparent);
 }
 
 .btn:hover::before,
@@ -318,31 +286,10 @@ p {
   transform: none;
 }
 
-.btn:hover::after,
-.glass-btn:hover::after {
-  animation: none;
-  left: 0;
-  width: 100%;
-}
-
-/* hörnen kryper ut längs kanterna vid hover */
-.btn:hover,
-.glass-btn:hover {
-  background-size:
-    100% 1px, 1px 100%, 100% 1px, 1px 100%, 100% 1px, 1px 100%, 100% 1px, 1px 100%;
-}
-
 .btn:focus-visible,
 .glass-btn:focus-visible {
   outline: 2px solid var(--red);
   outline-offset: 3px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .btn::after,
-  .glass-btn::after {
-    animation: none;
-  }
 }
 
 .btn:active,

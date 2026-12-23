@@ -1,0 +1,395 @@
+---
+// Rörlig grafik till "Utbildning ingår när du köper en maskin": en ljuspunkt reser längs en väg
+// genom tre stationer (leverans, installation och introduktion, utbildning) och landar i "Igång".
+// Bara det som stämmer: leverans i hela Sverige, installation och introduktion vid leverans,
+// utbildning ingår vid köp, leasing finns.
+const stations = [
+  { t: 'Leverans', d: 'i hela Sverige', c: 'var(--red)', icon: 'M2.5 7.5h11v8.5h-11z M13.5 10.5h4.2l3.3 3.3v2.2h-7.5 M6.5 18.5a1.6 1.6 0 1 0 0-.1 M17 18.5a1.6 1.6 0 1 0 0-.1' },
+  { t: 'Installation', d: 'och introduktion vid leverans', c: 'var(--red)', icon: 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3.5 17.5l3 3 5.8-5.8a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.4-.6-.6-2.4z' },
+  { t: 'Utbildning', d: 'ingår vid köp', c: 'var(--red)', icon: 'M2 9.5 12 4.5l10 5-10 5z M6 11.5v4.5c3.3 2.2 8.7 2.2 12 0v-4.5 M22 9.5v5' },
+];
+---
+
+<div class="tm" data-tm aria-label="Leverans i hela Sverige, installation och introduktion vid leverans, utbildning ingår vid köp." role="img">
+  <svg class="tm-svg" viewBox="0 0 480 600" aria-hidden="true">
+    <defs>
+      <linearGradient id="tm-g" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" style="stop-color:var(--red);stop-opacity:.35" />
+        <stop offset="1" style="stop-color:var(--red)" />
+      </linearGradient>
+      <radialGradient id="tm-dot">
+        <stop offset="0" stop-color="#fff" />
+        <stop offset=".35" stop-color="#fff" stop-opacity=".9" />
+        <stop offset="1" stop-color="#fff" stop-opacity="0" />
+      </radialGradient>
+    </defs>
+    <!-- rutnät i bakgrunden -->
+    <g class="tm-grid">
+      {Array.from({ length: 13 }, (_, i) => <line x1={i * 40} y1="0" x2={i * 40} y2="600" />)}
+      {Array.from({ length: 16 }, (_, i) => <line x1="0" y1={i * 40} x2="480" y2={i * 40} />)}
+    </g>
+    <path class="tm-base" d="M240 30 C 60 90, 60 170, 240 210 S 420 330, 240 370 S 60 470, 240 540" />
+    <path class="tm-trail" data-tm-path pathLength="1000" d="M240 30 C 60 90, 60 170, 240 210 S 420 330, 240 370 S 60 470, 240 540" />
+    {stations.map((s, i) => (
+      <g class="st" data-st={i} style={`--c:${s.c}`}>
+        <circle class="st-pulse" r="34" />
+        <circle class="st-ring" r="30" />
+        <circle class="st-core" r="24" />
+        <g class="st-ic" transform="translate(-12 -12)"><path d={s.icon} pathLength="100" /></g>
+      </g>
+    ))}
+    <!-- mål -->
+    <g class="goal" data-goal transform="translate(240 540)">
+      <circle class="g-ring" r="40" />
+      <circle class="g-core" r="30" />
+      <path class="g-tick" d="M-12 1l8 8 16-17" pathLength="100" />
+    </g>
+    <g class="sparks" data-sparks transform="translate(240 540)">
+      {Array.from({ length: 12 }, (_, i) => (
+        <line x1="0" y1="-46" x2="0" y2="-58" style={`--r:${i * 30}deg;--c:var(--red)`} />
+      ))}
+    </g>
+    <circle class="tm-dot" data-tm-dot r="16" fill="url(#tm-dot)" />
+  </svg>
+
+  <ol class="labels">
+    {stations.map((s, i) => (
+      <li class="lb" data-lb={i} style={`--c:${s.c}`}>
+        <span class="n">0{i + 1}</span>
+        <b>{s.t}</b>
+        <small>{s.d}</small>
+      </li>
+    ))}
+    <li class="lb end" data-lb="3"><b>Igång</b><small>Leasing finns</small></li>
+  </ol>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-tm]').forEach((box) => {
+    const path = box.querySelector<SVGPathElement>('[data-tm-path]')!;
+    const dot = box.querySelector<SVGCircleElement>('[data-tm-dot]')!;
+    const sts = [...box.querySelectorAll<SVGGElement>('[data-st]')];
+    const lbs = [...box.querySelectorAll<HTMLElement>('[data-lb]')];
+    const goal = box.querySelector<SVGGElement>('[data-goal]')!;
+    const sparks = box.querySelector<SVGGElement>('[data-sparks]')!;
+    const svg = box.querySelector('svg')!;
+    const L = path.getTotalLength();
+    const at = [0.2, 0.5, 0.8];
+    // Stationerna placeras på vägen, etiketterna bredvid dem
+    const pts = at.map((f) => path.getPointAtLength(L * f));
+    const end = path.getPointAtLength(L);
+    sts.forEach((g, i) => g.setAttribute('transform', `translate(${pts[i].x} ${pts[i].y})`));
+    [...pts, end].forEach((p, i) => {
+      const lb = lbs[i];
+      lb.style.left = `${(p.x / 480) * 100}%`;
+      lb.style.top = `${(p.y / 600) * 100}%`;
+      lb.classList.add(i === 3 ? 'below' : p.x < 240 ? 'right' : 'left');
+    });
+    // etiketternas avstånd från cirklarna följer grafikens storlek
+    const gap = () => {
+      const k = box.clientWidth / 480;
+      box.style.setProperty('--off', `${Math.round(40 * k)}px`);
+      box.style.setProperty('--off2', `${Math.round(50 * k)}px`);
+    };
+    gap();
+    new ResizeObserver(gap).observe(box);
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const show = (f: number) => {
+      sts.forEach((g, i) => {
+        g.classList.toggle('lit', f >= at[i]);
+        lbs[i].classList.toggle('lit', f >= at[i]);
+      });
+      const done = f >= 0.995;
+      goal.classList.toggle('lit', done);
+      lbs[3].classList.toggle('lit', done);
+      sparks.classList.toggle('pop', done);
+      path.style.strokeDashoffset = String(1000 - f * 1000);
+      const p = path.getPointAtLength(L * Math.min(1, f));
+      dot.setAttribute('cx', String(p.x));
+      dot.setAttribute('cy', String(p.y));
+      dot.style.opacity = f > 0 && !done ? '1' : '0';
+    };
+    if (still) {
+      show(1);
+      return;
+    }
+    const DUR = 5200,
+      HOLD = 2200;
+    let t0 = 0,
+      raf = 0,
+      run = false;
+    const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+    const frame = (now: number) => {
+      if (!t0) t0 = now;
+      const e = (now - t0) % (DUR + HOLD);
+      show(e < DUR ? ease(e / DUR) : 1);
+      if (run) raf = requestAnimationFrame(frame);
+    };
+    new IntersectionObserver(
+      ([e]) => {
+        run = e.isIntersecting;
+        cancelAnimationFrame(raf);
+        if (run) {
+          t0 = 0;
+          raf = requestAnimationFrame(frame);
+        }
+      },
+      { threshold: 0.3 },
+    ).observe(svg);
+  });
+</script>
+
+<style>
+  .tm {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    aspect-ratio: 480 / 600;
+    margin: 0 auto;
+  }
+  .tm-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .tm-grid line {
+    stroke: var(--line);
+    stroke-width: 1;
+    opacity: 0.5;
+  }
+  .tm-grid {
+    -webkit-mask: radial-gradient(closest-side, #000, transparent);
+    mask: radial-gradient(closest-side, #000, transparent);
+  }
+  .tm-base {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 2;
+    stroke-dasharray: 2 8;
+    stroke-linecap: round;
+  }
+  .tm-trail {
+    fill: none;
+    stroke: url(#tm-g);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-dasharray: 1000;
+    stroke-dashoffset: 1000;
+    filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.25));
+  }
+  .tm-dot {
+    mix-blend-mode: screen;
+    transition: opacity 0.3s;
+  }
+  :global(html[data-theme='light']) .tm-dot {
+    mix-blend-mode: normal;
+    fill: var(--red);
+  }
+  .st-core {
+    fill: var(--bg-2);
+    stroke: var(--line);
+    stroke-width: 1;
+    transition: stroke 0.4s, fill 0.4s;
+  }
+  .st-ring,
+  .st-pulse,
+  .g-ring {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .st-ring {
+    fill: none;
+    stroke: var(--c);
+    stroke-width: 1.5;
+    stroke-dasharray: 4 6;
+    opacity: 0;
+    transform-origin: center;
+    transition: opacity 0.4s;
+  }
+  .st-pulse {
+    fill: var(--c);
+    opacity: 0;
+    transform-origin: center;
+  }
+  .st-ic path {
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 0;
+    transition: stroke 0.4s;
+  }
+  .st.lit .st-core {
+    stroke: var(--c);
+    fill: color-mix(in srgb, var(--c) 14%, var(--bg-2));
+  }
+  .st.lit .st-ring {
+    opacity: 1;
+    animation: spin 8s linear infinite;
+  }
+  .st.lit .st-pulse {
+    animation: pulse 0.9s ease-out;
+  }
+  .st.lit .st-ic path {
+    stroke: var(--c);
+    animation: draw 0.8s ease forwards;
+  }
+  .goal .g-core {
+    fill: var(--bg-2);
+    stroke: var(--line);
+    transition: fill 0.4s, stroke 0.4s;
+  }
+  .goal .g-ring {
+    fill: none;
+    stroke: var(--red);
+    stroke-width: 1.5;
+    opacity: 0;
+    transform-origin: center;
+  }
+  .g-tick {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+  }
+  .goal.lit .g-core {
+    fill: var(--red);
+    stroke: var(--red);
+  }
+  .goal.lit .g-ring {
+    animation: ring 1.4s ease-out infinite;
+  }
+  .goal.lit .g-tick {
+    animation: draw 0.6s 0.1s ease forwards;
+  }
+  .sparks line {
+    stroke: var(--c);
+    stroke-width: 3;
+    stroke-linecap: round;
+    transform: rotate(var(--r)) translateY(10px) scaleY(0);
+    opacity: 0;
+  }
+  .sparks.pop line {
+    animation: spark 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  }
+  @keyframes spark {
+    0% {
+      opacity: 1;
+      transform: rotate(var(--r)) translateY(10px) scaleY(0.2);
+    }
+    60% {
+      opacity: 1;
+      transform: rotate(var(--r)) translateY(-6px) scaleY(1);
+    }
+    100% {
+      opacity: 0;
+      transform: rotate(var(--r)) translateY(-16px) scaleY(0.4);
+    }
+  }
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 100;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes pulse {
+    from {
+      opacity: 0.5;
+      transform: scale(0.7);
+    }
+    to {
+      opacity: 0;
+      transform: scale(2.2);
+    }
+  }
+  @keyframes ring {
+    from {
+      opacity: 0.8;
+      transform: scale(0.8);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.8);
+    }
+  }
+  .labels {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    pointer-events: none;
+  }
+  .lb {
+    position: absolute;
+    display: grid;
+    gap: 2px;
+    width: max-content;
+    max-width: 44%;
+    opacity: 0.35;
+    filter: blur(2px);
+    transition: opacity 0.5s, filter 0.5s, transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .lb.right {
+    transform: translate(var(--off), -50%) translateX(8px);
+  }
+  .lb.left {
+    transform: translate(calc(-100% - var(--off)), -50%) translateX(-8px);
+    text-align: right;
+  }
+  .lb.below {
+    transform: translate(-50%, var(--off2));
+    text-align: center;
+  }
+  .lb.lit {
+    opacity: 1;
+    filter: none;
+  }
+  .lb.right.lit {
+    transform: translate(var(--off), -50%);
+  }
+  .lb.left.lit {
+    transform: translate(calc(-100% - var(--off)), -50%);
+  }
+  .lb .n {
+    font: 400 10px/1 var(--mega);
+    letter-spacing: 0.12em;
+    color: var(--c);
+  }
+  .lb b {
+    font: 600 clamp(15px, 1.5vw, 19px) / 1.2 var(--sans);
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  .lb small {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .lb.end b {
+    color: var(--red);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lb {
+      filter: none;
+      transition: none;
+    }
+    .st.lit .st-ring,
+    .goal.lit .g-ring {
+      animation: none;
+    }
+  }
+</style>

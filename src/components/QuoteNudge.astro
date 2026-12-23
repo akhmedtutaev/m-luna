@@ -20,16 +20,18 @@ const href = m ? `/begar-offert?maskin=${encodeURIComponent(m.model)}` : '/begar
     </button>
     {m && (
       <div class="pic" aria-hidden="true">
+        <span class="ring"></span><span class="glow"></span>
         <img src={`/images/m/${m.slug}/main.webp`} alt="" loading="lazy" />
       </div>
     )}
     <div class="body">
       <p class="kick"><i aria-hidden="true"></i>{m ? m.model : 'M-Luna Sverige'}</p>
-      <p class="h">{m ? 'Vill du ha ett pris på den här?' : 'Hittade du det du letade efter?'}</p>
+      <p class="h" data-nudge-h>{m ? 'Vill du ha ett pris på den här?' : 'Hittade du det du letade efter?'}</p>
       <p class="d">Skicka en förfrågan, så återkommer vi med pris och leveranstid. Utbildning ingår vid köp.</p>
       <a class="btn go" href={href}>{m ? `Begär offert på ${m.model}` : 'Begär offert'}</a>
     </div>
-    <span class="line" aria-hidden="true"></span>
+    <span class="beam" aria-hidden="true"></span>
+    <span class="spot" aria-hidden="true"></span>
   </aside>
 )}
 
@@ -43,6 +45,16 @@ const href = m ? `/begar-offert?maskin=${encodeURIComponent(m.model)}` : '/begar
       shown = true;
       sessionStorage.setItem(KEY, '1');
       box.hidden = false;
+      // rubriken tonar fram ord för ord ur oskärpa (som React Bits "BlurText")
+      const h = box.querySelector<HTMLElement>('[data-nudge-h]');
+      if (h && !h.dataset.split) {
+        h.dataset.split = '1';
+        h.setAttribute('aria-label', h.textContent || '');
+        h.innerHTML = (h.textContent || '')
+          .split(' ')
+          .map((w, i) => `<span aria-hidden="true" style="--i:${i}">${w}</span>`)
+          .join(' ');
+      }
       requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('on')));
       off();
     };
@@ -73,6 +85,12 @@ const href = m ? `/begar-offert?maskin=${encodeURIComponent(m.model)}` : '/begar
       if (matchMedia('(hover: hover)').matches) document.addEventListener('mouseout', leave);
     }, 4000);
     box.querySelector('[data-nudge-x]')!.addEventListener('click', hide);
+    // ljuskägla som följer musen över kortet
+    box.addEventListener('pointermove', (e) => {
+      const r = box.getBoundingClientRect();
+      box.style.setProperty('--mx', `${e.clientX - r.left}px`);
+      box.style.setProperty('--my', `${e.clientY - r.top}px`);
+    });
     addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && box.classList.contains('on')) hide();
     });
@@ -90,7 +108,7 @@ const href = m ? `/begar-offert?maskin=${encodeURIComponent(m.model)}` : '/begar
     grid-template-columns: auto 1fr;
     gap: 18px;
     padding: 22px 22px 24px;
-    border-radius: 6px;
+    border-radius: 18px;
     background: var(--bg-2);
     border: 1px solid var(--line);
     box-shadow: 0 30px 80px -24px var(--drop), 0 0 0 1px color-mix(in srgb, var(--text) 4%, transparent);
@@ -109,20 +127,91 @@ const href = m ? `/begar-offert?maskin=${encodeURIComponent(m.model)}` : '/begar
     opacity: 1;
     transform: none;
   }
-  /* accentlinjen ritas längs överkanten när kortet poppar upp */
-  .line {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    height: 2px;
-    background: var(--red);
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform 1s 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* ljusstråle som springer runt kanten (som React Bits "StarBorder") */
+  @property --a {
+    syntax: '<angle>';
+    initial-value: 0deg;
+    inherits: false;
   }
-  .nudge.on .line {
+  .beam {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: conic-gradient(from var(--a), transparent 0 70%, var(--red) 88%, transparent 100%);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    animation: beam 4s linear infinite;
+    pointer-events: none;
+  }
+  @keyframes beam {
+    to {
+      --a: 360deg;
+    }
+  }
+  .spot {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(260px circle at var(--mx, 70%) var(--my, 0%), color-mix(in srgb, var(--red) 16%, transparent), transparent 70%);
+    opacity: 0.9;
+  }
+  .h span {
+    display: inline-block;
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(8px);
+    transition: opacity 0.5s, filter 0.6s, transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition-delay: calc(0.35s + var(--i) * 0.07s);
+  }
+  .nudge.on .h span {
+    opacity: 1;
+    filter: none;
     transform: none;
+  }
+  .body,
+  .pic,
+  .x {
+    position: relative;
+    z-index: 1;
+  }
+  .ring {
+    position: absolute;
+    width: 92px;
+    height: 92px;
+    border-radius: 50%;
+    border: 1px dashed color-mix(in srgb, var(--red) 55%, transparent);
+    animation: spin 14s linear infinite;
+  }
+  .glow {
+    position: absolute;
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--red) 45%, transparent), transparent);
+    filter: blur(8px);
+    animation: pulse 3s ease-in-out infinite;
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes pulse {
+    50% {
+      transform: scale(1.25);
+      opacity: 0.6;
+    }
+  }
+  @keyframes float {
+    50% {
+      transform: translateY(-5px);
+    }
   }
   .pic {
     width: 84px;
@@ -133,8 +222,10 @@ const href = m ? `/begar-offert?maskin=${encodeURIComponent(m.model)}` : '/begar
     background: radial-gradient(closest-side, color-mix(in srgb, var(--text) 8%, transparent), transparent);
   }
   .pic img {
-    max-width: 100%;
-    max-height: 100%;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     object-fit: contain;
     filter: drop-shadow(0 10px 12px var(--drop));
     transform: translateY(14px);
@@ -144,6 +235,7 @@ const href = m ? `/begar-offert?maskin=${encodeURIComponent(m.model)}` : '/begar
   .nudge.on .pic img {
     transform: none;
     opacity: 1;
+    animation: float 4s 1.2s ease-in-out infinite;
   }
   .body {
     display: grid;
@@ -234,9 +326,16 @@ const href = m ? `/begar-offert?maskin=${encodeURIComponent(m.model)}` : '/begar
   }
   @media (prefers-reduced-motion: reduce) {
     .nudge,
-    .line,
-    .pic img {
+    .pic img,
+    .h span {
       transition: opacity 0.2s;
+      filter: none;
+    }
+    .beam,
+    .ring,
+    .glow,
+    .nudge.on .pic img {
+      animation: none;
     }
     .kick i {
       animation: none;

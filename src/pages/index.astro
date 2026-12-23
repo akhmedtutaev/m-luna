@@ -24,6 +24,7 @@ const help = [
   { t: 'Leasing', d: 'Leasing finns som finansieringsalternativ.', href: '/begar-offert', link: 'Fråga om leasing' },
 ];
 
+import TrainingMotion from '../components/TrainingMotion.astro';
 ---
 
 <Base
@@ -112,8 +113,8 @@ const help = [
       <p class="big-text" data-words>Utbildning ingår när du köper en maskin. Installation och introduktion kan planeras vid leverans, och leasing finns.</p>
       <p class="sign"><b>M-Luna Sverige AB</b><br /><small>Kontor i Mölndal</small></p>
     </div>
-    <div class="promise-pic stage" data-reveal>
-      <img src="/images/m/qlhf-02/main.webp" alt="Pikosekundlaser QLHF-02" loading="lazy" data-parallax="-0.12" />
+    <div class="promise-pic" data-reveal>
+      <TrainingMotion />
     </div>
   </section>
 
@@ -455,17 +456,12 @@ const help = [
     color: var(--muted);
   }
   .promise-pic {
-    height: 640px;
-    border-radius: 18px;
-    overflow: hidden;
+    min-height: 560px;
     display: flex;
     justify-content: center;
     align-items: center;
   }
-  .promise-pic img {
-    height: 88%;
-    width: auto;
-  }
+
 
   /* Tjänster */
   .services {
@@ -602,7 +598,7 @@ const help = [
       grid-template-columns: 1fr;
     }
     .promise-pic {
-      height: 460px;
+      min-height: 0;
     }
     .acc button {
       grid-template-columns: 44px 1fr 24px;
