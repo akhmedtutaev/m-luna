@@ -46,9 +46,9 @@ const ld = [org, ...jsonld.map((x) => ({ '@context': 'https://schema.org', ...x 
     <link rel="alternate" hreflang="en" href={new URL('/en' + (canonical.pathname === '/' ? '' : canonical.pathname), Astro.site)} />
     {noindex && <meta name="robots" content="noindex" />}
     <!-- Fliksymbolen: månen ur loggan (svart i ljust läge, ljus i mörkt läge) -->
-    <link rel="icon" href="/favicon.ico" sizes="32x32" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" href="/favicon.ico?v=2" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="sv_SE" />
     <meta property="og:site_name" content="M-Luna Sverige" />
