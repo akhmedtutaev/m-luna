@@ -1,5 +1,5 @@
 ---
-// CE-märkning enligt EU MDR (tillverkarens översikt 2026-11-27), giltiga dokument och bilder från tillverkaren.
+// CE-märkning enligt EU MDR (tillverkarens översikt 2026-11-27). Bara text: dokumentbilderna är bortvalda (grundaren 2026-12-25).
 import { certificates, factory } from '../data/tech';
 interface Props {
   category: string;
@@ -20,23 +20,25 @@ const docs = certificates.filter((c) => !c.categories || c.categories.includes(c
     <h2 id="certs-h">CE-märkt enligt EU MDR</h2>
     <p>{mdr} Fråga oss gärna om certifikaten för din modell.</p>
   </div>
-  <div class:list={['row', { nodoc: docs.length === 0 }]}>
-    {docs.map((c) => (
-      <button type="button" class="doc" data-lb={c.src} data-lb-group="dokument" data-lb-alt={c.alt} data-lb-cap={c.cap} data-lb-plate="" aria-label={`Visa större: ${c.alt}`}>
-        <span class="paper"><img src={c.src} alt={c.alt} loading="lazy" /></span>
-        <span class="cap">{c.cap}</span>
-      </button>
-    ))}
-    {factory.map((f) => (
-      <button type="button" class="photo" data-lb={f.src} data-lb-group="fabrik" data-lb-alt={f.alt} data-lb-cap={f.cap} aria-label={`Visa större: ${f.alt}`}>
-        <img src={f.src} alt={f.alt} loading="lazy" />
-        <span>{f.cap}</span>
-      </button>
-    ))}
-  </div>
+  {docs.length > 0 && (
+    <ul class="facts">
+      {docs.map((c) => <li>{c.cap}</li>)}
+    </ul>
+  )}
 </section>
 
 <style>
+  .facts {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--text-2);
+    line-height: 1.55;
+  }
+  .facts li {
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
   .certs {
     padding-top: 96px;
     padding-bottom: 32px;
